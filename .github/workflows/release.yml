@@ -17,7 +17,7 @@ permissions:
 jobs:
   build-macos:
     name: Build macOS Universal (.dmg)
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

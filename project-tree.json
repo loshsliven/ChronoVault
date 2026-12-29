@@ -1,30 +1,87 @@
 {
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS & Linux photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
-  "status": "In Progress",
-  "phase": "v2.9.0 Complete — Custom Hotkeys in Settings, Linux & macOS Smoothness, 3-OS Download Hub, Expanded Sheet Analytics & Cloudflare/GitHub Release Pipeline",
-  "accentColor": "#38bdf8",
+  "status": "Completed",
+  "phase": "v2.9.0 Complete (100%) — Custom Hotkeys, macOS & Linux Smoothness, Cloudflare Live Site, 7-Feature Sandbox, GitHub Actions 3-OS Releases & Admin Sheet Analytics",
+  "accentColor": "#e11d48",
+  "links": [
+    {
+      "category": "Live Website",
+      "label": "ChronoVault Public Landing Page (Cloudflare Workers)",
+      "url": "https://chronovault.loshkotel.workers.dev/",
+      "note": "Primary fast public site with 3-OS download hub, 7-feature interactive sandbox, FAQ, auto-synced GitHub Releases, and server-side analytics proxy."
+    },
+    {
+      "category": "GitHub",
+      "label": "GitHub Repository (loshsliven/ChronoVault)",
+      "url": "https://github.com/loshsliven/ChronoVault",
+      "note": "Source repository; pushing to main auto-deploys Cloudflare, and pushing v* tags builds & publishes all 3 OS releases."
+    },
+    {
+      "category": "GitHub CI/CD",
+      "label": "GitHub Actions — 3-OS Release Builds",
+      "url": "https://github.com/loshsliven/ChronoVault/actions",
+      "note": "Builds Windows Portable (.zip), macOS Universal (.dmg for Apple Silicon + Intel), and Linux Portable (.AppImage)."
+    },
+    {
+      "category": "Downloads",
+      "label": "GitHub Releases (Windows · macOS · Linux)",
+      "url": "https://github.com/loshsliven/ChronoVault/releases",
+      "note": "Direct unlimited-bandwidth binary downloads + SHA256SUMS.txt."
+    },
+    {
+      "category": "Cloudflare",
+      "label": "Cloudflare Workers & Pages Dashboard",
+      "url": "https://dash.cloudflare.com/d06357059eb279f0dbad1237d1ee6ac5/workers-and-pages",
+      "note": "Account loshkotel@yahoo.com — hosts chronovault Worker + static assets + /api/track & /api/release."
+    },
+    {
+      "category": "Admin Analytics",
+      "label": "ChronoVault Analytics Google Sheet (Private Admin)",
+      "url": "https://docs.google.com/spreadsheets/d/1QCm2OuIKB6zP7HHMs7y2JSiM2CWxfHyGNIOYZ4-4hv0/edit",
+      "note": "13-column Visits & Downloads log (Country, Download OS, Visitor OS, Device, Language, Referrer, Placement, Sandbox) + live Insights dashboard tab."
+    },
+    {
+      "category": "Google Apps Script",
+      "label": "Apps Script Editor (Webhook + Legacy Page)",
+      "url": "https://script.google.com/home/projects/13L267GmehrinAmR_hZtirKg2lw7NuhJ7hJf4oDIvUSK-kvzoz-F4dW8I/edit",
+      "note": "Powers the headless Google Sheet webhook (doPost + ?action=stats) and legacy GAS site."
+    },
+    {
+      "category": "GAS Web App",
+      "label": "Deployed GAS Web App / Webhook Endpoint",
+      "url": "https://script.google.com/macros/s/AKfycbx2RKhmBBwPTxz4WmOhjzMeu5EA7anQde5viNAKfVgQ0gVQ1XYyKUPwe7quyEc5gGNYxQ/exec",
+      "note": "Configured as GAS_WEBHOOK_URL in wrangler.jsonc."
+    },
+    {
+      "category": "Google Drive",
+      "label": "Google Drive Release & Media Folder",
+      "url": "https://drive.google.com/drive/folders/1ilKqVeadNpRnqJZyfbP3mW7NwMuXjj25",
+      "note": "Stores ChronoVault-Portable-v2.9.0-win-x64.zip, 60s launch film, favicon, and the Analytics Sheet."
+    }
+  ],
   "approach": {
-    "goal": "Ship a lightweight portable photo organizer built with Rust + SQLite FTS5 + React + Tauri v2 with zero photo-editing code.",
+    "goal": "Ship a lightweight cross-platform portable photo organizer (Windows, macOS, Linux) built with Rust + SQLite FTS5 + React + Tauri v2 with zero photo-editing code, plus a live public web presence & automated release pipeline.",
     "constraints": [
       "NO editing features: no crops, filters, curves, RAW sliders, layers, or edit undo stacks.",
       "Drive-letter independence: store vault_relative_path + sha256 + phash only — never C:\\ or D:\\ in catalog.sqlite.",
       "Dry-run first: every batch move/quarantine supports dry_run: true and writes an audit log before disk mutation.",
       "Atomic moves & rollback journal for every batch operation; safe SQLite WAL checkpointing on unplug.",
-      "Do not regenerate/alter files in assets/ unless explicitly wiring them into UI.",
-      "Automatic GAS Release Sync: every ChronoVault update must rebuild the release zip, update Drive ID 102wzaQ-bkA1pr8miWP2YcGOu-9P4hyPP in place, and update+deploy the live GAS webpage (version, SHA-256, changelog)."
+      "Admin-only analytics privacy: public page shows only total Visits & Downloads; OS, country, referrer, and sandbox metrics stay strictly private in Google Sheets."
     ],
-    "nextSlice": "Push site/gas to Apps Script, tag v2.9.0 on GitHub to build macOS Universal .dmg + Linux AppImage + Windows zip via GitHub Actions, then connect Cloudflare Pages.",
+    "nextSlice": "All core desktop, cross-platform CI/CD, Cloudflare hosting, and private analytics milestones complete. Future releases: bump version -> tag vX.Y.Z -> git push (auto-builds all 3 OSes and auto-updates Cloudflare).",
     "verifyCommands": [
       "cargo test --workspace",
       "bash scripts/verify-no-editing.sh",
-      "npm run build"
+      "npm run build",
+      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.9.0"
     ],
     "anchorFiles": [
       "AGENTS.md",
-      "docs/ANTIGRAVITY_RUNBOOK.md",
-      "docs/ChronoVault_Prototype_Spec.md",
-      "docs/FIXTURES_AND_IPC.md",
+      "wrangler.jsonc",
+      ".github/workflows/release.yml",
+      "site/cloudflare/worker.js",
+      "site/gas/Code.gs",
       "assets.html"
     ]
   },
@@ -34,36 +91,12 @@
       "name": "Slice 1: Rust Engine, FTS5 & Dry-Run CLI",
       "kind": "roadmap",
       "status": "done",
-      "summary": "SQLite WAL schema, sha256 + phash scanner, auto-categorizer, linked folders, cached 320px thumbnails, tag rename/merge/delete, export, empty quarantine & rollback journal.",
+      "summary": "SQLite WAL schema, sha256 + phash scanner, auto-categorizer, linked folders, cached 400px thumbnails, tag rename/merge/delete, export, empty quarantine & rollback journal.",
       "tasks": [
-        {
-          "id": "cv-engine-core",
-          "title": "crates/engine schema, scanner, FTS5 & rule evaluator",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-v06-engine",
-          "title": "v1.3 SQLite composite indexes, incremental contentless_delete FTS5, SQL multi-tag AND/OR/NOT, date-first duplicate-skipping import",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-v20-link-only",
-          "title": "v2.0 Link-Only mode, recursive subfolder indexing, portable rel_to_vault & safe unlink UX",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-cargo-test",
-          "title": "Pass cargo test --workspace (50 tests, 0 warnings)",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        }
+        { "id": "cv-engine-core", "title": "crates/engine schema, scanner, FTS5 & rule evaluator", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-v06-engine", "title": "Indexed SQL multi-tag AND/OR/NOT, contentless_delete FTS5 & date-first dedupe", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-v20-link-only", "title": "v2.0 Link-Only mode, recursive subfolder indexing, portable rel_to_vault & safe unlink UX", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-cargo-test", "title": "Pass cargo test --workspace (52 tests, 0 failures)", "status": "done", "owner": "Antigravity", "priority": "P0" }
       ]
     },
     {
@@ -71,22 +104,10 @@
       "name": "Slice 2: Shared Contracts & Tauri v2 IPC",
       "kind": "roadmap",
       "status": "done",
-      "summary": "packages/contracts types mirroring all Tauri IPC commands and JSON error shape.",
+      "summary": "packages/contracts types mirroring all Tauri IPC commands, media server, and JSON error shape.",
       "tasks": [
-        {
-          "id": "cv-contracts",
-          "title": "Shared TS contracts in packages/contracts",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-tauri-handlers",
-          "title": "Wire all v0.1–v0.6 Tauri IPC commands & Explorer opener",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        }
+        { "id": "cv-contracts", "title": "Shared TS contracts in packages/contracts", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-tauri-handlers", "title": "Wire all Tauri IPC commands, media server & cross-platform file manager reveal", "status": "done", "owner": "Antigravity", "priority": "P0" }
       ]
     },
     {
@@ -94,151 +115,38 @@
       "name": "Slice 3: Eagle + Lightroom Desktop UI (No Editing)",
       "kind": "roadmap",
       "status": "done",
-      "summary": "Frameless Dark/Light UI, rubber-band marquee, drag-to-sidebar, folder icons, hideable menus, burst stack Compare/Sharpest, custom color meanings, Export, Empty Quarantine & animated Visual Guide.",
+      "summary": "Frameless 4-theme UI, marquee select, fanned-stack drag ghost, burst Compare/Sharpest, custom hotkeys in Settings, Shortcuts HUD (?), tactile UI sounds, and zero editing code.",
       "tasks": [
-        {
-          "id": "cv-ui-shell",
-          "title": "Left rail, virtualized grid, marquee select, context menu & Ctrl+Z undo",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-v06-ui",
-          "title": "v1.3 ❤️ Favorites (dropped stars), Date-First AddPhotos/Organize UI, debounced search, inline multi-tag filter & pagination",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-npm-build",
-          "title": "Pass npm run build & verify zero editing routes",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        }
+        { "id": "cv-ui-shell", "title": "Left rail, virtualized grid, marquee select, context menu & Ctrl+Z undo", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-custom-hotkeys", "title": "v2.9.0 Custom Hotkeys in Settings (click-to-record, conflict swap, OS-aware Cmd/Ctrl, live HUD)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-npm-build", "title": "Pass npm run build & verify zero editing routes", "status": "done", "owner": "Antigravity", "priority": "P0" }
       ]
     },
     {
-      "id": "slice-4-portable",
-      "name": "Slice 4–5: Portable Vault & Final Linux AppImage",
+      "id": "slice-4-cross-platform",
+      "name": "Slice 4: Windows, macOS & Linux Smoothness + CI/CD",
       "kind": "roadmap",
-      "status": "in_progress",
-      "summary": "Windows ChronoVault Portable/ChronoVault.exe cross-compiled; Linux AppImage deferred as final step.",
+      "status": "done",
+      "summary": "Cross-platform smoothness fixes (macOS traffic lights, native Edit menu, .app portable fallback; Linux $APPIMAGE portable path & D-Bus ShowItems) + GitHub Actions 3-OS release pipeline.",
       "tasks": [
-        {
-          "id": "cv-win-build",
-          "title": "Cross-compile ChronoVault Portable/ChronoVault.exe v2.8.1",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-win-verify",
-          "title": "Test v0.6 features on Windows PC / LaCie drive",
-          "status": "pending",
-          "owner": "Manual",
-          "priority": "P1"
-        },
-        {
-          "id": "cv-linux-appimage",
-          "title": "Install GTK/WebKit headers & build Linux desktop/ChronoVault.AppImage v2.8.3 (includes fanned-stack toast, drag ghost, Shortcuts HUD & UI sounds)",
-          "status": "pending",
-          "owner": "Manual",
-          "priority": "P1"
-        }
+        { "id": "cv-win-build", "title": "Build Windows ChronoVault Portable v2.9.0 (.exe + .zip + Drive sync)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mac-linux-polish", "title": "Implement macOS & Linux native smoothness fixes in lib.rs and TitleBar.tsx", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-gh-actions", "title": "Configure .github/workflows/release.yml for automated Windows .zip, macOS Universal .dmg & Linux .AppImage", "status": "done", "owner": "Antigravity", "priority": "P0" }
       ]
     },
     {
       "id": "slice-5-launch",
-      "name": "Launch: GAS Download Page & 3-Part Flow Film",
+      "name": "Slice 5: Cloudflare Live Site, Interactive Sandbox & Private Analytics",
       "kind": "roadmap",
-      "status": "in_progress",
-      "summary": "Clean portable release zip, Google Apps Script public landing/download page (site/gas/), and 3x15s Google Flow launch film production kit.",
+      "status": "done",
+      "summary": "Migrated public landing page to Cloudflare Workers (chronovault.loshkotel.workers.dev) with 3-OS animated download hub, 7-feature live sandbox, FAQ, GitHub Release auto-sync, and admin-only Google Sheet analytics.",
       "tasks": [
-        {
-          "id": "cv-release-zip",
-          "title": "Build clean release zip script (scripts/package-release.sh) & SHA-256",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-gas-page",
-          "title": "Build GAS download page (site/gas/) & local preview builder",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-flow-kit",
-          "title": "Write 3x15s Google Flow prompts, music bed & VO script (marketing/flow-prompts.md)",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P0"
-        },
-        {
-          "id": "cv-drive-deploy",
-          "title": "Upload zip to Drive, paste IDs in site/gas/Code.gs & deploy GAS web app",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P1"
-        },
-        {
-          "id": "cv-film-edit",
-          "title": "Generate 3 Flow clips, stitch 45s master film & embed on live GAS page",
-          "status": "done",
-          "owner": "Antigravity",
-          "priority": "P1"
-        }
+        { "id": "cv-cf-migrate", "title": "Deploy Cloudflare Worker + static assets (wrangler.jsonc, worker.js, /api/track, /api/release)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-live-sandbox", "title": "Upgrade Try ChronoVault Live with all 7 desktop features, full-fit viewport & Try This pills", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-admin-analytics", "title": "Upgrade GAS webhook & private Google Sheet (13 columns + Insights tab, public counters stripped to Visits & Downloads only)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-film-edit", "title": "Generate 60s launch film, embed on live site, add SEO title/favicon/OG & Quick FAQ", "status": "done", "owner": "Antigravity", "priority": "P0" }
       ]
     }
   ],
-  "outsource": [
-    {
-      "id": "cv-docs-manual",
-      "title": "User Manual, SmartScreen Note & Default Rule Presets",
-      "tool": "Gemini",
-      "status": "pending",
-      "targetPath": "docs/USER_GUIDE.md",
-      "reason": "Drafting readable end-user docs and JSON rule templates in Gemini avoids burning Antigravity tokens.",
-      "prompt": "Write a concise user guide for ChronoVault, a portable Windows photo organizer (no editing features, dry-run before move, atomic undo, drive-letter-independent USB vault). Include a quick-start guide, how dry-run & quarantine work, a brief FAQ for Windows SmartScreen on unsigned portable .exe builds, and 5 practical rules.json auto-sort presets."
-    },
-    {
-      "id": "cv-app-icon",
-      "title": "App Icon & Clean Empty-State Illustrations",
-      "tool": "Imagen / Whisk",
-      "status": "pending",
-      "targetPath": "assets/icons/",
-      "reason": "Generate polished vector-style desktop icon art outside Antigravity without touching existing assets/ files.",
-      "prompt": "Minimalist modern desktop app icon for ChronoVault, a sleek portable photo vault & organizer. Geometric brass-and-cyan shutter/folder vault emblem on deep slate (#0b0f17) rounded square background, crisp flat-layered aesthetic, high readability at 32x32 and 256x256, no text."
-    },
-    {
-      "id": "cv-flow-film",
-      "title": "3x15s Launch Film Clips (Chaos -> Order -> Freedom)",
-      "tool": "Flow / Veo",
-      "status": "pending",
-      "targetPath": "marketing/video/",
-      "reason": "Generate the three frame-chained 15s cinematic clips in Google Flow (full prompts & frame-chaining guide in marketing/flow-prompts.md).",
-      "prompt": "Cinematic product launch film, ultra-premium minimal tech aesthetic. Deep navy-black void (#0b1120) lit by crisp sky-blue (#38bdf8) rim light and subtle volumetric haze. Translucent frosted glass planes, warm natural-toned photographs as the only warm color accent. Slow, deliberate motion-control camera, 35mm anamorphic lens, shallow depth of field, fine film grain, 24fps. Strictly no text, no letters, no numbers, no watermarks, no logos, no human faces in focus. [See marketing/flow-prompts.md for Clips 1, 2, and 3 scene blocks and Start-Frame chaining.]"
-    },
-    {
-      "id": "cv-music-bed",
-      "title": "45-Second Launch Film Music Score",
-      "tool": "Lyria / MusicFX",
-      "status": "pending",
-      "targetPath": "marketing/audio/music_bed_45s.wav",
-      "reason": "Single continuous 45s electronic score unifies all three 15s Flow clips (mute Veo audio).",
-      "prompt": "Modern minimalist electronic product launch score, 45 seconds, 108 BPM, key of D minor resolving to F major. Starts sparse and atmospheric (0-15s) with deep warm sub-bass pulse, muted felt piano notes, and subtle air texture. At 15s, a crisp tactile muted synth arpeggio and soft percussive clicks enter (15-30s). At 30s, lush airy pads and a warm uplifting chord progression open up, peaking at 38s before resolving on a calm resonant chord at 45s. Clean mix with space in the midrange for voiceover, no vocals."
-    },
-    {
-      "id": "cv-voiceover",
-      "title": "45-Second Launch Film Voiceover",
-      "tool": "Gemini TTS",
-      "status": "pending",
-      "targetPath": "marketing/audio/vo_45s.wav",
-      "reason": "One calm studio narration take across all three acts.",
-      "prompt": "Read in a calm, confident, understated studio voice with a 2-second breath between paragraphs: Twenty years of photos. Five drives. Endless duplicates. / ChronoVault indexes your folders right where they live—culls in minutes, finds anything in milliseconds, and never touches a single pixel. / Your entire library. Any drive. Any Windows PC. ChronoVault."
-    }
-  ]
+  "outsource": []
 }

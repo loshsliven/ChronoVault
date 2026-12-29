@@ -548,14 +548,44 @@
   var sbAutoAdv = true;
   var sbCols = 3;
   var selectedId = 1;
+  var selectedIds = [1];
+  var sbTagMode = 'AND'; // 'AND' | 'OR' | 'NOT'
+  var sbUiSounds = false;
+  var sbAccent = '#e11d48';
+  var SB_DEFAULT_HK = { fav: 'f', rej: 'x', unrej: 'u', loupePeek: ' ', dashboard: 'd', grid: 'g', loupe: 'e', compare: 'c', survey: 'n', sidebar: '[', inspector: ']', shortcuts: '?' };
+  var sbHotkeys = Object.assign({}, SB_DEFAULT_HK);
+  var sbRecordingHk = null;
   var collections = [{ id: 'c1', name: 'Iceland Trip', ids: [1, 4, 9] }];
   var historyLog = [];
   var stackTimer = null;
 
+  var sbAudioCtx = null;
+  function playUiTick(freq, dur) {
+    if (!sbUiSounds) return;
+    try {
+      sbAudioCtx = sbAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = sbAudioCtx.createOscillator(), g = sbAudioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = freq || 620;
+      g.gain.setValueAtTime(0.05, sbAudioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, sbAudioCtx.currentTime + (dur || 0.055));
+      o.connect(g); g.connect(sbAudioCtx.destination);
+      o.start(); o.stop(sbAudioCtx.currentTime + (dur || 0.055));
+    } catch (e) {}
+  }
+
+  function getSelectedCards() {
+    var list = cards.filter(function (c) { return selectedIds.indexOf(c.id) !== -1; });
+    if (!list.length) {
+      var one = cards.find(function (c) { return c.id === selectedId; });
+      if (one) list = [one];
+    }
+    return list;
+  }
+
   function setAppTheme(mode) {
     cvApp.setAttribute('data-theme', mode);
     $$('[data-app-theme]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-app-theme') === mode); });
-    $('#appThemeQuick').innerHTML = mode === 'dark' ? '<svg><use href="#i-sun"/></svg>' : '<svg><use href="#i-moon"/></svg>';
+    $('#appThemeQuick').innerHTML = mode === 'light' ? '<svg><use href="#i-moon"/></svg>' : '<svg><use href="#i-sun"/></svg>';
   }
   $$('[data-app-theme]').forEach(function (b) { b.addEventListener('click', function () { setAppTheme(b.getAttribute('data-app-theme')); }); });
   $('#appThemeQuick').addEventListener('click', function () { setAppTheme(cvApp.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); });
@@ -600,8 +630,20 @@
         if (c.rej) return false;
       }
       if (activeTags.length) {
-        for (var ti = 0; ti < activeTags.length; ti++) {
-          if (c.tags.indexOf(activeTags[ti]) === -1) return false;
+        if (sbTagMode === 'AND') {
+          for (var ti = 0; ti < activeTags.length; ti++) {
+            if (c.tags.indexOf(activeTags[ti]) === -1) return false;
+          }
+        } else if (sbTagMode === 'OR') {
+          var anyMatch = false;
+          for (var to = 0; to < activeTags.length; to++) {
+            if (c.tags.indexOf(activeTags[to]) !== -1) { anyMatch = true; break; }
+          }
+          if (!anyMatch) return false;
+        } else if (sbTagMode === 'NOT') {
+          for (var tn = 0; tn < activeTags.length; tn++) {
+            if (c.tags.indexOf(activeTags[tn]) !== -1) return false;
+          }
         }
       }
       if (q) {
@@ -613,15 +655,27 @@
   }
 
   function toggleFav(c) {
-    var prev = c.fav; c.fav = !prev;
-    logAction((c.fav ? 'Favorited ' : 'Unfavorited ') + c.name, function () { c.fav = prev; });
-    if (sbAutoAdv && sbView === 'loupe') stepLoupe(1);
+    var targets = Array.isArray(c) ? c : [c];
+    var allFav = targets.every(function (x) { return x.fav; });
+    var prevs = targets.map(function (x) { return { card: x, prev: x.fav }; });
+    targets.forEach(function (x) { x.fav = !allFav; });
+    playUiTick(allFav ? 420 : 740, 0.06);
+    logAction((allFav ? 'Unfavorited ' : 'Favorited ') + (targets.length > 1 ? targets.length + ' photos' : targets[0].name), function () {
+      prevs.forEach(function (p) { p.card.fav = p.prev; });
+    });
+    if (sbAutoAdv && sbView === 'loupe' && targets.length === 1) stepLoupe(1);
     renderAll();
   }
   function toggleRej(c) {
-    var prev = c.rej; c.rej = !prev;
-    logAction((c.rej ? 'Rejected ' : 'Restored ') + c.name, function () { c.rej = prev; });
-    if (sbAutoAdv && sbView === 'loupe') stepLoupe(1);
+    var targets = Array.isArray(c) ? c : [c];
+    var allRej = targets.every(function (x) { return x.rej; });
+    var prevs = targets.map(function (x) { return { card: x, prev: x.rej }; });
+    targets.forEach(function (x) { x.rej = !allRej; });
+    playUiTick(allRej ? 560 : 300, 0.065);
+    logAction((allRej ? 'Restored ' : 'Rejected ') + (targets.length > 1 ? targets.length + ' photos' : targets[0].name), function () {
+      prevs.forEach(function (p) { p.card.rej = p.prev; });
+    });
+    if (sbAutoAdv && sbView === 'loupe' && targets.length === 1) stepLoupe(1);
     renderAll();
   }
   function stepLoupe(dir) {
@@ -656,8 +710,9 @@
       b.addEventListener('drop', function (e) {
         e.preventDefault(); b.classList.remove('drop-over');
         if (!draggingCardId) return;
-        selectedId = draggingCardId; draggingCardId = null;
-        addSelectedToCollection();
+        var dropIds = selectedIds.indexOf(draggingCardId) !== -1 ? selectedIds.slice() : [draggingCardId];
+        draggingCardId = null;
+        addIdsToCollection(col, dropIds);
       });
       cl.appendChild(b);
     });
@@ -683,12 +738,19 @@
       p.addEventListener('drop', function (e) {
         e.preventDefault(); p.classList.remove('drop-over');
         if (!draggingCardId) return;
-        var card = cards.find(function (x) { return x.id === draggingCardId; });
+        var dropIds = selectedIds.indexOf(draggingCardId) !== -1 ? selectedIds.slice() : [draggingCardId];
         draggingCardId = null;
-        if (card && card.tags.indexOf(tag) === -1) {
-          card.tags.push(tag);
-          logAction('Tagged ' + card.name + ' with #' + tag, function () { card.tags = card.tags.filter(function (x) { return x !== tag; }); });
-          showStackCard('#' + tag, 'Applied tag to ' + card.name, [card.seed, 0, 7]);
+        var changed = [];
+        dropIds.forEach(function (did) {
+          var card = cards.find(function (x) { return x.id === did; });
+          if (card && card.tags.indexOf(tag) === -1) { card.tags.push(tag); changed.push(card); }
+        });
+        if (changed.length) {
+          playUiTick(680, 0.055);
+          logAction('Tagged ' + (changed.length > 1 ? changed.length + ' photos' : changed[0].name) + ' with #' + tag, function () {
+            changed.forEach(function (card) { card.tags = card.tags.filter(function (x) { return x !== tag; }); });
+          });
+          showStackCard('#' + tag, 'Applied tag to ' + (changed.length > 1 ? changed.length + ' photos' : changed[0].name), changed.map(function (x) { return x.seed; }));
           renderAll();
         }
       });
@@ -704,11 +766,12 @@
       b.addEventListener('drop', function (e) {
         e.preventDefault(); b.classList.remove('drop-over');
         if (!draggingCardId) return;
-        var card = cards.find(function (x) { return x.id === draggingCardId; });
+        var dropIds = selectedIds.indexOf(draggingCardId) !== -1 ? selectedIds.slice() : [draggingCardId];
         draggingCardId = null;
-        if (!card) return;
-        if (target === 'fav' && !card.fav) toggleFav(card);
-        if (target === 'rejected' && !card.rej) toggleRej(card);
+        var list = cards.filter(function (x) { return dropIds.indexOf(x.id) !== -1; });
+        if (!list.length) return;
+        if (target === 'fav') toggleFav(list);
+        if (target === 'rejected') toggleRej(list);
       });
     });
   }
@@ -858,7 +921,8 @@
 
   function renderCardEl(c) {
     var el = document.createElement('div');
-    el.className = 'cv-card' + (c.id === selectedId ? ' sel' : '') + (c.rej ? ' rejected' : '');
+    var isSel = selectedIds.indexOf(c.id) !== -1 || c.id === selectedId;
+    el.className = 'cv-card' + (isSel ? ' sel' : '') + (selectedIds.length > 1 && isSel ? ' multi-sel' : '') + (c.rej ? ' rejected' : '');
     var badges = '';
     if (c.burst === 'b1' && sbStacked && c.best) badges = '<div class="cv-badges"><span class="cv-b cmppill" data-open-cmp="1">Compare</span><span class="cv-b best">Best</span><span class="cv-b stk" data-unstack="1">×2</span></div>';
     if (c.localUrl) badges += '<span class="cv-b chat" style="background:rgba(16,185,129,.92);color:#022c22">LOCAL · ' + c.sharp + '</span>';
@@ -869,36 +933,71 @@
     el.innerHTML = '<div class="cv-thumb"><img src="' + cardImgSrc(c, 500, 320) + '" alt="' + c.name + '"' + imgStyle + ' loading="lazy" />' + badges + '</div>' +
       '<div class="cv-card-meta"><div class="cv-fname">' + c.name + '</div><div class="cv-card-foot">' +
       '<div class="cv-act-btns">' +
-        '<button type="button" class="cv-icon-btn' + (c.fav ? ' fav-on' : '') + '" data-act="fav" title="Favorite (F)"><svg class="si-xs"><use href="#' + (c.fav ? 'i-heart' : 'i-heart-o') + '"/></svg></button>' +
-        '<button type="button" class="cv-icon-btn' + (c.rej ? ' rej-on' : '') + '" data-act="rej" title="Reject (X)"><svg class="si-xs"><use href="#i-x"/></svg></button>' +
+        '<button type="button" class="cv-icon-btn' + (c.fav ? ' fav-on' : '') + '" data-act="fav" title="Favorite (' + sbHotkeys.fav.toUpperCase() + ')"><svg class="si-xs"><use href="#' + (c.fav ? 'i-heart' : 'i-heart-o') + '"/></svg></button>' +
+        '<button type="button" class="cv-icon-btn' + (c.rej ? ' rej-on' : '') + '" data-act="rej" title="Reject (' + sbHotkeys.rej.toUpperCase() + ')"><svg class="si-xs"><use href="#i-x"/></svg></button>' +
       '</div><span>' + c.tags.length + 't</span></div></div>';
     el.addEventListener('click', function (e) {
       if (e.target.closest('[data-open-cmp]')) { e.stopPropagation(); sbView = 'compare'; renderAll(); return; }
       if (e.target.closest('[data-unstack]')) { e.stopPropagation(); sbStacked = false; renderAll(); return; }
       var btn = e.target.closest('[data-act]');
       if (btn) { e.stopPropagation(); btn.getAttribute('data-act') === 'fav' ? toggleFav(c) : toggleRej(c); return; }
-      selectedId = c.id;
+      if (e.ctrlKey || e.metaKey) {
+        if (selectedIds.indexOf(c.id) !== -1 && selectedIds.length > 1) {
+          selectedIds = selectedIds.filter(function (id) { return id !== c.id; });
+        } else if (selectedIds.indexOf(c.id) === -1) {
+          selectedIds.push(c.id);
+        }
+        selectedId = c.id;
+      } else if (e.shiftKey) {
+        var visNow = getVisible();
+        var a = visNow.findIndex(function (x) { return x.id === selectedId; });
+        var b = visNow.findIndex(function (x) { return x.id === c.id; });
+        if (a !== -1 && b !== -1) {
+          var lo = Math.min(a, b), hi = Math.max(a, b);
+          selectedIds = visNow.slice(lo, hi + 1).map(function (x) { return x.id; });
+        } else {
+          selectedIds = [c.id];
+        }
+        selectedId = c.id;
+      } else {
+        selectedId = c.id;
+        selectedIds = [c.id];
+      }
       renderAll();
+    });
+    el.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      if (selectedIds.indexOf(c.id) === -1) { selectedId = c.id; selectedIds = [c.id]; renderAll(); }
+      openCtxMenu(e.clientX, e.clientY, c);
     });
     el.draggable = true;
     el.addEventListener('dragstart', function (e) {
       draggingCardId = c.id;
+      var dragList = selectedIds.indexOf(c.id) !== -1 ? getSelectedCards() : [c];
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = 'copyMove';
         e.dataTransfer.setData('text/plain', String(c.id));
         try {
           var g = document.createElement('div');
-          g.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:96px;height:78px;display:flex;align-items:center;justify-content:center;pointer-events:none';
-          g.innerHTML = '<img src="' + cardImgSrc(c, 160, 120) + '" style="position:absolute;width:54px;height:54px;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,.4);transform:translateX(-12px) rotate(-10deg);opacity:.7" />' +
-                        '<img src="' + cardImgSrc(c, 160, 120) + '" style="position:relative;width:60px;height:60px;object-fit:cover;border-radius:8px;border:2px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.6)" />';
+          g.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:112px;height:86px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+          var fanCards = dragList.slice(0, 3);
+          var fanHtml = fanCards.map(function (fc, idx) {
+            var rot = fanCards.length === 1 ? 0 : idx === 0 ? -12 : idx === 1 ? 0 : 12;
+            var tx = fanCards.length === 1 ? 0 : (idx - 1) * 14;
+            return '<img src="' + cardImgSrc(fc, 160, 120) + '" style="position:absolute;width:58px;height:58px;object-fit:cover;border-radius:9px;border:2px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.6);transform:translateX(' + tx + 'px) rotate(' + rot + 'deg)" />';
+          }).join('');
+          if (dragList.length > 1) {
+            fanHtml += '<span style="position:absolute;top:4px;right:8px;background:#e11d48;color:#fff;font:700 11px Inter,sans-serif;padding:2px 7px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.5)">' + dragList.length + '</span>';
+          }
+          g.innerHTML = fanHtml;
           document.body.appendChild(g);
-          e.dataTransfer.setDragImage(g, 48, 39);
+          e.dataTransfer.setDragImage(g, 56, 43);
           setTimeout(function () { g.remove(); }, 0);
         } catch (err) {}
       }
     });
     el.addEventListener('dragend', function () { draggingCardId = null; $$('.drop-over', cvApp).forEach(function (x) { x.classList.remove('drop-over'); }); });
-    el.addEventListener('dblclick', function () { selectedId = c.id; sbView = 'loupe'; renderAll(); });
+    el.addEventListener('dblclick', function () { selectedId = c.id; selectedIds = [c.id]; sbView = 'loupe'; renderAll(); });
     return el;
   }
 
@@ -906,6 +1005,7 @@
     var vis = getVisible();
     renderSidebarCounts();
     $('#heroCount').textContent = String(vis.length);
+    if ($('#sbSelStatus')) $('#sbSelStatus').textContent = selectedIds.length + ' selected';
     $('#sbStackedBtn').classList.toggle('rose', sbStacked);
     $('#sbAutoAdv').classList.toggle('rose', sbAutoAdv);
     $$('#sbViewBar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === sbView); });
@@ -1041,18 +1141,264 @@
       });
   };
 
-  function addSelectedToCollection() {
-    var col = collections[0];
-    if (col.ids.indexOf(selectedId) === -1) {
-      col.ids.push(selectedId);
-      logAction('Added photo to ' + col.name, function () { col.ids = col.ids.filter(function (id) { return id !== selectedId; }); });
+  function addIdsToCollection(col, ids) {
+    var added = [];
+    ids.forEach(function (id) {
+      if (col.ids.indexOf(id) === -1) { col.ids.push(id); added.push(id); }
+    });
+    if (added.length) {
+      playUiTick(700, 0.06);
+      logAction('Added ' + added.length + ' photo(s) to ' + col.name, function () {
+        col.ids = col.ids.filter(function (id) { return added.indexOf(id) === -1; });
+      });
     }
     var seeds = col.ids.slice(-3).map(function (id) { var p = cards.find(function (x) { return x.id === id; }); return p ? p.seed : 0; });
     showStackCard(col.name, 'Collection · ' + col.ids.length + ' photos grouped without moving', seeds);
     renderAll();
   }
-  $('#sbAddCol').onclick = addSelectedToCollection;
-  $('#sbNewColBtn').onclick = addSelectedToCollection;
+
+  function openNewCollectionModal() {
+    var sel = getSelectedCards();
+    var existingBtns = collections.map(function (col) {
+      return '<button type="button" class="sb-btn" data-add-col="' + col.id + '">+ ' + col.name + ' (' + col.ids.length + ')</button>';
+    }).join('');
+    openSbModal('Collections — Group Without Moving',
+      '<div style="font-size:12px;color:var(--a-mut);margin-bottom:10px">Add ' + sel.length + ' selected photo(s) to an existing collection or create a new one:</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' + existingBtns + '</div>' +
+      '<div style="display:flex;gap:6px"><input type="text" id="newColNameIn" placeholder="New collection name (e.g. Summer 2026)…" maxlength="28" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--a-bd);background:var(--a-bg);color:var(--a-txt);font:500 12px Inter,sans-serif" />' +
+      '<button type="button" class="sb-btn rose" id="createColBtn">Create &amp; Add</button></div>',
+      function (b) {
+        $$('[data-add-col]', b).forEach(function (btn) {
+          btn.onclick = function () {
+            var col = collections.find(function (x) { return x.id === btn.getAttribute('data-add-col'); });
+            sbModal.hidden = true;
+            if (col) addIdsToCollection(col, sel.map(function (x) { return x.id; }));
+          };
+        });
+        var inp = $('#newColNameIn', b);
+        if (inp) inp.focus();
+        var doCreate = function () {
+          var nm = (inp.value || '').trim();
+          if (!nm) return;
+          var newCol = { id: 'c' + (++uid), name: nm, ids: sel.map(function (x) { return x.id; }) };
+          collections.push(newCol);
+          sbModal.hidden = true;
+          playUiTick(780, 0.06);
+          logAction('Created collection ' + nm, function () { collections = collections.filter(function (x) { return x.id !== newCol.id; }); });
+          showStackCard(nm, 'New collection · ' + newCol.ids.length + ' photo(s)', sel.map(function (x) { return x.seed; }));
+          renderAll();
+        };
+        $('#createColBtn', b).onclick = doCreate;
+        if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doCreate(); } });
+      });
+  }
+  $('#sbAddCol').onclick = openNewCollectionModal;
+  $('#sbNewColBtn').onclick = openNewCollectionModal;
+
+  /* 1) Working Settings Modal (4 Themes, 6 Accents, UI Sounds, Custom Hotkeys) */
+  function openSettingsModal(focusHotkeys) {
+    var curTheme = cvApp.getAttribute('data-theme') || 'dark';
+    var THEMES = [
+      ['dark', 'Obsidian Dark'],
+      ['light', 'Gallery Paper'],
+      ['slate', 'Midnight Slate'],
+      ['warm', 'Warm Film']
+    ];
+    var ACCENTS = [
+      ['#e11d48', 'Rose'],
+      ['#3b82f6', 'Ocean Blue'],
+      ['#10b981', 'Emerald'],
+      ['#8b5cf6', 'Violet'],
+      ['#f59e0b', 'Amber'],
+      ['#06b6d4', 'Cyan']
+    ];
+    var HK_ITEMS = [
+      ['fav', 'Toggle Favorite'],
+      ['rej', 'Mark Rejected'],
+      ['grid', 'Grid View'],
+      ['loupe', 'Loupe View'],
+      ['compare', 'Compare View'],
+      ['survey', 'Survey Grid'],
+      ['dashboard', 'Dashboard'],
+      ['sidebar', 'Toggle Sidebar'],
+      ['inspector', 'Toggle Inspector']
+    ];
+    var html =
+      '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--a-mut);margin-bottom:6px">Theme Preset</div>' +
+      '<div class="sb-set-grid">' + THEMES.map(function (t) {
+        return '<button type="button" class="sb-set-pill' + (curTheme === t[0] ? ' on' : '') + '" data-set-theme="' + t[0] + '">' + t[1] + (curTheme === t[0] ? ' <span>✓</span>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--a-mut);margin-bottom:6px">Accent Color</div>' +
+      '<div class="sb-acc-row">' + ACCENTS.map(function (a) {
+        return '<button type="button" class="sb-acc-dot' + (sbAccent === a[0] ? ' on' : '') + '" data-set-acc="' + a[0] + '" title="' + a[1] + '" style="background:' + a[0] + '"></button>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:var(--a-bg);border:1px solid var(--a-bd);margin-bottom:12px">' +
+        '<div><b style="font-size:12px">Subtle Tactile UI Sounds</b><div style="font-size:11px;color:var(--a-mut)">Synthesized audio ticks on Favorite, Reject, Tag &amp; Undo</div></div>' +
+        '<button type="button" class="sb-btn' + (sbUiSounds ? ' rose' : '') + '" id="sbSoundTog">' + (sbUiSounds ? 'On' : 'Off') + '</button>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
+        '<span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--a-mut)">Custom Hotkeys (click to rebind)</span>' +
+        '<button type="button" class="sb-btn" id="sbHkReset" style="padding:3px 8px;font-size:10.5px">Reset Defaults</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px" id="sbHkGrid">' + HK_ITEMS.map(function (it) {
+        return '<div class="sb-hk-row"><span>' + it[1] + '</span><button type="button" class="sb-hk-btn" data-hk-id="' + it[0] + '">' + (sbHotkeys[it[0]] === ' ' ? 'Space' : sbHotkeys[it[0]].toUpperCase()) + '</button></div>';
+      }).join('') + '</div>';
+
+    openSbModal(focusHotkeys ? 'Settings — Custom Hotkeys' : 'ChronoVault Settings', html, function (b) {
+      $$('[data-set-theme]', b).forEach(function (btn) {
+        btn.onclick = function () { setAppTheme(btn.getAttribute('data-set-theme')); playUiTick(600, 0.05); openSettingsModal(false); };
+      });
+      $$('[data-set-acc]', b).forEach(function (btn) {
+        btn.onclick = function () {
+          sbAccent = btn.getAttribute('data-set-acc');
+          cvApp.style.setProperty('--accent', sbAccent);
+          playUiTick(660, 0.05);
+          openSettingsModal(false);
+        };
+      });
+      $('#sbSoundTog', b).onclick = function () { sbUiSounds = !sbUiSounds; playUiTick(740, 0.06); openSettingsModal(false); };
+      $('#sbHkReset', b).onclick = function () { sbHotkeys = Object.assign({}, SB_DEFAULT_HK); sbRecordingHk = null; toast('Sandbox hotkeys reset'); openSettingsModal(true); };
+      $$('[data-hk-id]', b).forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-hk-id');
+          sbRecordingHk = id;
+          $$('[data-hk-id]', b).forEach(function (x) { x.classList.remove('rec'); });
+          btn.classList.add('rec');
+          btn.textContent = 'Press key…';
+        };
+      });
+    });
+  }
+  if ($('#sbSettingsBtn')) $('#sbSettingsBtn').onclick = function () { openSettingsModal(false); };
+
+  /* 2) Keyboard Shortcuts HUD (?) */
+  function openShortcutsHud() {
+    var rows = [
+      ['Favorite selected', sbHotkeys.fav.toUpperCase()],
+      ['Reject selected', sbHotkeys.rej.toUpperCase()],
+      ['Loupe Peek / Return', 'Space'],
+      ['Dashboard / Grid / Loupe / Compare / Survey', [sbHotkeys.dashboard, sbHotkeys.grid, sbHotkeys.loupe, sbHotkeys.compare, sbHotkeys.survey].join(' / ').toUpperCase()],
+      ['Collapse Sidebar / Inspector', sbHotkeys.sidebar + ' / ' + sbHotkeys.inspector],
+      ['Multi-Select / Select All', 'Shift+Click · Ctrl+A'],
+      ['Command Palette / Undo', 'Ctrl+K · Ctrl+Z']
+    ];
+    openSbModal('Keyboard Shortcuts HUD',
+      '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">' + rows.map(function (r) {
+        return '<div class="sb-hk-row"><span>' + r[0] + '</span><kbd style="font:600 11px JetBrains Mono,monospace;color:#fff;background:var(--a-el);padding:2px 7px;border-radius:6px;border:1px solid var(--a-bd)">' + r[1] + '</kbd></div>';
+      }).join('') + '</div><div style="display:flex;justify-content:flex-end"><button type="button" class="sb-btn rose" id="hudCustBtn">Customize Hotkeys</button></div>',
+      function (b) { $('#hudCustBtn', b).onclick = function () { openSettingsModal(true); }; });
+  }
+  if ($('#sbShortcutsBtn')) $('#sbShortcutsBtn').onclick = openShortcutsHud;
+
+  /* 3) Safe Eject / Flush SQLite WAL */
+  function triggerSafeEject() {
+    playUiTick(520, 0.08);
+    openSbModal('Flush & Safe Eject',
+      '<div style="font-size:12.5px;color:#d1fae5;padding:12px;border-radius:10px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);margin-bottom:10px">' +
+        '<b>✓ SQLite WAL checkpoint complete</b><div style="margin-top:4px;color:var(--a-mut)">All tags, collections, and thumbnails flushed cleanly to <code>vault/catalog.sqlite</code>. Safe to unplug your USB/SSD drive.</div>' +
+      '</div><div style="display:flex;justify-content:flex-end"><button type="button" class="sb-btn em" id="ejOk">Done</button></div>',
+      function (b) { $('#ejOk', b).onclick = function () { sbModal.hidden = true; }; });
+  }
+  if ($('#sbEjectTop')) $('#sbEjectTop').onclick = triggerSafeEject;
+  if ($('#sbEjectFoot')) $('#sbEjectFoot').onclick = triggerSafeEject;
+
+  /* 4) Collapsible Sidebar ([) & Inspector (]) + Multi-Tag AND/OR/NOT Toggle */
+  if ($('#sbCollapseLeft')) $('#sbCollapseLeft').onclick = function () { cvApp.classList.toggle('left-collapsed'); playUiTick(500, 0.04); };
+  if ($('#sbTagModeBtn')) {
+    $('#sbTagModeBtn').onclick = function () {
+      var order = ['AND', 'OR', 'NOT'];
+      sbTagMode = order[(order.indexOf(sbTagMode) + 1) % order.length];
+      var b = $('#sbTagModeBtn');
+      b.textContent = sbTagMode;
+      b.className = 'sb-tm-btn active' + (sbTagMode === 'OR' ? ' or' : sbTagMode === 'NOT' ? ' not' : '');
+      playUiTick(620, 0.045);
+      toast('Multi-Tag filter mode: ' + sbTagMode);
+      renderAll();
+    };
+  }
+
+  /* 5) Right-Click Context Menu */
+  var ctxEl = $('#sbCtxMenu');
+  function closeCtxMenu() { if (ctxEl) ctxEl.hidden = true; }
+  document.addEventListener('click', closeCtxMenu);
+  function openCtxMenu(x, y, card) {
+    if (!ctxEl) return;
+    var sel = getSelectedCards();
+    var multiLbl = sel.length > 1 ? ' (' + sel.length + ')' : '';
+    ctxEl.innerHTML =
+      '<button type="button" data-cx="loupe"><span>Open in Loupe</span><kbd>Space</kbd></button>' +
+      '<button type="button" data-cx="compare"><span>Compare Side-by-Side</span><kbd>C</kbd></button>' +
+      '<hr />' +
+      '<button type="button" data-cx="fav"><span>' + (card.fav ? 'Remove Favorite' : 'Mark Favorite') + multiLbl + '</span><kbd>' + sbHotkeys.fav.toUpperCase() + '</kbd></button>' +
+      '<button type="button" data-cx="rej"><span>' + (card.rej ? 'Restore Photo' : 'Mark Rejected') + multiLbl + '</span><kbd>' + sbHotkeys.rej.toUpperCase() + '</kbd></button>' +
+      '<button type="button" data-cx="col"><span>Add to Collection' + multiLbl + '</span><kbd>+</kbd></button>' +
+      '<hr />' +
+      '<button type="button" data-cx="selall"><span>Select All Visible</span><kbd>Ctrl+A</kbd></button>';
+    ctxEl.style.left = Math.min(window.innerWidth - 210, x) + 'px';
+    ctxEl.style.top = Math.min(window.innerHeight - 220, y) + 'px';
+    ctxEl.hidden = false;
+    $$('button', ctxEl).forEach(function (btn) {
+      btn.onclick = function (ev) {
+        ev.stopPropagation(); closeCtxMenu();
+        var act = btn.getAttribute('data-cx');
+        if (act === 'loupe') { sbView = 'loupe'; renderAll(); }
+        else if (act === 'compare') { sbView = 'compare'; renderAll(); }
+        else if (act === 'fav') toggleFav(sel);
+        else if (act === 'rej') toggleRej(sel);
+        else if (act === 'col') openNewCollectionModal();
+        else if (act === 'selall') { selectedIds = getVisible().map(function (v) { return v.id; }); renderAll(); }
+      };
+    });
+  }
+
+  /* 6) Command Palette (Ctrl+K / ⌘K) */
+  var sbPal = $('#sbPalette'), sbPalIn = $('#sbPalIn'), sbPalList = $('#sbPalList');
+  var PAL_CMDS = [
+    { label: 'View: Grid', key: 'G', run: function () { sbView = 'grid'; renderAll(); } },
+    { label: 'View: Loupe Single', key: 'E', run: function () { sbView = 'loupe'; renderAll(); } },
+    { label: 'View: Side-by-Side Compare', key: 'C', run: function () { sbView = 'compare'; renderAll(); } },
+    { label: 'View: Survey Grid', key: 'N', run: function () { sbView = 'survey'; renderAll(); } },
+    { label: 'View: Vault Dashboard', key: 'D', run: function () { sbView = 'dashboard'; renderAll(); } },
+    { label: 'Open Duplicate & Similar Review', key: '', run: function () { $('#sbDupes').click(); } },
+    { label: 'Run Smart Auto-Tag Rules', key: '', run: function () { $('#sbAutoTag').click(); } },
+    { label: 'Create / Add to Collection', key: '', run: openNewCollectionModal },
+    { label: 'Open Export Studio', key: '', run: function () { $('#sbExport').click(); } },
+    { label: 'Settings: Themes, Sounds & Hotkeys', key: '⌘,', run: function () { openSettingsModal(false); } },
+    { label: 'Keyboard Shortcuts HUD', key: '?', run: openShortcutsHud },
+    { label: 'Toggle Left Sidebar', key: '[', run: function () { cvApp.classList.toggle('left-collapsed'); } },
+    { label: 'Toggle Right Inspector', key: ']', run: function () { cvApp.classList.toggle('right-collapsed'); } },
+    { label: 'Flush & Safe Eject USB Vault', key: '', run: triggerSafeEject },
+    { label: 'Reset Demo Library', key: '', run: function () { $('#sbReset').click(); } }
+  ];
+  function renderPal(q) {
+    var low = (q || '').trim().toLowerCase();
+    var hits = PAL_CMDS.filter(function (c) { return !low || c.label.toLowerCase().indexOf(low) !== -1; });
+    sbPalList.innerHTML = hits.map(function (c, i) {
+      return '<button type="button" class="sb-pal-item' + (i === 0 ? ' on' : '') + '" data-pi="' + i + '"><span>' + c.label + '</span>' + (c.key ? '<kbd>' + c.key + '</kbd>' : '') + '</button>';
+    }).join('');
+    $$('[data-pi]', sbPalList).forEach(function (btn, idx) {
+      btn.onclick = function () { sbPal.hidden = true; hits[idx].run(); playUiTick(660, 0.05); };
+    });
+  }
+  function openPalette() {
+    if (!sbPal) return;
+    sbPal.hidden = false;
+    sbPalIn.value = '';
+    renderPal('');
+    sbPalIn.focus();
+  }
+  if ($('#sbPaletteBtn')) $('#sbPaletteBtn').onclick = openPalette;
+  if (sbPal) sbPal.onclick = function (e) { if (e.target === sbPal) sbPal.hidden = true; };
+  if (sbPalIn) {
+    sbPalIn.addEventListener('input', function () { renderPal(sbPalIn.value); });
+    sbPalIn.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { sbPal.hidden = true; }
+      else if (e.key === 'Enter') {
+        var first = $('.sb-pal-item', sbPalList);
+        if (first) first.click();
+      }
+    });
+  }
 
   $('#sbAutoTag').onclick = function () {
     var untagged = cards.filter(function (c) { return !c.tags.length && !c.rej; });
@@ -1086,18 +1432,45 @@
   searchClr.onclick = function () { searchIn.value = ''; sbSearchQ = ''; searchClr.hidden = true; renderAll(); };
 
   cvApp.addEventListener('keydown', function (e) {
-    if (document.activeElement === searchIn) return;
+    if (sbRecordingHk) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key !== 'Escape' && e.key.length === 1) {
+        sbHotkeys[sbRecordingHk] = e.key.toLowerCase();
+        toast('Rebound hotkey to ' + e.key.toUpperCase());
+      }
+      sbRecordingHk = null;
+      openSettingsModal(true);
+      return;
+    }
+    if (document.activeElement === searchIn || document.activeElement === sbPalIn || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
     var k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); openPalette(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === ',') { e.preventDefault(); openSettingsModal(false); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'h') { e.preventDefault(); $('#sbHistoryBtn').click(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoLast(); return; }
-    var cur = cards.find(function (c) { return c.id === selectedId; });
-    if (k === 'f' && cur) { e.preventDefault(); toggleFav(cur); }
-    else if (k === 'x' && cur) { e.preventDefault(); toggleRej(cur); }
+    if ((e.ctrlKey || e.metaKey) && k === 'a') {
+      e.preventDefault();
+      selectedIds = getVisible().map(function (v) { return v.id; });
+      renderAll(); toast('Selected ' + selectedIds.length + ' photos'); return;
+    }
+    if (e.key === 'Escape') {
+      if (sbPal && !sbPal.hidden) { sbPal.hidden = true; return; }
+      if (!sbModal.hidden) { sbModal.hidden = true; return; }
+      closeCtxMenu();
+      return;
+    }
+    var sel = getSelectedCards();
+    if (k === sbHotkeys.fav && sel.length) { e.preventDefault(); toggleFav(sel); }
+    else if (k === sbHotkeys.rej && sel.length) { e.preventDefault(); toggleRej(sel); }
+    else if (e.key === '?') { e.preventDefault(); openShortcutsHud(); }
+    else if (k === sbHotkeys.sidebar) { cvApp.classList.toggle('left-collapsed'); }
+    else if (k === sbHotkeys.inspector) { cvApp.classList.toggle('right-collapsed'); }
     else if (e.key === ' ') { e.preventDefault(); sbView = sbView === 'loupe' ? 'grid' : 'loupe'; renderAll(); }
-    else if (k === 'g') { sbView = 'grid'; renderAll(); }
-    else if (k === 'e') { sbView = 'loupe'; renderAll(); }
-    else if (k === 'c') { sbView = 'compare'; renderAll(); }
-    else if (k === 'n') { sbView = 'survey'; renderAll(); }
-    else if (k === 'd') { sbView = 'dashboard'; renderAll(); }
+    else if (k === sbHotkeys.grid) { sbView = 'grid'; renderAll(); }
+    else if (k === sbHotkeys.loupe) { sbView = 'loupe'; renderAll(); }
+    else if (k === sbHotkeys.compare) { sbView = 'compare'; renderAll(); }
+    else if (k === sbHotkeys.survey) { sbView = 'survey'; renderAll(); }
+    else if (k === sbHotkeys.dashboard) { sbView = 'dashboard'; renderAll(); }
     else if (e.key === 'ArrowRight') { stepLoupe(1); }
     else if (e.key === 'ArrowLeft') { stepLoupe(-1); }
   });

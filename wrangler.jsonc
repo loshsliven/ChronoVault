@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chronovault",
+  "main": "site/cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "site/cloudflare/public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "GAS_WEBHOOK_URL": "https://script.google.com/macros/s/AKfycbx2RKhmBBwPTxz4WmOhjzMeu5EA7anQde5viNAKfVgQ0gVQ1XYyKUPwe7quyEc5gGNYxQ/exec"
+  }
+}

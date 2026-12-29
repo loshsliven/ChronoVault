@@ -2,7 +2,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { isTauriRuntime } from '../api/client';
 import { isAndroidPlatform, isMacPlatform } from './hotkeys';
 
-export const APP_FALLBACK_VERSION = '2.10.2';
+export const APP_FALLBACK_VERSION = '2.10.3';
 const UPDATE_ENDPOINT = 'https://chronovault.loshkotel.workers.dev/api/release';
 const LAST_CHECK_KEY = 'chronovault_last_update_check_v1';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;

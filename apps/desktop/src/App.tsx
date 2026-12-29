@@ -57,7 +57,7 @@ import { TourBanner } from './components/TourBanner';
 import { StudioToast, type StudioToastData, type StudioToastKind, type StudioToastStackPreview } from './components/ui/StudioToast';
 import { ShortcutsHudModal } from './components/ShortcutsHudModal';
 import type { SettingsTab } from './components/SettingsModal';
-import { DEFAULT_HOTKEYS, formatHotkeyLabel, isMobilePlatform, matchesHotkey } from './utils/hotkeys';
+import { DEFAULT_HOTKEYS, formatHotkeyLabel, isAndroidPlatform, isMobilePlatform, matchesHotkey } from './utils/hotkeys';
 import { playUiTick } from './utils/uiSounds';
 
 const AddPhotosModal = lazy(() =>
@@ -713,25 +713,74 @@ export function App() {
     [refreshCatalog, refreshStatus, showToast],
   );
 
-  // Initial portable mount + Range video server + auto-scan on Tauri startup
+  // Initial portable mount + Range video server + non-blocking background auto-scan on Tauri startup
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
       await initMediaServerBase();
       const initialRoot = isTauriRuntime() ? '.' : 'E:\\ChronoVault Portable';
-      const st = await cvClient.mountVault(initialRoot, true);
-      if (isTauriRuntime() && !st.readOnly) {
-        try {
-          await cvClient.scanVault(st.vaultRoot, true);
-          const refreshed = await cvClient.getVaultStatus();
-          setStatus(refreshed);
-          return;
-        } catch {
-          // surface initial mount status cleanly
+      try {
+        const st = await cvClient.mountVault(initialRoot, true);
+        if (cancelled) return;
+        // Immediately show the mounted catalog (e.g. 7,000+ indexed files) before any background scan runs!
+        setStatus(st);
+        if (isTauriRuntime() && !st.readOnly && (st.linkedFolders?.length ?? 0) > 0) {
+          void cvClient
+            .scanVault(st.vaultRoot, true)
+            .then(async (sum) => {
+              if (cancelled) return;
+              if (sum.added > 0 || sum.updated > 0 || sum.markedMissing > 0) {
+                const refreshed = await cvClient.getVaultStatus();
+                if (!cancelled) setStatus(refreshed);
+              }
+            })
+            .catch(() => {
+              // keep mounted catalog visible cleanly
+            });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+          showToast(`Could not mount vault: ${msg}`, 'error');
         }
       }
-      setStatus(st);
     })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // On Android, if initial launch fell back to app-private sandbox before "All Files Access" was granted,
+  // automatically re-mount /storage/emulated/0/ChronoVault as soon as the user returns from Settings.
+  useEffect(() => {
+    if (!isTauriRuntime() || !isAndroidPlatform()) return;
+    const isPrivateSandbox =
+      !status?.vaultRoot ||
+      status.vaultRoot.startsWith('/data/data/') ||
+      status.vaultRoot.startsWith('/data/user/');
+    if (!isPrivateSandbox) return;
+
+    const trySwitchToExternal = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      void cvClient
+        .mountVault('.', true)
+        .then((st) => {
+          if (st.vaultRoot && st.vaultRoot !== status?.vaultRoot) {
+            setStatus(st);
+          }
+        })
+        .catch(() => {
+          // ignore until permission is granted
+        });
+    };
+    window.addEventListener('focus', trySwitchToExternal);
+    document.addEventListener('visibilitychange', trySwitchToExternal);
+    return () => {
+      window.removeEventListener('focus', trySwitchToExternal);
+      document.removeEventListener('visibilitychange', trySwitchToExternal);
+    };
+  }, [status?.vaultRoot]);
 
   const activeVaultRoot = status?.vaultRoot ?? '';
   useEffect(() => {

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 2.10.1)'
+        description: 'Release version (e.g. 2.10.2)'
         required: true
-        default: '2.10.1'
+        default: '2.10.2'
 
 permissions:
   contents: write
@@ -222,6 +222,22 @@ jobs:
 
       - name: Install JS dependencies
         run: npm ci
+
+      - name: Configure persistent Android release signing
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/desktop/src-tauri/gen/android/release.jks
+          cat > apps/desktop/src-tauri/gen/android/keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
 
       - name: Build Android APK
         run: bash scripts/build-android.sh aarch64

@@ -1260,6 +1260,17 @@ export const cvClient = {
     return mockStore.linkedFolders;
   },
 
+  async openExternalUrl(url: string): Promise<void> {
+    const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+    if (isTauriRuntime() && !isAndroid) {
+      await invoke<void>('open_external_url', { url });
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  },
+
   async openInFileExplorer(relPath?: string): Promise<void> {
     if (isTauriRuntime()) {
       return invoke<void>('open_in_file_explorer', { relPath: relPath ?? null });

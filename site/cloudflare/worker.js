@@ -102,6 +102,8 @@ async function handleGetRelease() {
         available: true,
         version,
         released: (rel.published_at || '').slice(0, 10),
+        notes: typeof rel.body === 'string' ? rel.body.slice(0, 4000) : '',
+        releaseUrl: rel.html_url || `https://github.com/${GITHUB_REPO}/releases/tag/v${version}`,
         windows: fmt(win),
         macos: fmt(mac),
         linux: fmt(lin),
@@ -121,6 +123,7 @@ function json(data, status = 200, cacheControl = 'no-store') {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': cacheControl,
+      'Access-Control-Allow-Origin': '*',
     },
   });
 }

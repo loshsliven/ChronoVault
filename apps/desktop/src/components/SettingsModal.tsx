@@ -33,6 +33,8 @@ interface SettingsModalProps {
   onRebuildThumbs?: () => void;
   onClearThumbs?: () => void;
   onOpenSync?: () => void;
+  onCheckForUpdates?: () => void;
+  checkingUpdate?: boolean;
   onReplayWalkthrough?: () => void;
   initialTab?: Tab;
   onClose: () => void;
@@ -50,6 +52,8 @@ export function SettingsModal({
   onRebuildThumbs,
   onClearThumbs,
   onOpenSync,
+  onCheckForUpdates,
+  checkingUpdate = false,
   onReplayWalkthrough,
   initialTab,
   onClose,
@@ -380,6 +384,11 @@ export function SettingsModal({
               {(
                 [
                   {
+                    key: 'checkForUpdates',
+                    title: 'Check for New Versions Automatically',
+                    desc: 'Checks once every 24h for new ChronoVault releases with zero telemetry or user data sent. Fails silently offline.',
+                  },
+                  {
                     key: 'autoBackgroundScan',
                     title: 'Silent Background Auto-Scan',
                     desc: 'Automatically checks linked folders for newly added photos when the window regains focus or while idle, populating Untagged silently.',
@@ -428,6 +437,16 @@ export function SettingsModal({
                   <div>
                     <div className="font-semibold text-cv-text">{item.title}</div>
                     <div className="text-[11px] text-cv-muted mt-0.5">{item.desc}</div>
+                    {item.key === 'checkForUpdates' && onCheckForUpdates && (
+                      <button
+                        type="button"
+                        disabled={checkingUpdate}
+                        onClick={onCheckForUpdates}
+                        className="mt-2 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
+                      >
+                        {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
+                      </button>
+                    )}
                   </div>
                   <div className="pt-0.5">
                     <CvSwitch

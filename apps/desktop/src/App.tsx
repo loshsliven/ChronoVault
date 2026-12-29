@@ -48,6 +48,8 @@ import { Sidebar, type NavFilter } from './components/Sidebar';
 import { SurveyView } from './components/SurveyView';
 import { TagInput } from './components/TagInput';
 import { TagManageModal } from './components/TagManageModal';
+import { UpdateModal } from './components/UpdateModal';
+import { checkForAppUpdate, type UpdateCheckResult } from './utils/updater';
 import { ThumbPromptModal } from './components/ThumbPromptModal';
 import { TitleBar } from './components/TitleBar';
 import { TopBar, type QuickFilterKind } from './components/TopBar';
@@ -284,6 +286,8 @@ export function App() {
   const metaLoadedVaultRef = useRef<string>('');
   const [thumbPromptOpen, setThumbPromptOpen] = useState(false);
   const [buildingThumbs, setBuildingThumbs] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
   const [tagModal, setTagModal] = useState<
     { mode: 'rename' | 'merge'; tag: TagInfo } | { mode: 'manage'; tag: null } | null
   >(null);
@@ -1099,6 +1103,42 @@ export function App() {
       cancelled = true;
     };
   }, [nav, status?.vaultRoot, status?.totalPhotos]);
+
+  const handleCheckForUpdates = useCallback(
+    async (manual: boolean) => {
+      if (checkingUpdate) return;
+      if (manual) setCheckingUpdate(true);
+      try {
+        const res = await checkForAppUpdate({ force: manual });
+        if (!res) {
+          if (manual) {
+            showToast('Could not reach update server (offline or unavailable).', 'info');
+          }
+          return;
+        }
+        if (res.hasUpdate) {
+          if (manual || res.latestVersion !== settings.skippedUpdateVersion) {
+            setAvailableUpdate(res);
+          }
+        } else if (manual) {
+          showToast(`You're on the latest version (v${res.currentVersion}).`, 'success');
+        }
+      } finally {
+        if (manual) setCheckingUpdate(false);
+      }
+    },
+    [checkingUpdate, settings.skippedUpdateVersion, showToast],
+  );
+
+  // Silent 24h privacy-first update check on startup
+  useEffect(() => {
+    if (!settings.checkForUpdates) return;
+    const t = window.setTimeout(() => {
+      void handleCheckForUpdates(false);
+    }, 3500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.checkForUpdates]);
 
   const handleUnlinkFolder = useCallback(
     async (linkId: string, label?: string) => {
@@ -3600,6 +3640,8 @@ export function App() {
         onRebuildThumbs={() => void handleGenerateThumbnails(true)}
         onClearThumbs={() => void handleClearThumbCache()}
         onOpenSync={() => setSyncOpen(true)}
+        onCheckForUpdates={() => void handleCheckForUpdates(true)}
+        checkingUpdate={checkingUpdate}
         onReplayWalkthrough={() => {
           setSettingsOpen(false);
           setWalkthroughOpen(true);
@@ -3723,6 +3765,24 @@ export function App() {
           updateSettings({ ...settings, useFastThumbnails: true, thumbPromptDecided: true });
         }}
       />
+
+      {availableUpdate && (
+        <UpdateModal
+          update={availableUpdate}
+          onDownload={(url) => {
+            void cvClient.openExternalUrl(url).catch(() => {
+              showToast('Could not open browser for download.', 'error');
+            });
+            setAvailableUpdate(null);
+          }}
+          onSkipVersion={(ver) => {
+            updateSettings({ ...settings, skippedUpdateVersion: ver });
+            setAvailableUpdate(null);
+            showToast(`Skipped update notification for v${ver}.`, 'info');
+          }}
+          onClose={() => setAvailableUpdate(null)}
+        />
+      )}
 
       {tagModal && (
         <TagManageModal

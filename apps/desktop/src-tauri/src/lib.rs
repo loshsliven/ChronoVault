@@ -959,6 +959,36 @@ fn sync_from_catalog(
 }
 
 #[tauri::command]
+fn open_external_url(url: String) -> Result<(), IpcError> {
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") {
+        return Err(IpcError::invalid_rule("Only https:// URLs can be opened externally."));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+            .map_err(|err| IpcError::io_conflict(format!("Failed to open browser: {err}"), None))?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|err| IpcError::io_conflict(format!("Failed to open browser: {err}"), None))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|err| IpcError::io_conflict(format!("Failed to open browser: {err}"), None))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn open_external_folder(path: String) -> Result<(), IpcError> {
     let abs = PathBuf::from(path.trim());
     if !abs.exists() {
@@ -1180,6 +1210,7 @@ pub fn run() {
             swap_quarantine_original,
             get_vault_analytics,
             sync_from_catalog,
+            open_external_url,
             open_external_folder,
             run_dry_run,
             plan_custom_organize,

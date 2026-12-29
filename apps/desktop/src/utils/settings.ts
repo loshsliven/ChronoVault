@@ -129,6 +129,8 @@ export interface AppSettings {
   showFilmstripInGrid: boolean;
   defaultSyncXmp: boolean;
   autoBackgroundScan: boolean;
+  checkForUpdates: boolean;
+  skippedUpdateVersion: string;
   dismissedSmartViews: string[];
   defaultPhashThreshold: number;
   useFastThumbnails: boolean;
@@ -163,6 +165,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showFilmstripInGrid: false,
   defaultSyncXmp: false,
   autoBackgroundScan: true,
+  checkForUpdates: true,
+  skippedUpdateVersion: '',
   dismissedSmartViews: [],
   defaultPhashThreshold: 8,
   useFastThumbnails: true,

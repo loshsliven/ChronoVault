@@ -9,7 +9,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${1:-YOUR_GITHUB_USER/chronovault}"
-VERSION="${2:-2.9.0}"
+VERSION="${2:-2.10.0}"
 OUT="$ROOT/site/cloudflare/public"
 mkdir -p "$OUT"
 
@@ -58,13 +58,25 @@ const cvData = {
       fileName: `ChronoVault-v${version}-linux-x64.AppImage`,
       url: `${base}/ChronoVault-v${version}-linux-x64.AppImage`,
       available: true
+    },
+    android: {
+      os: 'android',
+      label: 'Android',
+      arch: 'Android 7+ · arm64 & armv7',
+      format: 'Signed .apk',
+      version,
+      fileName: `ChronoVault-v${version}-android-arm64.apk`,
+      url: `${base}/ChronoVault-v${version}-android-arm64.apk`,
+      sha256: 'dcf153911d7fba17345f9425b3dffd4a33c5b3d8204182c69339f0faec5be0ef',
+      sizeBytes: 44571822,
+      available: true
     }
   },
   film: {
     youtubeId: '',
     driveId: '1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU'
   },
-  stats: { visits: 0, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0 } }
+  stats: { visits: 0, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0, android: 0 } }
 };
 
 let html = indexHtml
@@ -84,11 +96,11 @@ fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
   if(!rel||!rel.available)return;
   function fmtB(b){if(!b)return'';var m=b/1048576;return(m>=10?Math.round(m):m.toFixed(1))+' MB';}
   if(rel.version)document.querySelectorAll('[data-cv="version-label"]').forEach(function(el){el.textContent='v'+rel.version;});
-  ['windows','macos','linux'].forEach(function(k){
+  ['windows','macos','linux','android'].forEach(function(k){
     var item=rel[k]; if(!item)return;
     var sz=document.querySelector('[data-os-size="'+k+'"]');
     var btn=document.querySelector('[data-os-dl="'+k+'"]');
-    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.9.0');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.0');
     if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
   });
 }).catch(function(){});

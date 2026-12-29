@@ -30,6 +30,7 @@ interface InspectorProps {
   selectedPhotos: PhotoRecord[];
   linkedFolders?: LinkedFolder[];
   allTags: TagInfo[];
+  recentTags?: string[];
   collections: CollectionInfo[];
   activeCollection?: CollectionInfo | null;
   rules: RuleConfigFile | null;
@@ -62,6 +63,7 @@ export function Inspector({
   selectedPhotos,
   linkedFolders = [],
   allTags,
+  recentTags = [],
   collections,
   activeCollection,
   rules,
@@ -81,6 +83,11 @@ export function Inspector({
   onOpenInExplorer,
 }: InspectorProps) {
   const resizingRef = useRef<{ startX: number; startW: number } | null>(null);
+  const [showAllPartialTags, setShowAllPartialTags] = useState(false);
+
+  useEffect(() => {
+    setShowAllPartialTags(false);
+  }, [selectedPhotos.length]);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -157,13 +164,26 @@ export function Inspector({
         all: count === selectedPhotos.length,
         colorHex: tagColorMap.get(name.toLowerCase()) ?? '#64748b',
       }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [selectedPhotos, tagColorMap]);
 
+  const commonTags = useMemo(() => sharedTags.filter((t) => t.all), [sharedTags]);
+  const partialTags = useMemo(() => sharedTags.filter((t) => !t.all), [sharedTags]);
+
   const suggestions = useMemo(() => {
-    const existing = new Set(sharedTags.filter((t) => t.all).map((t) => t.name.toLowerCase()));
-    return allTags.filter((t) => !existing.has(t.name.toLowerCase())).slice(0, 8);
-  }, [allTags, sharedTags]);
+    const existing = new Set(commonTags.map((t) => t.name.toLowerCase()));
+    const recentRank = new Map<string, number>();
+    recentTags.forEach((name, idx) => recentRank.set(name.toLowerCase(), idx));
+    return [...allTags]
+      .filter((t) => !existing.has(t.name.toLowerCase()))
+      .sort((a, b) => {
+        const ra = recentRank.get(a.name.toLowerCase()) ?? 9999;
+        const rb = recentRank.get(b.name.toLowerCase()) ?? 9999;
+        if (ra !== rb) return ra - rb;
+        return b.count - a.count || a.name.localeCompare(b.name);
+      })
+      .slice(0, 8);
+  }, [allTags, commonTags, recentTags]);
 
   const matchedRule = useMemo(() => {
     if (!single || !rules) return null;
@@ -282,7 +302,7 @@ export function Inspector({
       </div>
 
       {/* Color-Coded Tags Editor */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-semibold text-cv-text">
             <Tag className="w-3.5 h-3.5 text-cv-accent" /> Tags
@@ -290,66 +310,122 @@ export function Inspector({
           <span className="text-[10px] font-mono text-cv-muted">{sharedTags.length}</span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {sharedTags.length === 0 ? (
-            <span className="text-[11px] text-cv-muted italic">Untagged — add a tag below</span>
-          ) : (
-            sharedTags.map((t) => (
-              <span
-                key={t.name}
-                style={{
-                  borderColor: `${t.colorHex}66`,
-                  backgroundColor: `${t.colorHex}18`,
-                }}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] border text-cv-text"
-              >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: t.colorHex }}
-                />
-                <span className="font-medium">{t.name}</span>
-                {!t.all && (
-                  <>
-                    <span className="text-[9px] font-mono text-cv-muted">
-                      ({t.count}/{selectedPhotos.length})
-                    </span>
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={() => submitTag(t.name)}
-                        className="hover:text-emerald-400 text-cv-accent"
-                        title={`Apply "${t.name}" to all ${selectedPhotos.length} selected`}
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    )}
-                  </>
-                )}
-                {!readOnly && (
-                  <button
-                    onClick={() => onRemoveTag(selectedIds, t.name)}
-                    className="text-cv-muted hover:text-rose-400"
-                    title={`Remove ${t.name}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </span>
-            ))
-          )}
-        </div>
-
+        {/* Always keep Add Tag input pinned at top so large tag clouds never bury it */}
         <TagInput
           allTags={allTags}
-          excludeTags={sharedTags.filter((t) => t.all).map((t) => t.name)}
+          excludeTags={commonTags.map((t) => t.name)}
           disabled={readOnly}
           placeholder={readOnly ? 'Read-only vault' : 'Add tag + Enter...'}
           onSubmit={submitTag}
         />
 
+        {sharedTags.length === 0 ? (
+          <div className="text-[11px] text-cv-muted italic">Untagged — type above or pick a quick tag below</div>
+        ) : (
+          <div className="space-y-2">
+            {/* Tags present on ALL selected photos */}
+            {commonTags.length > 0 && (
+              <div className="space-y-1">
+                {selectedPhotos.length > 1 && (
+                  <div className="text-[10px] font-medium text-cv-muted">
+                    On all {selectedPhotos.length} selected ({commonTags.length})
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-0.5">
+                  {commonTags.map((t) => (
+                    <span
+                      key={t.name}
+                      style={{
+                        borderColor: `${t.colorHex}66`,
+                        backgroundColor: `${t.colorHex}18`,
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] border text-cv-text"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: t.colorHex }}
+                      />
+                      <span className="font-medium">{t.name}</span>
+                      {!readOnly && (
+                        <button
+                          onClick={() => onRemoveTag(selectedIds, t.name)}
+                          className="text-cv-muted hover:text-rose-400"
+                          title={`Remove "${t.name}" from selected`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Partial tags (only on some of the selected photos) — capped & expandable */}
+            {partialTags.length > 0 && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-cv-muted">
+                  <span className="font-medium">On some selected ({partialTags.length})</span>
+                  {partialTags.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllPartialTags((v) => !v)}
+                      className="text-cv-accent hover:underline font-medium"
+                    >
+                      {showAllPartialTags ? 'Show less' : `+${partialTags.length - 6} more`}
+                    </button>
+                  )}
+                </div>
+                <div className={`flex flex-wrap gap-1.5 ${showAllPartialTags ? 'max-h-36 overflow-y-auto pr-0.5' : ''}`}>
+                  {(showAllPartialTags ? partialTags : partialTags.slice(0, 6)).map((t) => (
+                    <span
+                      key={t.name}
+                      style={{
+                        borderColor: `${t.colorHex}55`,
+                        backgroundColor: `${t.colorHex}12`,
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] border border-dashed text-cv-text"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: t.colorHex }}
+                      />
+                      <span className="font-medium">{t.name}</span>
+                      <span className="text-[9px] font-mono text-cv-muted">
+                        {t.count}/{selectedPhotos.length}
+                      </span>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => submitTag(t.name)}
+                          className="hover:text-emerald-400 text-cv-accent"
+                          title={`Apply "${t.name}" to all ${selectedPhotos.length} selected`}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      )}
+                      {!readOnly && (
+                        <button
+                          onClick={() => onRemoveTag(selectedIds, t.name)}
+                          className="text-cv-muted hover:text-rose-400"
+                          title={`Remove "${t.name}" from all selected`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {suggestions.length > 0 && !readOnly && (
           <div className="space-y-1 pt-0.5">
-            <div className="text-[10px] font-medium text-cv-muted">Quick-add existing tags</div>
+            <div className="text-[10px] font-medium text-cv-muted">
+              {recentTags.length > 0 ? 'Recent & frequent tags' : 'Quick-add existing tags'}
+            </div>
             <div className="flex flex-wrap gap-1">
               {suggestions.map((s) => (
                 <button

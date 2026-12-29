@@ -2,7 +2,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Copy, History, Loader2, Minus, Moon, Settings, Square, Sun, Unplug, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isTauriRuntime } from '../api/client';
-import { isMacPlatform } from '../utils/hotkeys';
+import { isMacPlatform, isMobilePlatform } from '../utils/hotkeys';
 import type { ThemeMode } from '../utils/settings';
 import { CvLogo } from './ui/StudioControls';
 
@@ -35,10 +35,11 @@ export function TitleBar({
 }: TitleBarProps) {
   const isTauri = isTauriRuntime();
   const isMac = isMacPlatform();
+  const isMobile = isMobilePlatform();
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
-    if (!isTauri) return;
+    if (!isTauri || isMobile) return;
     const win = getCurrentWindow();
     void win.isMaximized().then(setIsMaximized).catch(() => {});
     let unlisten: (() => void) | undefined;
@@ -67,9 +68,9 @@ export function TitleBar({
 
   return (
     <div
-      data-tauri-drag-region
-      onDoubleClick={handleToggleMax}
-      className="h-9 shrink-0 bg-cv-rail border-b border-cv-border flex items-center justify-between pl-3 pr-0 text-[11px] text-cv-muted select-none"
+      data-tauri-drag-region={!isMobile ? '' : undefined}
+      onDoubleClick={isMobile ? undefined : handleToggleMax}
+      className="min-h-9 shrink-0 bg-cv-rail border-b border-cv-border flex items-center justify-between pl-3 pr-1 text-[11px] text-cv-muted select-none pt-[env(safe-area-inset-top)]"
     >
       {/* Left: macOS traffic lights (on macOS) + Brand emblem + Vault Pill */}
       <div data-tauri-drag-region className="flex items-center gap-2 min-w-0">
@@ -181,7 +182,7 @@ export function TitleBar({
           <Settings className="w-3.5 h-3.5" />
         </button>
 
-        {isTauri && !isMac && (
+        {isTauri && !isMac && !isMobile && (
           <div className="flex items-center h-full ml-1 border-l border-cv-border/60">
             <button
               type="button"

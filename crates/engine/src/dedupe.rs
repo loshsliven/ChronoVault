@@ -5,7 +5,7 @@ use rusqlite::Connection;
 use crate::error::EngineResult;
 use crate::hasher::{hamming_distance_hex, is_valid_phash};
 use crate::models::{
-    DuplicateCluster, DuplicateGroupsReport, PhotoRecord, PhotoStatus,
+    DuplicateCluster, DuplicateGroupsReport, PhotoFlag, PhotoRecord, PhotoStatus,
     QuarantineComparisonGroup, QuarantineGroupsReport,
 };
 use crate::search::load_all_photos;
@@ -29,7 +29,7 @@ pub fn find_duplicates(
 ) -> EngineResult<DuplicateGroupsReport> {
     let active: Vec<PhotoRecord> = load_all_photos(conn)?
         .into_iter()
-        .filter(|p| p.status == PhotoStatus::Active)
+        .filter(|p| p.status == PhotoStatus::Active && p.flag != PhotoFlag::Reject)
         .collect();
 
     // 1. Exact SHA-256 duplicate clusters

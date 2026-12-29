@@ -30,6 +30,7 @@ import {
   Monitor,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   TagIcon,
   Trash2,
@@ -85,6 +86,7 @@ interface SidebarProps {
   onCreateCollection: (name: string) => void;
   onDeleteCollection: (id: number) => void;
   onCreateTag: (name: string) => void;
+  onOpenTagManager?: () => void;
   onUnlinkFolder: (linkId: string, label: string) => void;
   onEmptyRejected?: () => void;
   onOpenAddPhotos: () => void;
@@ -178,6 +180,7 @@ export function Sidebar({
   onCreateCollection,
   onDeleteCollection,
   onCreateTag,
+  onOpenTagManager,
   onUnlinkFolder,
   onEmptyRejected,
   onOpenAddPhotos,
@@ -196,6 +199,10 @@ export function Sidebar({
   const [addingCol, setAddingCol] = useState(false);
   const [newTagName, setNewTagName] = useState('');
   const [addingTag, setAddingTag] = useState(false);
+  const [tagQuery, setTagQuery] = useState('');
+  const [tagSort, setTagSort] = useState<'popular' | 'alpha'>('popular');
+  const [showAllTags, setShowAllTags] = useState(false);
+  const [collapsedTagGroups, setCollapsedTagGroups] = useState<Set<string>>(new Set());
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [confirmUnlinkId, setConfirmUnlinkId] = useState<string | null>(null);
   const [folderQuery, setFolderQuery] = useState('');
@@ -972,14 +979,25 @@ export function Sidebar({
           <div>
             {renderSectionHeader(
               'tags',
-              'Tags',
-              <button
-                onClick={() => setAddingTag((v) => !v)}
-                title="Create a new custom tag"
-                className="p-0.5 rounded hover:bg-cv-elevated hover:text-cv-text"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>,
+              tags.length > 0 ? `Tags (${tags.length})` : 'Tags',
+              <div className="flex items-center gap-0.5">
+                {onOpenTagManager && tags.length > 0 && (
+                  <button
+                    onClick={onOpenTagManager}
+                    title="Manage tags (search, clean up unused, rename, or merge)"
+                    className="p-0.5 rounded hover:bg-cv-elevated hover:text-cv-text"
+                  >
+                    <SlidersHorizontal className="w-3 h-3" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setAddingTag((v) => !v)}
+                  title="Create a new custom tag (use Group/Tag for folders)"
+                  className="p-0.5 rounded hover:bg-cv-elevated hover:text-cv-text"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>,
             )}
             {!isCollapsed('tags') && (
               <>
@@ -1000,7 +1018,7 @@ export function Sidebar({
                       type="text"
                       value={newTagName}
                       onChange={(e) => setNewTagName(e.target.value)}
-                      placeholder="New custom tag..."
+                      placeholder="Tag or Group/Tag..."
                       className="flex-1 min-w-0 bg-cv-bg border border-cv-border rounded px-2 py-1 text-[11px] focus:outline-none focus:border-cv-accent"
                     />
                     <button
@@ -1011,51 +1029,165 @@ export function Sidebar({
                     </button>
                   </form>
                 )}
-                <div className="space-y-0.5">
-                  {tags.length === 0 ? (
-                    <div className="px-2 py-1 text-cv-muted italic">No tags yet</div>
-                  ) : (
-                    tags.map((t) => {
-                      const inc = includeTags.includes(t.name);
-                      const exc = excludeTags.includes(t.name);
-                      const dKey = `tag:${t.id}`;
-                      const isOver = dropKey === dKey;
-                      return (
+
+                {tags.length >= 6 && (
+                  <div className="px-1.5 mb-1.5 flex items-center gap-1">
+                    <div className="relative flex-1 min-w-0">
+                      <Search className="w-3 h-3 text-cv-muted absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={tagQuery}
+                        onChange={(e) => setTagQuery(e.target.value)}
+                        placeholder="Filter tags..."
+                        className="w-full bg-cv-bg border border-cv-border rounded pl-6 pr-5 py-0.5 text-[11px] focus:outline-none focus:border-cv-accent"
+                      />
+                      {tagQuery && (
                         <button
-                          key={t.id}
-                          onClick={(e) =>
-                            e.altKey ? onToggleExcludeTag(t.name) : onToggleIncludeTag(t.name)
-                          }
-                          onContextMenu={(e) => {
-                            if (onTagContextMenu) {
-                              e.preventDefault();
-                              onTagContextMenu(e, t);
-                            }
-                          }}
-                          {...makeDropHandlers(dKey, (ids) => onDropPhotosOnTag(ids, t.name))}
-                          className={`w-full flex items-center justify-between px-2 py-1 rounded-lg transition border ${
-                            isOver
-                              ? 'bg-cv-accent/30 border-cv-accent ring-1 ring-cv-accent text-cv-accent font-semibold'
-                              : inc
-                                ? 'bg-cv-accent/20 text-cv-accent font-semibold border-cv-accent/50'
-                                : exc
-                                  ? 'bg-rose-500/20 text-rose-200 border-rose-500/45 line-through'
-                                  : 'hover:bg-cv-elevated text-cv-text border-transparent'
-                          }`}
+                          type="button"
+                          onClick={() => setTagQuery('')}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-cv-muted hover:text-cv-text"
                         >
-                          <span className="flex items-center gap-2 min-w-0 truncate">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: t.colorHex }}
-                            />
-                            <span className="truncate">{t.name}</span>
-                          </span>
-                          <span className="text-[10px] opacity-65">{t.count}</span>
+                          <X className="w-2.5 h-2.5" />
                         </button>
-                      );
-                    })
-                  )}
-                </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTagSort((s) => (s === 'popular' ? 'alpha' : 'popular'))}
+                      title={tagSort === 'popular' ? 'Sorted by Most Used — click for A–Z' : 'Sorted A–Z — click for Most Used'}
+                      className="px-1.5 py-0.5 rounded bg-cv-bg border border-cv-border hover:border-cv-accent text-[9px] font-semibold text-cv-muted hover:text-cv-text shrink-0"
+                    >
+                      {tagSort === 'popular' ? 'Top' : 'A–Z'}
+                    </button>
+                  </div>
+                )}
+
+                {(() => {
+                  const q = tagQuery.trim().toLowerCase();
+                  const filtered = [...tags]
+                    .filter((t) => !q || t.name.toLowerCase().includes(q))
+                    .sort((a, b) => {
+                      const aSel = includeTags.includes(a.name) || excludeTags.includes(a.name) ? 0 : 1;
+                      const bSel = includeTags.includes(b.name) || excludeTags.includes(b.name) ? 0 : 1;
+                      if (aSel !== bSel) return aSel - bSel;
+                      if (tagSort === 'popular') return b.count - a.count || a.name.localeCompare(b.name);
+                      return a.name.localeCompare(b.name);
+                    });
+
+                  if (tags.length === 0) {
+                    return <div className="px-2 py-1 text-cv-muted italic">No tags yet</div>;
+                  }
+                  if (filtered.length === 0) {
+                    return <div className="px-2 py-1 text-cv-muted italic text-[11px]">No matching tags</div>;
+                  }
+
+                  const renderTagRow = (t: TagInfo, displayLabel?: string, indent = false) => {
+                    const inc = includeTags.includes(t.name);
+                    const exc = excludeTags.includes(t.name);
+                    const dKey = `tag:${t.id}`;
+                    const isOver = dropKey === dKey;
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={(e) =>
+                          e.altKey ? onToggleExcludeTag(t.name) : onToggleIncludeTag(t.name)
+                        }
+                        onContextMenu={(e) => {
+                          if (onTagContextMenu) {
+                            e.preventDefault();
+                            onTagContextMenu(e, t);
+                          }
+                        }}
+                        {...makeDropHandlers(dKey, (ids) => onDropPhotosOnTag(ids, t.name))}
+                        title={`${t.name} (${t.count}) · Click to filter, Alt+Click to exclude, right-click to rename/merge/delete`}
+                        className={`w-full flex items-center justify-between ${indent ? 'pl-5 pr-2' : 'px-2'} py-1 rounded-lg transition border ${
+                          isOver
+                            ? 'bg-cv-accent/30 border-cv-accent ring-1 ring-cv-accent text-cv-accent font-semibold'
+                            : inc
+                              ? 'bg-cv-accent/20 text-cv-accent font-semibold border-cv-accent/50'
+                              : exc
+                                ? 'bg-rose-500/20 text-rose-200 border-rose-500/45 line-through'
+                                : 'hover:bg-cv-elevated text-cv-text border-transparent'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0 truncate">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: t.colorHex }}
+                          />
+                          <span className="truncate">{displayLabel ?? t.name}</span>
+                        </span>
+                        <span className="text-[10px] opacity-65 font-mono">{t.count}</span>
+                      </button>
+                    );
+                  };
+
+                  // Lightweight "/" hierarchy grouping (e.g. People/Mom, Places/Greece)
+                  const grouped = new Map<string, TagInfo[]>();
+                  const flat: TagInfo[] = [];
+                  for (const t of filtered) {
+                    const slashIdx = t.name.indexOf('/');
+                    if (slashIdx > 0 && slashIdx < t.name.length - 1) {
+                      const prefix = t.name.slice(0, slashIdx).trim();
+                      const arr = grouped.get(prefix);
+                      if (arr) arr.push(t);
+                      else grouped.set(prefix, [t]);
+                    } else {
+                      flat.push(t);
+                    }
+                  }
+
+                  const CAP = 12;
+                  const isCapped = !q && !showAllTags && grouped.size === 0 && flat.length > CAP;
+                  const visibleFlat = isCapped ? flat.slice(0, CAP) : flat;
+
+                  return (
+                    <div className="space-y-0.5">
+                      <div className={showAllTags || q || grouped.size > 0 ? 'max-h-64 overflow-y-auto space-y-0.5 pr-0.5' : 'space-y-0.5'}>
+                        {Array.from(grouped.entries()).map(([groupName, items]) => {
+                          const collapsedGrp = !q && collapsedTagGroups.has(groupName);
+                          const totalCnt = items.reduce((a, b) => a + b.count, 0);
+                          return (
+                            <div key={groupName} className="space-y-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCollapsedTagGroups((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(groupName)) next.delete(groupName);
+                                    else next.add(groupName);
+                                    return next;
+                                  })
+                                }
+                                className="w-full flex items-center justify-between px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider text-cv-muted hover:text-cv-text hover:bg-cv-elevated/60"
+                              >
+                                <span className="flex items-center gap-1 truncate">
+                                  {collapsedGrp ? <ChevronRight className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
+                                  <span className="truncate">{groupName}</span>
+                                </span>
+                                <span className="font-mono text-[9px] opacity-70">{items.length} · {totalCnt}</span>
+                              </button>
+                              {!collapsedGrp &&
+                                items.map((t) =>
+                                  renderTagRow(t, t.name.slice(t.name.indexOf('/') + 1), true),
+                                )}
+                            </div>
+                          );
+                        })}
+                        {visibleFlat.map((t) => renderTagRow(t))}
+                      </div>
+                      {!q && grouped.size === 0 && flat.length > CAP && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllTags((v) => !v)}
+                          className="w-full px-2 py-1 text-left text-[10px] font-medium text-cv-accent hover:underline"
+                        >
+                          {showAllTags ? 'Show fewer tags' : `Show all ${flat.length} tags (+${flat.length - CAP} more)`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </>
             )}
           </div>

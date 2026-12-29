@@ -1,6 +1,6 @@
 import type { AutoCategory, ColorLabel, PhotoFlag, SortOrder, TagInfo, TagMatchMode } from '@chronovault/contracts';
-import { Camera, FileText, Film, FlagOff, Heart, MessageSquare, Monitor, Tag, X, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, FileText, Film, FlagOff, Heart, MessageSquare, Monitor, Search, Tag, X, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { CvSelect } from './ui/StudioControls';
 
 const MEDIA_TYPE_CHIPS: Array<{ value: AutoCategory; label: string; icon: typeof Camera }> = [
@@ -18,6 +18,7 @@ interface FilterBarProps {
   onToggleFavoriteOnly: () => void;
   favoritesCount: number;
   allTags: TagInfo[];
+  recentTags?: string[];
   includeTags: string[];
   tagMatchMode: TagMatchMode;
   onToggleIncludeTag: (tag: string) => void;
@@ -43,6 +44,7 @@ export function FilterBar({
   onToggleFavoriteOnly,
   favoritesCount,
   allTags,
+  recentTags = [],
   includeTags,
   tagMatchMode,
   onToggleIncludeTag,
@@ -61,6 +63,24 @@ export function FilterBar({
   onResetVisualFilters,
 }: FilterBarProps) {
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
+  const [tagQuery, setTagQuery] = useState('');
+
+  const filteredMenuTags = useMemo(() => {
+    const q = tagQuery.trim().toLowerCase();
+    const recentRank = new Map<string, number>();
+    recentTags.forEach((name, idx) => recentRank.set(name.toLowerCase(), idx));
+    return [...allTags]
+      .filter((t) => !q || t.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const ai = includeTags.includes(a.name) ? 0 : 1;
+        const bi = includeTags.includes(b.name) ? 0 : 1;
+        if (ai !== bi) return ai - bi;
+        const ra = recentRank.get(a.name.toLowerCase()) ?? 9999;
+        const rb = recentRank.get(b.name.toLowerCase()) ?? 9999;
+        if (ra !== rb) return ra - rb;
+        return b.count - a.count || a.name.localeCompare(b.name);
+      });
+  }, [allTags, includeTags, recentTags, tagQuery]);
 
   const hasFilter =
     flagFilter !== null ||
@@ -133,10 +153,18 @@ export function FilterBar({
 
           {tagMenuOpen && (
             <>
-              <div className="fixed inset-0 z-30" onClick={() => setTagMenuOpen(false)} />
-              <div className="absolute left-0 top-full mt-1 z-40 w-60 rounded-xl bg-cv-panel border border-cv-border shadow-2xl p-2 space-y-1.5">
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => {
+                  setTagMenuOpen(false);
+                  setTagQuery('');
+                }}
+              />
+              <div className="absolute left-0 top-full mt-1 z-40 w-64 rounded-xl bg-cv-panel border border-cv-border shadow-2xl p-2 space-y-1.5">
                 <div className="flex items-center justify-between text-[10px] px-1">
-                  <span className="font-semibold text-cv-muted uppercase tracking-wider">Filter by Tags</span>
+                  <span className="font-semibold text-cv-muted uppercase tracking-wider">
+                    Filter by Tags ({allTags.length})
+                  </span>
                   {includeTags.length >= 2 && (
                     <button
                       onClick={onToggleTagMatchMode}
@@ -146,27 +174,44 @@ export function FilterBar({
                     </button>
                   )}
                 </div>
+                {allTags.length >= 6 && (
+                  <div className="relative">
+                    <Search className="w-3 h-3 text-cv-muted absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      autoFocus
+                      type="text"
+                      value={tagQuery}
+                      onChange={(e) => setTagQuery(e.target.value)}
+                      placeholder="Filter tags..."
+                      className="w-full pl-6 pr-2 py-1 rounded-lg bg-cv-bg border border-cv-border text-[11px] text-cv-text focus:outline-none focus:border-cv-accent"
+                    />
+                  </div>
+                )}
                 <div className="max-h-56 overflow-y-auto space-y-0.5">
-                  {allTags.map((t) => {
-                    const active = includeTags.includes(t.name);
-                    return (
-                      <button
-                        key={t.id}
-                        onClick={() => onToggleIncludeTag(t.name)}
-                        className={`w-full px-2 py-1 rounded-lg flex items-center justify-between text-[11px] transition ${
-                          active
-                            ? 'bg-cv-accent/20 text-cv-accent font-semibold'
-                            : 'hover:bg-cv-elevated text-cv-text'
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5 truncate">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.colorHex }} />
-                          <span className="truncate">{t.name}</span>
-                        </span>
-                        <span className="text-[10px] font-mono opacity-65">{t.count}</span>
-                      </button>
-                    );
-                  })}
+                  {filteredMenuTags.length === 0 ? (
+                    <div className="px-2 py-2 text-[11px] text-cv-muted italic text-center">No matching tags</div>
+                  ) : (
+                    filteredMenuTags.map((t) => {
+                      const active = includeTags.includes(t.name);
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => onToggleIncludeTag(t.name)}
+                          className={`w-full px-2 py-1 rounded-lg flex items-center justify-between text-[11px] transition ${
+                            active
+                              ? 'bg-cv-accent/20 text-cv-accent font-semibold'
+                              : 'hover:bg-cv-elevated text-cv-text'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 truncate">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.colorHex }} />
+                            <span className="truncate">{t.name}</span>
+                          </span>
+                          <span className="text-[10px] font-mono opacity-65">{t.count}</span>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </>

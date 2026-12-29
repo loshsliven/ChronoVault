@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChronoVault — Your photo library, finally in order</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e11d48'/%3E%3Cstop offset='1' stop-color='%239f1239'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='url(%23g)' stroke='%23fb7185' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='none' stroke='%23fecdd3' stroke-width='4.2'/%3E%3Ccircle cx='32' cy='32' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
-  <meta name="description" content="ChronoVault — a portable, offline photo organizer for Windows, macOS, and Linux. Link folders in place, auto-sort buckets, review duplicates by sharpness, and export cleanly. No imports, no copies, no editing.">
+  <meta name="description" content="ChronoVault — a portable, offline photo organizer for Windows, macOS, Linux, and Android. Link folders in place, auto-sort buckets, review duplicates by sharpness, and export cleanly. No imports, no copies, no editing.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ChronoVault — Your photo library, finally in order">
-  <meta property="og:description" content="Index, tag, deduplicate, and export photos right where they live on Windows, macOS & Linux. 100% offline, portable USB-ready, zero photo editing.">
+  <meta property="og:description" content="Index, tag, deduplicate, and export photos right where they live on Windows, macOS, Linux & Android. 100% offline, portable USB-ready, zero photo editing.">
   <meta property="og:url" content="https://chronovault.loshkotel.workers.dev/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ChronoVault — Portable Offline Photo Organizer">
-  <meta name="twitter:description" content="Link folders in place, auto-sort buckets, review burst duplicates by sharpness, and carry your vault on any drive. Free for Windows, macOS & Linux.">
+  <meta name="twitter:description" content="Link folders in place, auto-sort buckets, review burst duplicates by sharpness, and carry your vault on any drive. Free for Windows, macOS, Linux & Android.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -76,13 +76,13 @@ code{font-size:.88em;background:rgba(255,255,255,.08);padding:.1em .4em;border-r
 .nav-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--grad);box-shadow:0 0 12px rgba(251,113,133,.65);pointer-events:none;transition:width .08s linear}
 
 /* Hero + Viewfinder Aperture Framing */
-.hero{padding:72px 0 36px;text-align:center}
+.hero{padding:42px 0 28px;text-align:center}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;font-size:13px;color:#ffe4e6;background:var(--accent-soft);border:1px solid var(--accent-bd)}
 .pill-btn{cursor:pointer;font-family:inherit;transition:background .2s,transform .2s}.pill-btn:hover{background:rgba(225,29,72,.22);transform:translateY(-1px)}
 .pill-new{color:#fda4af;font-weight:600}
 .pill-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px rgba(225,29,72,.25);animation:pulse 2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(225,29,72,0)}}
-.hero-aperture{position:relative;display:inline-block;padding:12px 34px;margin:20px auto 16px}
+.hero-aperture{position:relative;display:inline-block;padding:12px 34px;margin:10px auto 12px}
 .ap-c{position:absolute;width:16px;height:16px;border-color:rgba(255,255,255,.22);border-style:solid;border-width:0;pointer-events:none;transition:transform .6s var(--ease)}
 .ap-tl{top:0;left:0;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:6px}
 .ap-tr{top:0;right:0;border-top-width:1.5px;border-right-width:1.5px;border-top-right-radius:6px}
@@ -96,7 +96,20 @@ h1{font-size:clamp(42px,6.8vw,82px);line-height:1.02;letter-spacing:-.045em;marg
 .meta{font-size:13px;color:var(--dim);margin:0}
 
 /* Hero Focal Film Chassis Frame — unified frosted obsidian glass */
-.hero-film-stage{position:relative;margin:42px auto 0}
+.hero-film-stage{position:relative;margin:22px auto 0}
+.hero-scroll-wrap{display:flex;justify-content:center;margin:18px auto 0;max-height:56px;overflow:hidden;transition:opacity .3s var(--ease),transform .3s var(--ease),max-height .35s var(--ease),margin-top .35s var(--ease)}
+.hero-scroll-wrap.scrolled,
+.hero-scroll-wrap.reveal.in.scrolled{opacity:0 !important;transform:translateY(-8px) !important;max-height:0;margin-top:0;pointer-events:none}
+.hero-scroll-cue{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(16,19,28,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--muted);font:500 12.5px Inter,sans-serif;text-decoration:none;transition:border-color .22s,color .22s,background .22s,transform .22s}
+.hero-scroll-cue:hover{color:#fff;border-color:rgba(251,113,133,.45);background:rgba(225,29,72,.14);transform:translateY(1px)}
+.hsc-mouse{width:15px;height:22px;border-radius:9px;border:1.5px solid rgba(255,255,255,.45);display:inline-flex;justify-content:center;padding-top:4px;flex:0 0 auto}
+.hsc-wheel{width:2.5px;height:5px;border-radius:2px;background:#fb7185;display:block;animation:hscWheel 1.8s ease-in-out infinite}
+.hsc-chevrons{display:inline-flex;flex-direction:column;align-items:center;line-height:0;margin-left:2px;animation:hscBob 1.8s ease-in-out infinite}
+.hsc-chevrons svg{width:12px;height:12px;color:#fb7185;display:block}
+.hsc-chevrons svg:last-child{margin-top:-7px;opacity:.55}
+@keyframes hscWheel{0%,100%{transform:translateY(0);opacity:1}60%{transform:translateY(5px);opacity:.25}}
+@keyframes hscBob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.hsc-wheel,.hsc-chevrons{animation:none}}
 .mock-glow{display:none}
 .film-chassis{position:relative;padding:10px;border-radius:24px;background:var(--glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--shadow)}
 .film-bar{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 10px;font-size:12px}
@@ -450,7 +463,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 .dl-hub-head{text-align:center;max-width:600px;margin:0 auto 34px;display:flex;flex-direction:column;align-items:center}
 .dl-logo{width:64px;height:64px;margin-bottom:16px;filter:drop-shadow(0 12px 30px rgba(225,29,72,.45))}
 .dl-hub-head h2{margin:6px 0 8px}.dl-sub{color:var(--muted);margin:0}
-.os-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:26px}
+.os-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:26px}
 .os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:42px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
 .os-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.22);background:rgba(18,21,30,.82);box-shadow:0 22px 44px -18px rgba(0,0,0,.75)}
 .os-card.selected{border-color:rgba(251,113,133,.5);box-shadow:0 0 0 1px rgba(251,113,133,.25),0 24px 48px -20px rgba(225,29,72,.35)}
@@ -481,6 +494,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 .os-win{background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.22),rgba(14,165,233,.06));border:1px solid rgba(56,189,248,.32);color:#7dd3fc}
 .os-mac{background:radial-gradient(circle at 30% 25%,rgba(226,232,240,.22),rgba(148,163,184,.06));border:1px solid rgba(226,232,240,.3);color:#f1f5f9}
 .os-lin{background:radial-gradient(circle at 30% 25%,rgba(251,191,36,.22),rgba(245,158,11,.06));border:1px solid rgba(251,191,36,.32);color:#fcd34d}
+.os-and{background:radial-gradient(circle at 30% 25%,rgba(52,211,153,.24),rgba(16,185,129,.06));border:1px solid rgba(52,211,153,.35);color:#6ee7b7}
 .os-logo{width:46px;height:46px;transition:transform .35s var(--ease)}
 .os-card:hover .os-logo-wrap{transform:scale(1.06)}
 .os-card:hover .os-logo{transform:translateY(-2px)}
@@ -694,6 +708,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
       <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.36 12.7c-.03-2.16 1.76-3.2 1.84-3.25-1.01-1.47-2.57-1.67-3.13-1.7-1.32-.14-2.6.79-3.27.79-.68 0-1.72-.77-2.83-.75-1.45.02-2.79.85-3.54 2.15-1.52 2.63-.39 6.53 1.08 8.66.72 1.05 1.58 2.22 2.71 2.18 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.91-1.06 2.62-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.25-.86-2.28-3.5zM14.2 6.32c.6-.73 1-1.74.89-2.75-.86.04-1.91.57-2.53 1.3-.55.64-1.03 1.67-.9 2.66.96.07 1.94-.49 2.54-1.21z"/></symbol>
       <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 0 0-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 0 1-.004-.021l-.004-.024a1.807 1.807 0 0 1-.15.706.953.953 0 0 1-.213.335.71.71 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 0 0-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 0 0-.061-.4c-.045-.134-.105-.2-.183-.333-.069-.066-.148-.132-.222-.135h-.026c-.09 0-.165.066-.24.135-.075.067-.135.2-.195.333a1.482 1.482 0 0 0-.045.4v.02c.006.135.03.27.075.4.045.067.105.134.165.199a.756.756 0 0 0-.24.066c-.09.067-.18.088-.27.133a.83.83 0 0 0-.075.042.99.99 0 0 1-.225-.335 1.855 1.855 0 0 1-.15-.706v-.024-.021-.045c.008-.265.06-.465.166-.724.106-.2.248-.398.438-.533a.926.926 0 0 1 .57-.198zm-2.487.065h.015c.21 0 .39.066.555.2.165.135.285.334.375.535.09.267.135.534.135.802 0 .267-.045.534-.135.8-.09.2-.21.4-.375.534a.937.937 0 0 1-.555.2.937.937 0 0 1-.555-.2c-.165-.135-.285-.334-.375-.534-.09-.266-.135-.533-.135-.8 0-.268.045-.535.135-.802.09-.2.21-.4.375-.535a.937.937 0 0 1 .54-.2zm.015.468a.442.442 0 0 0-.255.134c-.075.067-.135.2-.18.334-.045.134-.06.334-.06.534 0 .2.015.4.06.534.045.134.105.267.18.334a.442.442 0 0 0 .255.134.442.442 0 0 0 .255-.134c.075-.067.135-.2.18-.334.045-.134.06-.334.06-.534 0-.2-.015-.4-.06-.534-.045-.134-.105-.267-.18-.334a.442.442 0 0 0-.255-.134zm1.455 1.87c.345 0 .69.134.99.268.3.134.555.334.72.534.165.2.21.4.12.6-.09.2-.3.4-.6.534-.3.134-.705.268-1.23.268-.525 0-.93-.134-1.23-.268-.3-.134-.51-.334-.6-.534-.09-.2-.045-.4.12-.6.165-.2.42-.4.72-.534.3-.134.645-.268.99-.268zm.285 3.14c1.38.048 2.456.868 3.218 2.273.68 1.254.99 2.912.677 4.41-.223 1.064-.836 2.028-1.695 2.55-.84.51-1.91.617-2.967.503-1.084-.116-2.164-.46-2.938-1.213-.79-.77-1.158-1.936-1.085-3.135.083-1.353.694-2.773 1.545-3.83.822-1.022 1.935-1.602 3.245-1.558z"/></symbol>
+      <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" d="M17.523 15.341a1.02 1.02 0 1 1 0-2.04 1.02 1.02 0 0 1 0 2.04m-11.046 0a1.02 1.02 0 1 1 0-2.04 1.02 1.02 0 0 1 0 2.04m11.41-6.143 1.988-3.443a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.14 8.83A12.1 12.1 0 0 0 12 7.72c-1.855 0-3.603.4-5.14 1.11L4.845 5.34a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.988 3.443C2.688 11.055.343 14.513 0 18.61h24c-.343-4.097-2.688-7.555-6.113-9.412"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7 7 17"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -785,18 +800,29 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
               </span>
               <span class="hcm-arr"><svg><use href="#i-down"/></svg></span>
             </a>
-            <a class="hero-cta-alt" data-scroll="#download" href="#download" title="See Windows, macOS & Linux downloads">
+            <a class="hero-cta-alt" data-scroll="#download" href="#download" title="See Windows, macOS, Linux &amp; Android downloads">
               <span class="hca-icons" aria-hidden="true">
                 <svg><use href="#i-win"/></svg>
                 <svg><use href="#i-apple"/></svg>
                 <svg><use href="#i-linux"/></svg>
+                <svg><use href="#i-android"/></svg>
               </span>
               <span>All OS</span>
               <svg class="hca-chev"><use href="#i-chev-d"/></svg>
             </a>
           </div>
         </div>
-        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.9.0</span> · Windows · macOS · Linux · Free · 100% Offline</p>
+        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.10.0</span> · Windows · macOS · Linux · Android · Free · 100% Offline</p>
+        <div class="hero-scroll-wrap reveal d3" id="heroScrollCue">
+          <a class="hero-scroll-cue" data-scroll="#film" href="#film" aria-label="Scroll down to watch the 1-minute film and try the interactive demo">
+            <span class="hsc-mouse" aria-hidden="true"><i class="hsc-wheel"></i></span>
+            <span>Scroll to watch 1-min film &amp; try interactive demo</span>
+            <span class="hsc-chevrons" aria-hidden="true">
+              <svg><use href="#i-chev-d"/></svg>
+              <svg><use href="#i-chev-d"/></svg>
+            </span>
+          </a>
+        </div>
       </div>
 
       <!-- Focal 1-minute product film in a sleek ChronoVault cinema frame -->
@@ -1192,7 +1218,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             <svg class="dl-logo"><use href="#cv-logo"/></svg>
             <span class="eyebrow">Download ChronoVault</span>
             <h2>Pick your operating system.</h2>
-            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.9.0</span> · 100% offline · zero telemetry · free for personal use</p>
+            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.10.0</span> · 100% offline · zero telemetry · free for personal use</p>
           </div>
 
           <div class="os-grid" id="osGrid">
@@ -1255,6 +1281,26 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
                 <span class="os-btn-bar" aria-hidden="true"></span>
               </a>
             </article>
+
+            <!-- Android Card -->
+            <article class="os-card" data-os="android">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-and">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-android"/></svg>
+              </div>
+              <h3>Android</h3>
+              <p class="os-meta" data-os-meta="android">Android 7+ · Universal .apk</p>
+              <div class="os-size mono" data-os-size="android">~80 MB</div>
+              <a class="os-dl-btn" data-os-dl="android" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .apk</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
           </div>
 
           <!-- Dynamic OS-Specific Quick Start + Checksum Drawer -->
@@ -1263,6 +1309,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
               <button type="button" class="dg-tab active" data-guide-os="windows"><svg class="si-xs"><use href="#i-win"/></svg>Windows Guide</button>
               <button type="button" class="dg-tab" data-guide-os="macos"><svg class="si-xs"><use href="#i-apple"/></svg>macOS Guide</button>
               <button type="button" class="dg-tab" data-guide-os="linux"><svg class="si-xs"><use href="#i-linux"/></svg>Linux Guide</button>
+              <button type="button" class="dg-tab" data-guide-os="android"><svg class="si-xs"><use href="#i-android"/></svg>Android Guide</button>
             </div>
             <div class="dl-guide-body" id="dlGuideBody"></div>
             <div class="sha" id="dlShaBar" hidden>
@@ -1307,8 +1354,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         </div>
         <div class="faq-list reveal d1">
           <details class="faq-item">
-            <summary>Why does Windows SmartScreen or macOS Gatekeeper show a warning?</summary>
-            <p>ChronoVault is free, independent software built without a paid corporate code-signing certificate. On Windows, click <em>More info → Run anyway</em>. On macOS, right-click <code>ChronoVault.app → Open</code> (or run <code>xattr -cr /Applications/ChronoVault.app</code>). Every release includes a public SHA-256 checksum and open build logs on GitHub.</p>
+            <summary>Why do Windows SmartScreen, macOS Gatekeeper, or Android Play Protect show a warning?</summary>
+            <p>ChronoVault is free, independent software distributed directly (not through paid app stores). On Windows, either right-click the downloaded <code>.zip</code> → <em>Properties</em> → check <em>Unblock</em> → <em>Apply</em> before extracting (prevents the popup completely), or click <em>More info → Run anyway</em> on SmartScreen. On macOS, right-click <code>ChronoVault.app → Open</code> (or run <code>xattr -cr /Applications/ChronoVault.app</code>). On Android, the APK is signed with ChronoVault's release key — enable <em>Install unknown apps</em> when prompted, and if Google Play Protect asks to check it, tap <em>Scan app</em> or <em>More details → Install anyway</em>. Every release includes a public SHA-256 checksum and open build logs on GitHub.</p>
           </details>
           <details class="faq-item">
             <summary>Does ChronoVault ever copy, modify, or upload my photos?</summary>
@@ -1331,7 +1378,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     <div class="wrap foot-inner">
       <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></div>
       <div class="foot-links">
-        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.9.0</span> · © <span id="year">2026</span></span>
+        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.10.0</span> · © <span id="year">2026</span></span>
         <button type="button" class="foot-cl" id="openChangelogFoot">Release Notes</button>
       </div>
       <a class="btn btn-sm btn-ghost" data-scroll="#top" href="#top">Back to top ↑</a>
@@ -1346,7 +1393,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         <button type="button" class="cl-x" id="closeChangelog" aria-label="Close"><svg class="si"><use href="#i-x"/></svg></button>
       </div>
       <div class="cl-body">
-        <div class="cl-rel"><div class="cl-ver"><b>v2.9.0</b><span>Current · Dec 2026</span></div><ul><li>Added customizable Keyboard Shortcuts in Settings (click-to-record, conflict auto-swap, per-action &amp; full reset, OS-aware ⌘/Ctrl display).</li><li>Added native macOS smoothness: left-side traffic lights, native Edit menu for ⌘C/⌘V, and smart <code>.app</code> portable/user-data vault resolution.</li><li>Added Linux AppImage smoothness: <code>$APPIMAGE</code> portable path resolution and FreeDesktop D-Bus file highlighting in Show in Folder.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.10.0</b><span>Current · Dec 2026</span></div><ul><li>Split the Duplicates modal into dedicated <strong>Duplicates (Exact)</strong> and <strong>Similar Shots</strong> tabs with clearer, distinct action buttons, tooltips, and automatic hiding of already-rejected items.</li><li>Removed photo stacking so every photo (including Rejected items) is always visible individually and bulk tagging/selection never skips hidden items.</li><li>Scalable Tags UX: pinned Add Tag input &amp; split common/partial tags in Inspector, searchable/sortable/grouped (<code>Group/Tag</code>) Sidebar Tags with a dedicated Manage Tags cleanup modal, and live tag filtering in popovers.</li><li>Android: added a native Foreground Service with persistent progress notification &amp; wake lock so folder linking, indexing, and thumbnail generation continue smoothly in the background when minimized.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.9.0</b><span>Dec 2026</span></div><ul><li>Added customizable Keyboard Shortcuts in Settings (click-to-record, conflict auto-swap, per-action &amp; full reset, OS-aware ⌘/Ctrl display).</li><li>Added native macOS smoothness: left-side traffic lights, native Edit menu for ⌘C/⌘V, and smart <code>.app</code> portable/user-data vault resolution.</li><li>Added Linux AppImage smoothness: <code>$APPIMAGE</code> portable path resolution and FreeDesktop D-Bus file highlighting in Show in Folder.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.8.3</b><span>Dec 2026</span></div><ul><li>Added fanned 3-photo stack drag ghost when dragging multiple photos onto Collections or Tags.</li><li>Added Keyboard Shortcuts HUD overlay (press <kbd>?</kbd> anytime).</li><li>Added opt-in Subtle Tactile UI Sounds toggle in Settings.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.8.2</b><span>Dec 2026</span></div><ul><li>Added floating fanned 3-photo stack confirmation cards for Collections, Batch Tagging, Export Studio, and Batch Reject with 1-click Undo.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.8.1</b><span>Dec 2026</span></div><ul><li>Updated embedded Windows application icon and standardized portable vault layout (<code>ChronoVault Portable/</code>).</li></ul></div>
@@ -1357,7 +1405,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.CV = {"version":"2.9.0","released":"2026-12-29","trackEndpoint":"/api/track","releases":{"windows":{"os":"windows","label":"Windows","arch":"Windows 10/11 · x64","format":"Portable .zip","version":"2.9.0","fileName":"ChronoVault-Portable-v2.9.0-win-x64.zip","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-Portable-v2.9.0-win-x64.zip","available":true},"macos":{"os":"macos","label":"macOS","arch":"Apple Silicon & Intel","format":"Universal .dmg","version":"2.9.0","fileName":"ChronoVault-v2.9.0-macos-universal.dmg","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-macos-universal.dmg","available":true},"linux":{"os":"linux","label":"Linux","arch":"x86_64 · AppImage","format":"Portable .AppImage","version":"2.9.0","fileName":"ChronoVault-v2.9.0-linux-x64.AppImage","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-linux-x64.AppImage","available":true}},"film":{"youtubeId":"","driveId":"1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU"},"stats":{"visits":0,"downloads":0,"downloadsByOs":{"windows":0,"macos":0,"linux":0}}};</script>
+  <script>window.CV = {"version":"2.10.0","released":"2026-12-29","trackEndpoint":"/api/track","releases":{"windows":{"os":"windows","label":"Windows","arch":"Windows 10/11 · x64","format":"Portable .zip","version":"2.10.0","fileName":"ChronoVault-Portable-v2.10.0-win-x64.zip","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-Portable-v2.10.0-win-x64.zip","available":true},"macos":{"os":"macos","label":"macOS","arch":"Apple Silicon & Intel","format":"Universal .dmg","version":"2.10.0","fileName":"ChronoVault-v2.10.0-macos-universal.dmg","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-macos-universal.dmg","available":true},"linux":{"os":"linux","label":"Linux","arch":"x86_64 · AppImage","format":"Portable .AppImage","version":"2.10.0","fileName":"ChronoVault-v2.10.0-linux-x64.AppImage","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-linux-x64.AppImage","available":true},"android":{"os":"android","label":"Android","arch":"Android 7+ · arm64 & armv7","format":"Signed .apk","version":"2.10.0","fileName":"ChronoVault-v2.10.0-android-arm64.apk","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-android-arm64.apk","sha256":"dcf153911d7fba17345f9425b3dffd4a33c5b3d8204182c69339f0faec5be0ef","sizeBytes":44571822,"available":true}},"film":{"youtubeId":"","driveId":"1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU"},"stats":{"visits":0,"downloads":0,"downloadsByOs":{"windows":0,"macos":0,"linux":0,"android":0}}};</script>
   <script>
 (function () {
   'use strict';
@@ -1386,6 +1434,26 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     document.documentElement.style.setProperty('--cx', e.clientX + 'px');
     document.documentElement.style.setProperty('--cy', e.clientY + 'px');
   }, { passive: true });
+
+  /* Dismiss the hero scroll cue once the visitor begins scrolling */
+  (function initScrollCue() {
+    var cue = $('#heroScrollCue');
+    if (!cue) return;
+    var dismissed = false;
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      cue.classList.add('scrolled');
+      cue.setAttribute('aria-hidden', 'true');
+    }
+    function sync() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      if (y > 20) dismiss();
+    }
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    cue.addEventListener('click', dismiss);
+  })();
 
   /* ---------------- GPU-Accelerated 60fps Woven Color-Ribbon Background ---------------- */
   (function initWovenBg() {
@@ -1524,7 +1592,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   var RELEASES = CV.releases || {
     windows: R,
     macos: { os: 'macos', label: 'macOS', arch: 'Apple Silicon & Intel', format: 'Universal .dmg', available: false, url: '' },
-    linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' }
+    linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' },
+    android: { os: 'android', label: 'Android', arch: 'Android 7+ · arm64', format: 'Signed .apk', available: false, url: '' }
   };
   var APP_VERSION = CV.version || R.version || '2.9.0';
   $$('[data-cv="version-label"]').forEach(function (el) { el.textContent = 'v' + APP_VERSION; });
@@ -1624,7 +1693,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     }
   }
 
-  renderStats(CV.stats || { visits: 1, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0 } });
+  renderStats(CV.stats || { visits: 1, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0, android: 0 } });
   geoReady.then(function () {
     try {
       if (!sessionStorage.getItem('cv_visited')) {
@@ -1638,8 +1707,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   var OS_GUIDES = {
     windows: {
       steps: [
-        ['Unzip anywhere', 'Desktop, USB stick, or external SSD. No installer, no registry writes.'],
-        ['Run ChronoVault.exe', 'If Windows SmartScreen appears on this unsigned indie build, click <em>More info → Run anyway</em>.'],
+        ['Unblock & unzip anywhere', 'Tip: Right-click the <code>.zip</code> → <em>Properties</em> → check <b>Unblock</b> → <em>Apply</em> before extracting so Windows opens it with zero warning. Extract to Desktop, USB stick, or SSD.'],
+        ['Run ChronoVault.exe', 'If Windows SmartScreen appears on first launch, click <em>More info → Run anyway</em> (normal for unsigned indie builds; SHA-256 checksum below).'],
         ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.']
       ],
       req: '100% offline · zero telemetry · requires Windows 10/11 64-bit with Edge WebView2 (pre-installed).'
@@ -1659,10 +1728,18 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.']
       ],
       req: '100% offline · zero telemetry · x86_64 AppImage with native FreeDesktop file-manager reveal.'
+    },
+    android: {
+      steps: [
+        ['Download & tap the .apk', 'Open <b>ChronoVault-v2.9.0-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
+        ['Confirm Play Protect (first install)', 'Signed with ChronoVault\'s release key. Because it is installed outside Google Play, tap <em>Scan app</em> or <em>More details → Install anyway</em> if Play Protect prompts.'],
+        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.']
+      ],
+      req: '100% offline · zero telemetry · Android 7.0+ (arm64-v8a) · signed release APK with SHA-256 checksum.'
     }
   };
 
-  var activeGuideOs = clientCtx.visitorOs === 'macOS' ? 'macos' : clientCtx.visitorOs === 'Linux' ? 'linux' : 'windows';
+  var activeGuideOs = clientCtx.visitorOs === 'Android' ? 'android' : clientCtx.visitorOs === 'macOS' ? 'macos' : clientCtx.visitorOs === 'Linux' ? 'linux' : 'windows';
 
   function selectGuideOs(osKey) {
     activeGuideOs = osKey;
@@ -1697,9 +1774,9 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     });
   }
 
-  /* Bind all 3 OS Cards + Download Animations */
-  var OS_LABELS = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
-  var OS_ICONS = { windows: '#i-win', macos: '#i-apple', linux: '#i-linux' };
+  /* Bind all 4 OS Cards + Download Animations */
+  var OS_LABELS = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android' };
+  var OS_ICONS = { windows: '#i-win', macos: '#i-apple', linux: '#i-linux', android: '#i-android' };
 
   function triggerDownloadAnim(card, btn, osKey) {
     if (!card || !btn) return;
@@ -1723,7 +1800,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     }, 950);
   }
 
-  ['windows', 'macos', 'linux'].forEach(function (osKey) {
+  ['windows', 'macos', 'linux', 'android'].forEach(function (osKey) {
     var rel = RELEASES[osKey] || {};
     var card = $('.os-card[data-os="' + osKey + '"]');
     var btn = $('[data-os-dl="' + osKey + '"]');
@@ -2923,11 +3000,11 @@ fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
   if(!rel||!rel.available)return;
   function fmtB(b){if(!b)return'';var m=b/1048576;return(m>=10?Math.round(m):m.toFixed(1))+' MB';}
   if(rel.version)document.querySelectorAll('[data-cv="version-label"]').forEach(function(el){el.textContent='v'+rel.version;});
-  ['windows','macos','linux'].forEach(function(k){
+  ['windows','macos','linux','android'].forEach(function(k){
     var item=rel[k]; if(!item)return;
     var sz=document.querySelector('[data-os-size="'+k+'"]');
     var btn=document.querySelector('[data-os-dl="'+k+'"]');
-    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.9.0');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.0');
     if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
   });
 }).catch(function(){});

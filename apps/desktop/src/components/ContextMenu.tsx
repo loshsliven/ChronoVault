@@ -34,7 +34,7 @@ import type { ColorLabelNames, FolderIconKey } from '../utils/settings';
 import { TagInput } from './TagInput';
 
 export type ContextMenuTarget =
-  | { kind: 'photo'; photoIds: number[]; relPath?: string; isQuarantined?: boolean; stackMembers?: PhotoRecord[] }
+  | { kind: 'photo'; photoIds: number[]; relPath?: string; isQuarantined?: boolean }
   | { kind: 'canvas' }
   | { kind: 'tag'; tag: TagInfo }
   | { kind: 'folder'; folderPath: string; label: string }
@@ -58,8 +58,6 @@ interface ContextMenuProps {
   onRemoveFromCollection?: (collectionId: number, ids: number[]) => void;
   onDeleteRejectedSelected?: (ids: number[]) => void;
   onExportSelected: (ids: number[]) => void;
-  onCompareStack?: (ids: number[]) => void;
-  onKeepSharpestStack?: (members: PhotoRecord[]) => void;
   onSetView: (view: 'loupe' | 'compare' | 'survey') => void;
   onSelectAll: () => void;
   onClearSelection: () => void;
@@ -95,8 +93,6 @@ export function ContextMenu({
   onRemoveFromCollection,
   onDeleteRejectedSelected,
   onExportSelected,
-  onCompareStack,
-  onKeepSharpestStack,
   onSetView,
   onSelectAll,
   onClearSelection,
@@ -276,26 +272,6 @@ export function ContextMenu({
                 >
                   <FolderOpen className="w-3.5 h-3.5 text-cv-muted" /> Open in File Explorer
                 </button>
-              )}
-              {target.stackMembers && target.stackMembers.length >= 2 && (
-                <>
-                  {onCompareStack && (
-                    <button
-                      onClick={() => act(() => onCompareStack(target.stackMembers!.map((m) => m.id)))}
-                      className="w-full px-3 py-1.5 text-left hover:bg-cv-elevated flex items-center gap-2 text-sky-300"
-                    >
-                      <Columns2 className="w-3.5 h-3.5" /> Compare Burst Stack ({target.stackMembers.length})
-                    </button>
-                  )}
-                  {!readOnly && onKeepSharpestStack && (
-                    <button
-                      onClick={() => act(() => onKeepSharpestStack(target.stackMembers!))}
-                      className="w-full px-3 py-1.5 text-left hover:bg-cv-elevated flex items-center gap-2 text-emerald-300"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Keep Sharpest in Stack
-                    </button>
-                  )}
-                </>
               )}
               {target.photoIds.length >= 2 && (
                 <>

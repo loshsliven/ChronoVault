@@ -27,6 +27,26 @@
     document.documentElement.style.setProperty('--cy', e.clientY + 'px');
   }, { passive: true });
 
+  /* Dismiss the hero scroll cue once the visitor begins scrolling */
+  (function initScrollCue() {
+    var cue = $('#heroScrollCue');
+    if (!cue) return;
+    var dismissed = false;
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      cue.classList.add('scrolled');
+      cue.setAttribute('aria-hidden', 'true');
+    }
+    function sync() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      if (y > 20) dismiss();
+    }
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    cue.addEventListener('click', dismiss);
+  })();
+
   /* ---------------- GPU-Accelerated 60fps Woven Color-Ribbon Background ---------------- */
   (function initWovenBg() {
     var cvG = $('#wovenGlow'), cvL = $('#wovenLines');
@@ -164,7 +184,8 @@
   var RELEASES = CV.releases || {
     windows: R,
     macos: { os: 'macos', label: 'macOS', arch: 'Apple Silicon & Intel', format: 'Universal .dmg', available: false, url: '' },
-    linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' }
+    linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' },
+    android: { os: 'android', label: 'Android', arch: 'Android 7+ · arm64', format: 'Signed .apk', available: false, url: '' }
   };
   var APP_VERSION = CV.version || R.version || '2.9.0';
   $$('[data-cv="version-label"]').forEach(function (el) { el.textContent = 'v' + APP_VERSION; });
@@ -264,7 +285,7 @@
     }
   }
 
-  renderStats(CV.stats || { visits: 1, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0 } });
+  renderStats(CV.stats || { visits: 1, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0, android: 0 } });
   geoReady.then(function () {
     try {
       if (!sessionStorage.getItem('cv_visited')) {
@@ -278,8 +299,8 @@
   var OS_GUIDES = {
     windows: {
       steps: [
-        ['Unzip anywhere', 'Desktop, USB stick, or external SSD. No installer, no registry writes.'],
-        ['Run ChronoVault.exe', 'If Windows SmartScreen appears on this unsigned indie build, click <em>More info → Run anyway</em>.'],
+        ['Unblock & unzip anywhere', 'Tip: Right-click the <code>.zip</code> → <em>Properties</em> → check <b>Unblock</b> → <em>Apply</em> before extracting so Windows opens it with zero warning. Extract to Desktop, USB stick, or SSD.'],
+        ['Run ChronoVault.exe', 'If Windows SmartScreen appears on first launch, click <em>More info → Run anyway</em> (normal for unsigned indie builds; SHA-256 checksum below).'],
         ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.']
       ],
       req: '100% offline · zero telemetry · requires Windows 10/11 64-bit with Edge WebView2 (pre-installed).'
@@ -299,10 +320,18 @@
         ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.']
       ],
       req: '100% offline · zero telemetry · x86_64 AppImage with native FreeDesktop file-manager reveal.'
+    },
+    android: {
+      steps: [
+        ['Download & tap the .apk', 'Open <b>ChronoVault-v2.9.0-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
+        ['Confirm Play Protect (first install)', 'Signed with ChronoVault\'s release key. Because it is installed outside Google Play, tap <em>Scan app</em> or <em>More details → Install anyway</em> if Play Protect prompts.'],
+        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.']
+      ],
+      req: '100% offline · zero telemetry · Android 7.0+ (arm64-v8a) · signed release APK with SHA-256 checksum.'
     }
   };
 
-  var activeGuideOs = clientCtx.visitorOs === 'macOS' ? 'macos' : clientCtx.visitorOs === 'Linux' ? 'linux' : 'windows';
+  var activeGuideOs = clientCtx.visitorOs === 'Android' ? 'android' : clientCtx.visitorOs === 'macOS' ? 'macos' : clientCtx.visitorOs === 'Linux' ? 'linux' : 'windows';
 
   function selectGuideOs(osKey) {
     activeGuideOs = osKey;
@@ -337,9 +366,9 @@
     });
   }
 
-  /* Bind all 3 OS Cards + Download Animations */
-  var OS_LABELS = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
-  var OS_ICONS = { windows: '#i-win', macos: '#i-apple', linux: '#i-linux' };
+  /* Bind all 4 OS Cards + Download Animations */
+  var OS_LABELS = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android' };
+  var OS_ICONS = { windows: '#i-win', macos: '#i-apple', linux: '#i-linux', android: '#i-android' };
 
   function triggerDownloadAnim(card, btn, osKey) {
     if (!card || !btn) return;
@@ -363,7 +392,7 @@
     }, 950);
   }
 
-  ['windows', 'macos', 'linux'].forEach(function (osKey) {
+  ['windows', 'macos', 'linux', 'android'].forEach(function (osKey) {
     var rel = RELEASES[osKey] || {};
     var card = $('.os-card[data-os="' + osKey + '"]');
     var btn = $('[data-os-dl="' + osKey + '"]');

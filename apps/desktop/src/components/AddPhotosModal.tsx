@@ -12,7 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { isTauriRuntime } from '../api/client';
+import { cvClient, isTauriRuntime } from '../api/client';
+import { isAndroidPlatform } from '../utils/hotkeys';
 import { ASSETS } from '../assets/assetMap';
 import { GifAsset } from './GifAsset';
 import { LiveProgressBar } from './LiveProgressBar';
@@ -54,13 +55,21 @@ export function AddPhotosModal({
 }: AddPhotosModalProps) {
   const [selectedPaths, setSelectedPaths] = useState<string[]>(initialDroppedPaths);
   const [confirmUnlinkId, setConfirmUnlinkId] = useState<string | null>(null);
+  const [androidRoots, setAndroidRoots] = useState<
+    Array<{ label: string; path: string; exists: boolean; writable: boolean }>
+  >([]);
+  const [customPathInput, setCustomPathInput] = useState('');
+  const isAndroid = isAndroidPlatform();
 
   useEffect(() => {
     if (open) {
       setSelectedPaths(initialDroppedPaths);
       setConfirmUnlinkId(null);
+      if (isAndroid) {
+        void cvClient.getAndroidStorageRoots().then(setAndroidRoots);
+      }
     }
-  }, [open, initialDroppedPaths]);
+  }, [open, initialDroppedPaths, isAndroid]);
 
   if (!open) return null;
 
@@ -156,6 +165,64 @@ export function AddPhotosModal({
                 <strong className="text-cv-text">Tip:</strong> On a portable drive, linking one main folder automatically indexes all nested subfolders and stays connected even if the drive letter changes.
               </span>
             </div>
+
+            {isAndroid && (
+              <div className="space-y-2 p-2.5 rounded-lg bg-cv-panel border border-cv-border">
+                <div className="text-[11px] font-semibold text-cv-text">
+                  Android Storage Folders (tap to select)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {androidRoots.map((root) => {
+                    const active = selectedPaths.includes(root.path);
+                    return (
+                      <button
+                        key={root.path}
+                        type="button"
+                        disabled={importing}
+                        onClick={() =>
+                          setSelectedPaths((prev) =>
+                            prev.includes(root.path)
+                              ? prev.filter((p) => p !== root.path)
+                              : [...prev, root.path],
+                          )
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition ${
+                          active
+                            ? 'bg-cv-accent text-white border-cv-accent'
+                            : 'bg-cv-bg text-cv-text border-cv-border hover:border-cv-accent'
+                        }`}
+                      >
+                        {root.label}
+                        {!root.exists ? ' (create)' : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={customPathInput}
+                    onChange={(e) => setCustomPathInput(e.target.value)}
+                    placeholder="/storage/emulated/0/MyPhotos"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-cv-bg border border-cv-border text-[11px] font-mono text-cv-text focus:outline-none focus:border-cv-accent"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customPathInput.trim() || importing}
+                    onClick={() => {
+                      const trimmed = customPathInput.trim();
+                      if (trimmed) {
+                        setSelectedPaths((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+                        setCustomPathInput('');
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-semibold disabled:opacity-50"
+                  >
+                    Add Path
+                  </button>
+                </div>
+              </div>
+            )}
 
             {selectedPaths.length === 0 ? (
               <div className="text-[11px] text-cv-muted italic px-0.5">

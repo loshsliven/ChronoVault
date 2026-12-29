@@ -3,14 +3,12 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   CalendarDays,
   ChevronRight,
-  Columns2,
   Flag,
   FolderOpen,
   GripVertical,
   Heart,
-  Layers,
   Link2,
-  Sparkles,
+  Search,
   Tag,
   Upload,
   X,
@@ -53,8 +51,7 @@ interface PhotoGridProps {
   favoritesSpotlight: boolean;
   onToggleFavoritesSpotlight: () => void;
   tagOrder: string[];
-  stackSimilar: boolean;
-  phashThreshold: number;
+  recentTags?: string[];
   enableAnimations: boolean;
   animFeedback: Record<number, AnimFeedbackItem>;
   activePhotoId?: number | null;
@@ -62,9 +59,6 @@ interface PhotoGridProps {
   activeFolderPath?: string | null;
   onNavigateFolder?: (path: string | null) => void;
   bannerSlot?: React.ReactNode;
-  onToggleStackSimilar: () => void;
-  onCompareStack: (photoIds: number[]) => void;
-  onKeepSharpestStack: (members: PhotoRecord[]) => void;
   onStartPhotoDrag: (photoIds: number[]) => void;
   onEndPhotoDrag: () => void;
   onSelect: (id: number, mode: 'single' | 'toggle' | 'range', orderedIds: number[]) => void;
@@ -74,7 +68,7 @@ interface PhotoGridProps {
   onOpenLoupe: (id: number, dateScope?: { key: string; label: string; ids: number[] }) => void;
   onOpenInExplorer: (relPath: string) => void;
   onCurate: (id: number, patch: { flag?: PhotoFlag; rating?: number }) => void;
-  onPhotoContextMenu: (e: React.MouseEvent, photoId: number, stackMembers?: PhotoRecord[]) => void;
+  onPhotoContextMenu: (e: React.MouseEvent, photoId: number) => void;
   onCanvasContextMenu: (e: React.MouseEvent) => void;
   onClearFilters: () => void;
   onOpenAddPhotos: () => void;
@@ -161,89 +155,6 @@ function categoryChip(cat: PhotoRecord['autoCategory']): { label: string; cls: s
   return null;
 }
 
-function hammingHex16(a: string, b: string): number {
-  if (a.length !== 16 || b.length !== 16 || a === 'corrupt' || b === 'corrupt' || a === '0000000000000000' || b === '0000000000000000') {
-    return 99;
-  }
-  try {
-    let x = BigInt(`0x${a}`) ^ BigInt(`0x${b}`);
-    let c = 0;
-    while (x > 0n) {
-      c += Number(x & 1n);
-      x >>= 1n;
-    }
-    return c;
-  } catch {
-    return 99;
-  }
-}
-
-interface StackEntry {
-  stackKey: string;
-  cover: PhotoRecord;
-  members: PhotoRecord[];
-}
-
-// O(N) burst/duplicate stack clustering: groups exact SHA-256 copies via Map first,
-// then checks pHash similarity only within a sliding window of adjacent items (no O(N^2) UI freeze!).
-function buildStacks(list: PhotoRecord[], threshold: number): StackEntry[] {
-  const assigned = new Set<number>();
-  const bySha = new Map<string, PhotoRecord[]>();
-  for (const p of list) {
-    if (!p.sha256) continue;
-    const arr = bySha.get(p.sha256);
-    if (arr) arr.push(p);
-    else bySha.set(p.sha256, [p]);
-  }
-
-  const out: StackEntry[] = [];
-  const WINDOW = 25;
-  for (let i = 0; i < list.length; i++) {
-    const p = list[i];
-    if (assigned.has(p.id)) continue;
-    assigned.add(p.id);
-    const members: PhotoRecord[] = [p];
-
-    if (p.sha256) {
-      const exactGroup = bySha.get(p.sha256);
-      if (exactGroup && exactGroup.length > 1) {
-        for (const q of exactGroup) {
-          if (q.id !== p.id && !assigned.has(q.id)) {
-            assigned.add(q.id);
-            members.push(q);
-          }
-        }
-      }
-    }
-
-    if (p.phash && p.phash !== 'corrupt' && p.phash !== 'unsupported') {
-      const end = Math.min(list.length, i + WINDOW);
-      for (let j = i + 1; j < end; j++) {
-        const q = list[j];
-        if (assigned.has(q.id) || !q.phash || q.phash === 'corrupt' || q.phash === 'unsupported') {
-          continue;
-        }
-        if (hammingHex16(p.phash, q.phash) <= threshold) {
-          assigned.add(q.id);
-          members.push(q);
-        }
-      }
-    }
-
-    // Keep highest resolution as stack cover
-    const cover =
-      members.length === 1
-        ? p
-        : [...members].sort((a, b) => {
-            const pa = (a.width ?? 0) * (a.height ?? 0);
-            const pb = (b.width ?? 0) * (b.height ?? 0);
-            return pb - pa || b.sizeBytes - a.sizeBytes;
-          })[0];
-    out.push({ stackKey: `stk-${cover.id}`, cover, members });
-  }
-  return out;
-}
-
 const MemoCardSlot = memo(function MemoCardSlot({
   children,
 }: {
@@ -270,8 +181,7 @@ export function PhotoGrid({
   favoritesSpotlight,
   onToggleFavoritesSpotlight,
   tagOrder,
-  stackSimilar,
-  phashThreshold,
+  recentTags = [],
   enableAnimations,
   animFeedback,
   activePhotoId,
@@ -279,9 +189,6 @@ export function PhotoGrid({
   activeFolderPath,
   onNavigateFolder,
   bannerSlot,
-  onToggleStackSimilar,
-  onCompareStack,
-  onKeepSharpestStack,
   onStartPhotoDrag,
   onEndPhotoDrag,
   onSelect,
@@ -307,7 +214,7 @@ export function PhotoGrid({
   const [liveScale, setLiveScale] = useState(thumbSize);
   const scaleCommitTimerRef = useRef<number | null>(null);
   const [taggingGroupKey, setTaggingGroupKey] = useState<string | null>(null);
-  const [expandedStacks, setExpandedStacks] = useState<Set<string>>(new Set());
+  const [groupTagFilter, setGroupTagFilter] = useState('');
   const dragMovedRef = useRef(false);
   const selectedIdsRef = useRef(selectedIds);
   selectedIdsRef.current = selectedIds;
@@ -378,47 +285,21 @@ export function PhotoGrid({
     onColCountChange?.(colCount);
   }, [colCount, onColCountChange]);
 
-  // Memoize raw stack clustering separately so expanding/collapsing one stack never re-clusters all photos
-  const rawStacks = useMemo(
-    () => (stackSimilar ? buildStacks(photos, phashThreshold) : []),
-    [photos, stackSimilar, phashThreshold],
-  );
+  const displayItems = photos;
 
-  // Compute display list with optional burst / duplicate stack collapsing
-  const { displayItems, stackCountByCover } = useMemo(() => {
-    type StackMeta = { key: string; count: number; ids: number[]; members: PhotoRecord[]; expanded: boolean };
-    if (!stackSimilar) {
-      return { displayItems: photos, stackCountByCover: new Map<number, StackMeta>() };
-    }
-    const items: PhotoRecord[] = [];
-    const meta = new Map<number, StackMeta>();
-    for (const s of rawStacks) {
-      if (s.members.length === 1) {
-        items.push(s.cover);
-      } else if (expandedStacks.has(s.stackKey)) {
-        for (const m of s.members) {
-          items.push(m);
-        }
-        meta.set(s.cover.id, {
-          key: s.stackKey,
-          count: s.members.length,
-          ids: s.members.map((x) => x.id),
-          members: s.members,
-          expanded: true,
-        });
-      } else {
-        items.push(s.cover);
-        meta.set(s.cover.id, {
-          key: s.stackKey,
-          count: s.members.length,
-          ids: s.members.map((x) => x.id),
-          members: s.members,
-          expanded: false,
-        });
-      }
-    }
-    return { displayItems: items, stackCountByCover: meta };
-  }, [photos, stackSimilar, rawStacks, expandedStacks]);
+  const sortedGroupTags = useMemo(() => {
+    const recentRank = new Map<string, number>();
+    recentTags.forEach((name, idx) => recentRank.set(name.toLowerCase(), idx));
+    const q = groupTagFilter.trim().toLowerCase();
+    return [...allTags]
+      .filter((t) => !q || t.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const ra = recentRank.get(a.name.toLowerCase()) ?? 9999;
+        const rb = recentRank.get(b.name.toLowerCase()) ?? 9999;
+        if (ra !== rb) return ra - rb;
+        return b.count - a.count || a.name.localeCompare(b.name);
+      });
+  }, [allTags, recentTags, groupTagFilter]);
 
   const groups = useMemo<EventGroup[]>(() => {
     if (groupMode === 'flat' || groupMode === 'wall') return [];
@@ -828,7 +709,6 @@ export function PhotoGrid({
     const badge = flagDisplay(photo.flag);
     const cat = categoryChip(photo.autoCategory);
     const fb = enableAnimations ? animFeedback[photo.id] : undefined;
-    const stackInfo = stackCountByCover.get(photo.id);
 
     const fbColor =
       fb?.kind === 'pick'
@@ -893,7 +773,7 @@ export function PhotoGrid({
         onContextMenu={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          onPhotoContextMenu(e, photo.id, stackInfo?.members);
+          onPhotoContextMenu(e, photo.id);
         }}
         onDoubleClick={() =>
           onOpenLoupe(
@@ -909,8 +789,6 @@ export function PhotoGrid({
         }
         title={isMicro ? `${photo.fileName}${photo.tags.length > 0 ? ` · ${photo.tags.join(', ')}` : ''}` : undefined}
         className={`group relative ${isMicro ? 'rounded-md border' : 'rounded-xl border-2 shadow-sm'} overflow-hidden cursor-pointer bg-cv-panel flex flex-col transition-colors duration-100 ${
-          stackInfo && !stackInfo.expanded && !isMicro ? 'shadow-[4px_4px_0_0_rgb(var(--cv-border)),8px_8px_0_0_rgb(var(--cv-rail))]' : ''
-        } ${
           fb ? 'cv-card-pulse' : ''
         } ${
           selected
@@ -972,11 +850,6 @@ export function PhotoGrid({
                   <span className="w-2 h-2 rounded-full bg-rose-400 ring-1 ring-black/60" title="Rejected" />
                 )}
               </div>
-              {stackInfo && (
-                <span className="absolute bottom-1 right-1 px-1 py-0.2 text-[8px] font-bold rounded bg-cv-accent/90 text-white pointer-events-none">
-                  ×{stackInfo.count}
-                </span>
-              )}
             </>
           ) : (
             <>
@@ -1050,51 +923,7 @@ export function PhotoGrid({
                 {photo.isDark && !photo.isBlurry && <span className="px-1 py-0.5 text-[8px] font-bold rounded bg-slate-800/90 text-amber-300">DARK</span>}
               </div>
 
-              {/* Burst / Duplicate Stack Actions: Expand + Compare + Keep Sharpest */}
-              {stackInfo && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5"
-                >
-                  {!isCompact && (
-                    <button
-                      onClick={() => onCompareStack(stackInfo.ids)}
-                      title={`Compare all ${stackInfo.count} similar shots side-by-side`}
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-black/85 text-sky-300 border border-white/25 hover:bg-sky-600 hover:text-white shadow"
-                    >
-                      <Columns2 className="w-2.5 h-2.5" />
-                      {cardWidth >= 180 && <span>Compare</span>}
-                    </button>
-                  )}
-                  {!readOnly && !isCompact && (
-                    <button
-                      onClick={() => onKeepSharpestStack(stackInfo.members)}
-                      title="Keep sharpest shot & reject rest (Ctrl+Z to undo)"
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-black/85 text-emerald-300 border border-white/25 hover:bg-emerald-600 hover:text-white shadow"
-                    >
-                      <Sparkles className="w-2.5 h-2.5" />
-                      {cardWidth >= 180 && <span>Best</span>}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      setExpandedStacks((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(stackInfo.key)) next.delete(stackInfo.key);
-                        else next.add(stackInfo.key);
-                        return next;
-                      });
-                    }}
-                    title={stackInfo.expanded ? 'Collapse stack' : `Expand ${stackInfo.count} similar/duplicate photos`}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-cv-accent text-white shadow hover:brightness-110"
-                  >
-                    <Layers className="w-2.5 h-2.5" />
-                    {stackInfo.expanded ? 'Hide' : `×${stackInfo.count}`}
-                  </button>
-                </div>
-              )}
-
-              {isCorrupt && !stackInfo && (
+              {isCorrupt && (
                 <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-rose-600/90 text-white">
                   FALLBACK
                 </span>
@@ -1255,18 +1084,6 @@ export function PhotoGrid({
             <span className="hidden sm:inline">Spotlight</span>
           </button>
 
-          <button
-            onClick={onToggleStackSimilar}
-            title="Auto-collapse exact duplicates & similar burst shots into stacks"
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition ${
-              stackSimilar
-                ? 'bg-cv-accent/20 border-cv-accent/50 text-cv-accent font-medium'
-                : 'bg-cv-panel border-cv-border text-cv-muted hover:text-cv-text'
-            }`}
-          >
-            <Layers className="w-3 h-3" />
-            {stackSimilar ? 'Stacked' : 'Unstacked'}
-          </button>
           <span
             title="Automatic smart thumbnails: 400px cached for tiles ≤ 200px, 800px crisp previews above 200px, full originals only on Loupe zoom."
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-500/12 border-amber-400/35 text-amber-300 font-medium cursor-default"
@@ -1439,50 +1256,71 @@ export function PhotoGrid({
                                 </button>
                               </div>
 
-                              {allTags.length > 0 && (
-                                <div className="space-y-1">
-                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-cv-muted">
-                                    Existing Tags (1-click apply)
-                                  </div>
-                                  <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-0.5">
-                                    {allTags.map((t) => (
-                                      <button
-                                        key={t.id}
-                                        type="button"
-                                        onClick={() => {
-                                          onTagBatch(entry.ids, t.name);
-                                          setTaggingGroupKey(null);
-                                        }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cv-bg border border-cv-border hover:border-cv-accent text-[11px] text-cv-text transition"
-                                      >
-                                        <span
-                                          className="w-2 h-2 rounded-full shrink-0"
-                                          style={{ backgroundColor: t.colorHex }}
-                                        />
-                                        <span>{t.name}</span>
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              <div className="space-y-1 pt-1 border-t border-cv-border">
-                                <div className="text-[10px] font-semibold uppercase tracking-wider text-cv-muted">
-                                  Or create a new tag
-                                </div>
+                              <div className="space-y-1">
                                 <TagInput
                                   autoFocus
                                   compact
                                   allTags={allTags}
-                                  placeholder="Type new or existing tag..."
+                                  placeholder="Type new or existing tag + Enter..."
                                   submitLabel="Apply"
                                   onSubmit={(tag) => {
                                     onTagBatch(entry.ids, tag);
+                                    setGroupTagFilter('');
                                     setTaggingGroupKey(null);
                                   }}
-                                  onCancel={() => setTaggingGroupKey(null)}
+                                  onCancel={() => {
+                                    setGroupTagFilter('');
+                                    setTaggingGroupKey(null);
+                                  }}
                                 />
                               </div>
+
+                              {allTags.length > 0 && (
+                                <div className="space-y-1.5 pt-1 border-t border-cv-border">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-cv-muted">
+                                      1-Click Apply ({sortedGroupTags.length})
+                                    </span>
+                                    {allTags.length >= 8 && (
+                                      <div className="relative flex-1 max-w-[130px]">
+                                        <Search className="w-2.5 h-2.5 text-cv-muted absolute left-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                        <input
+                                          type="text"
+                                          value={groupTagFilter}
+                                          onChange={(e) => setGroupTagFilter(e.target.value)}
+                                          placeholder="Filter tags..."
+                                          className="w-full pl-5 pr-1.5 py-0.5 rounded bg-cv-bg border border-cv-border text-[10px] text-cv-text focus:outline-none focus:border-cv-accent"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto pr-0.5">
+                                    {sortedGroupTags.length === 0 ? (
+                                      <span className="text-[10px] text-cv-muted italic">No matching tags</span>
+                                    ) : (
+                                      sortedGroupTags.map((t) => (
+                                        <button
+                                          key={t.id}
+                                          type="button"
+                                          onClick={() => {
+                                            onTagBatch(entry.ids, t.name);
+                                            setGroupTagFilter('');
+                                            setTaggingGroupKey(null);
+                                          }}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cv-bg border border-cv-border hover:border-cv-accent text-[11px] text-cv-text transition"
+                                        >
+                                          <span
+                                            className="w-2 h-2 rounded-full shrink-0"
+                                            style={{ backgroundColor: t.colorHex }}
+                                          />
+                                          <span>{t.name}</span>
+                                          <span className="text-[9px] font-mono text-cv-muted">{t.count}</span>
+                                        </button>
+                                      ))
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </>
                         )}
@@ -1510,9 +1348,8 @@ export function PhotoGrid({
               }}
             >
               {entry.items.map((photo, offsetIdx) => {
-                const stk = stackCountByCover.get(photo.id);
                 const fb = enableAnimations ? animFeedback[photo.id] : undefined;
-                const sig = `${photo.id}|${selectedIds.has(photo.id) ? 1 : 0}|${photo.flag}|${photo.rating}|${photo.colorLabel}|${photo.tags.length}|${cardWidth}|${liveScale > 200 ? 1 : 0}|${isMicro ? 1 : 0}|${isCompact ? 1 : 0}|${isWall ? 1 : 0}|${stk ? `${stk.count}-${stk.expanded ? 1 : 0}` : ''}|${fb?.ts ?? ''}|${readOnly ? 1 : 0}`;
+                const sig = `${photo.id}|${selectedIds.has(photo.id) ? 1 : 0}|${photo.flag}|${photo.rating}|${photo.colorLabel}|${photo.tags.length}|${cardWidth}|${liveScale > 200 ? 1 : 0}|${isMicro ? 1 : 0}|${isCompact ? 1 : 0}|${isWall ? 1 : 0}|${fb?.ts ?? ''}|${readOnly ? 1 : 0}`;
                 return (
                   <MemoCardSlot key={photo.id} sig={sig}>
                     {renderCard(

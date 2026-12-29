@@ -1,7 +1,10 @@
 mod media_server;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
+
+#[cfg(target_os = "android")]
+static ANDROID_APP_DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 use chronovault_engine::error::IpcError;
 use chronovault_engine::models::{
@@ -47,7 +50,7 @@ fn effective_exe_path() -> Option<PathBuf> {
     Some(exe)
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
 fn is_dir_writable(dir: &Path) -> bool {
     let probe = dir.join(format!(".chronovault_write_probe_{}", std::process::id()));
     match std::fs::OpenOptions::new()
@@ -85,44 +88,127 @@ fn fallback_user_vault_dir() -> Option<PathBuf> {
     Some(dir)
 }
 
+#[cfg(target_os = "android")]
+fn fallback_user_vault_dir() -> Option<PathBuf> {
+    let ext = PathBuf::from("/storage/emulated/0/ChronoVault");
+    if std::fs::create_dir_all(&ext).is_ok() && is_dir_writable(&ext) {
+        return Some(ext);
+    }
+    if let Some(app_data) = ANDROID_APP_DATA_DIR.get() {
+        let dir = app_data.join("ChronoVault");
+        let _ = std::fs::create_dir_all(&dir);
+        return Some(dir);
+    }
+    let dir = PathBuf::from("/data/data/com.chronovault.desktop/files/ChronoVault");
+    let _ = std::fs::create_dir_all(&dir);
+    Some(dir)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AndroidStorageRoot {
+    label: String,
+    path: String,
+    exists: bool,
+    writable: bool,
+}
+
+#[tauri::command]
+fn get_android_storage_roots() -> Vec<AndroidStorageRoot> {
+    #[cfg(target_os = "android")]
+    {
+        let mut roots: Vec<AndroidStorageRoot> = Vec::new();
+        let candidates = [
+            ("Camera (DCIM/Camera)", "/storage/emulated/0/DCIM/Camera"),
+            ("DCIM (All Camera)", "/storage/emulated/0/DCIM"),
+            ("Pictures", "/storage/emulated/0/Pictures"),
+            ("Downloads", "/storage/emulated/0/Download"),
+            ("ChronoVault Folder", "/storage/emulated/0/ChronoVault"),
+        ];
+        for (label, path_str) in candidates {
+            let p = Path::new(path_str);
+            let exists = p.is_dir();
+            let writable = exists && is_dir_writable(p);
+            roots.push(AndroidStorageRoot {
+                label: label.to_string(),
+                path: path_str.to_string(),
+                exists,
+                writable,
+            });
+        }
+        // Detect removable SD cards / USB-C OTG drives under /storage/<UUID>
+        if let Ok(entries) = std::fs::read_dir("/storage") {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name == "emulated" || name == "self" || name.starts_with('.') {
+                    continue;
+                }
+                let p = entry.path();
+                if p.is_dir() {
+                    let writable = is_dir_writable(&p);
+                    roots.push(AndroidStorageRoot {
+                        label: format!("External Drive ({name})"),
+                        path: p.to_string_lossy().into_owned(),
+                        exists: true,
+                        writable,
+                    });
+                }
+            }
+        }
+        roots
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Vec::new()
+    }
+}
+
 /// Resolves `"."` or empty roots to the directory containing the running executable/bundle
 /// (so double-clicking ChronoVault on a LaCie/USB drive always opens that drive's vault),
 /// falling back to a writable user data directory when launched from `/Applications`, read-only
-/// DMGs, or read-only AppImage locations, and strips Windows verbatim `\\?\` prefixes.
+/// DMGs, read-only AppImage locations, or Android app sandboxes, and strips Windows verbatim `\\?\` prefixes.
 fn resolve_vault_root(raw: &str) -> String {
     let trimmed = raw.trim();
     let candidate = if trimmed.is_empty() || trimmed == "." {
-        let exe_dir = effective_exe_path()
-            .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-            .or_else(|| std::env::current_dir().ok())
-            .unwrap_or_else(|| PathBuf::from("."));
+        #[cfg(target_os = "android")]
+        let resolved = fallback_user_vault_dir().unwrap_or_else(|| PathBuf::from("."));
 
-        #[cfg(target_os = "macos")]
+        #[cfg(not(target_os = "android"))]
         let resolved = {
-            let in_applications = exe_dir == Path::new("/Applications")
-                || exe_dir.starts_with("/Applications/")
-                || exe_dir.to_string_lossy().contains("/AppTranslocation/");
-            if in_applications || !is_dir_writable(&exe_dir) {
-                fallback_user_vault_dir().unwrap_or(exe_dir)
-            } else {
-                exe_dir
-            }
-        };
+            let exe_dir = effective_exe_path()
+                .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+                .or_else(|| std::env::current_dir().ok())
+                .unwrap_or_else(|| PathBuf::from("."));
 
-        #[cfg(target_os = "linux")]
-        let resolved = {
-            let in_system_bin = exe_dir.starts_with("/usr")
-                || exe_dir.starts_with("/opt")
-                || exe_dir.starts_with("/tmp/.mount_");
-            if in_system_bin || !is_dir_writable(&exe_dir) {
-                fallback_user_vault_dir().unwrap_or(exe_dir)
-            } else {
-                exe_dir
-            }
-        };
+            #[cfg(target_os = "macos")]
+            let resolved = {
+                let in_applications = exe_dir == Path::new("/Applications")
+                    || exe_dir.starts_with("/Applications/")
+                    || exe_dir.to_string_lossy().contains("/AppTranslocation/");
+                if in_applications || !is_dir_writable(&exe_dir) {
+                    fallback_user_vault_dir().unwrap_or(exe_dir)
+                } else {
+                    exe_dir
+                }
+            };
 
-        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-        let resolved = exe_dir;
+            #[cfg(target_os = "linux")]
+            let resolved = {
+                let in_system_bin = exe_dir.starts_with("/usr")
+                    || exe_dir.starts_with("/opt")
+                    || exe_dir.starts_with("/tmp/.mount_");
+                if in_system_bin || !is_dir_writable(&exe_dir) {
+                    fallback_user_vault_dir().unwrap_or(exe_dir)
+                } else {
+                    exe_dir
+                }
+            };
+
+            #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+            let resolved = exe_dir;
+
+            resolved
+        };
 
         resolved
     } else {
@@ -1000,6 +1086,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(target_os = "android")]
+            {
+                use tauri::Manager;
+                if let Ok(dir) = app.path().app_data_dir() {
+                    let _ = ANDROID_APP_DATA_DIR.set(dir);
+                }
+            }
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{MenuBuilder, PredefinedMenuItem, SubmenuBuilder};
@@ -1047,6 +1140,7 @@ pub fn run() {
             unmount_and_flush_vault,
             exit_app,
             get_media_server_base,
+            get_android_storage_roots,
             open_file_externally,
             scan_vault,
             search_photos,

@@ -69,12 +69,72 @@ export function resolveVideoStreamUrl(
   return resolvePhotoFullUrl(vaultRoot, photo, linkedFolders);
 }
 
+interface AndroidBgBridge {
+  start: (title: string, detail: string) => void;
+  update: (title: string, detail: string, current: number, total: number) => void;
+  stop: () => void;
+}
+
+let androidBgRefCount = 0;
+
+function getAndroidBgBridge(): AndroidBgBridge | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = (window as unknown as { ChronoVaultAndroidBg?: AndroidBgBridge }).ChronoVaultAndroidBg;
+  return bridge && typeof bridge.start === 'function' ? bridge : null;
+}
+
+async function withAndroidBackgroundService<T>(
+  title: string,
+  detail: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const bridge = getAndroidBgBridge();
+  if (bridge) {
+    androidBgRefCount += 1;
+    try {
+      bridge.start(title, detail);
+    } catch {
+      // ignore bridge errors
+    }
+  }
+  try {
+    return await task();
+  } finally {
+    if (bridge) {
+      androidBgRefCount = Math.max(0, androidBgRefCount - 1);
+      if (androidBgRefCount === 0) {
+        try {
+          bridge.stop();
+        } catch {
+          // ignore bridge errors
+        }
+      }
+    }
+  }
+}
+
 export async function listenProgress(
   callback: (payload: ProgressPayload) => void,
 ): Promise<() => void> {
   if (!isTauriRuntime()) return () => {};
   return listen<ProgressPayload>('chronovault://progress', (event) => {
-    callback(event.payload);
+    const p = event.payload;
+    if (androidBgRefCount > 0) {
+      const bridge = getAndroidBgBridge();
+      if (bridge) {
+        try {
+          bridge.update(
+            p.phase || 'ChronoVault Indexing',
+            p.detail || 'Processing media in background…',
+            Math.max(0, Math.floor(p.current ?? 0)),
+            Math.max(0, Math.floor(p.total ?? 0)),
+          );
+        } catch {
+          // ignore
+        }
+      }
+    }
+    callback(p);
   });
 }
 
@@ -1084,7 +1144,11 @@ export const cvClient = {
 
   async scanVault(vaultRoot: string, incremental: boolean): Promise<ScanSummary> {
     if (isTauriRuntime()) {
-      return invoke<ScanSummary>('scan_vault', { vaultRoot, incremental });
+      return withAndroidBackgroundService(
+        'ChronoVault Indexing',
+        'Linking & analyzing photos in background…',
+        () => invoke<ScanSummary>('scan_vault', { vaultRoot, incremental }),
+      );
     }
     const corrupt = mockStore.photos.filter((p) => p.phash === 'corrupt');
     return {
@@ -1209,13 +1273,18 @@ export const cvClient = {
     skipExactDuplicates = true,
   ): Promise<ImportResult> {
     if (isTauriRuntime()) {
-      return invoke<ImportResult>('import_media', {
-        sourcePaths,
-        subfolder: subfolder ?? null,
-        mode,
-        dateLayout: dateLayout ?? null,
-        skipExactDuplicates,
-      });
+      return withAndroidBackgroundService(
+        'ChronoVault Import',
+        'Importing media in background…',
+        () =>
+          invoke<ImportResult>('import_media', {
+            sourcePaths,
+            subfolder: subfolder ?? null,
+            mode,
+            dateLayout: dateLayout ?? null,
+            skipExactDuplicates,
+          }),
+      );
     }
     return mockStore.importMedia(sourcePaths, subfolder);
   },
@@ -1368,7 +1437,11 @@ export const cvClient = {
 
   async generateThumbnails(maxCacheMb = 128): Promise<ThumbGenResult> {
     if (isTauriRuntime()) {
-      return invoke<ThumbGenResult>('generate_thumbnails', { maxCacheMb });
+      return withAndroidBackgroundService(
+        'ChronoVault Thumbnails',
+        'Generating fast preview thumbnails…',
+        () => invoke<ThumbGenResult>('generate_thumbnails', { maxCacheMb }),
+      );
     }
     return {
       generated: mockStore.photos.length,
@@ -1961,5 +2034,20 @@ export const cvClient = {
     } catch {
       // ignore storage quota
     }
+  },
+
+  async getAndroidStorageRoots(): Promise<
+    Array<{ label: string; path: string; exists: boolean; writable: boolean }>
+  > {
+    if (isTauriRuntime()) {
+      try {
+        return await invoke<
+          Array<{ label: string; path: string; exists: boolean; writable: boolean }>
+        >('get_android_storage_roots');
+      } catch {
+        return [];
+      }
+    }
+    return [];
   },
 };

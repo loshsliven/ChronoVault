@@ -81,6 +81,18 @@ export function isMacPlatform(): boolean {
   return plat.includes('mac') || ua.includes('macintosh');
 }
 
+export function isAndroidPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return ua.includes('android');
+}
+
+export function isMobilePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return ua.includes('android') || ua.includes('iphone') || ua.includes('ipad');
+}
+
 interface ParsedBinding {
   mod: boolean;
   alt: boolean;

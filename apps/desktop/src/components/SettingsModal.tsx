@@ -192,8 +192,7 @@ export function SettingsModal({
                   const lowPowerOn =
                     settings.useFastThumbnails &&
                     !settings.enableGifAnimations &&
-                    !settings.enableAnimations &&
-                    !settings.stackSimilar;
+                    !settings.enableAnimations;
                   return (
                     <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -201,7 +200,7 @@ export function SettingsModal({
                           Low-Power / Weak PC Mode {lowPowerOn ? '· ACTIVE' : ''}
                         </div>
                         <div className="text-[10px] text-cv-muted">
-                          Enables Fast 400px Thumbnails, turns off GIFs/animations &amp; disables live burst stacking for maximum speed.
+                          Enables Fast 400px Thumbnails &amp; turns off GIFs/animations for maximum speed.
                         </div>
                       </div>
                       <button
@@ -212,14 +211,12 @@ export function SettingsModal({
                               ? {
                                   ...settings,
                                   enableAnimations: true,
-                                  stackSimilar: true,
                                 }
                               : {
                                   ...settings,
                                   useFastThumbnails: true,
                                   enableGifAnimations: false,
                                   enableAnimations: false,
-                                  stackSimilar: false,
                                 },
                           )
                         }
@@ -401,11 +398,6 @@ export function SettingsModal({
                     key: 'enableUiSounds',
                     title: 'Subtle Tactile UI Sounds',
                     desc: 'Play a soft studio tick when favoriting, rejecting, or adding photos to a collection.',
-                  },
-                  {
-                    key: 'stackSimilar',
-                    title: 'Auto-Collapse Burst & Duplicate Stacks',
-                    desc: 'Groups identical duplicates and very similar burst shots into one stack badge (×N) you can expand in 1 click.',
                   },
                   {
                     key: 'showFilterBar',

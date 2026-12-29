@@ -6,7 +6,7 @@
  * for the migrated Cloudflare Pages site (via doPost / doGet?action=stats).
  */
 const CONFIG = {
-  VERSION: '2.9.0',
+  VERSION: '2.10.0',
   RELEASED: '2026-12-29',
 
   // Per-OS release definitions. Set directUrl (e.g. GitHub Releases) or driveId (Google Drive).
@@ -19,27 +19,37 @@ const CONFIG = {
       directUrl: '',
       sha256: 'e90686d0fdae0054aba0c310173e57b35aa6516bb55b7da57f78810ba6c43873',
       sizeBytes: 39580110,
-      fileName: 'ChronoVault-Portable-v2.9.0-win-x64.zip'
+      fileName: 'ChronoVault-Portable-v2.10.0-win-x64.zip'
     },
     macos: {
       label: 'macOS',
       arch: 'Apple Silicon & Intel',
       format: 'Universal .dmg',
       driveId: '',
-      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-macos-universal.dmg',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-macos-universal.dmg',
       sha256: '',
       sizeBytes: 0,
-      fileName: 'ChronoVault-v2.9.0-macos-universal.dmg'
+      fileName: 'ChronoVault-v2.10.0-macos-universal.dmg'
     },
     linux: {
       label: 'Linux',
       arch: 'x86_64 · AppImage',
       format: 'Portable .AppImage',
       driveId: '',
-      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-linux-x64.AppImage',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-linux-x64.AppImage',
       sha256: '',
       sizeBytes: 0,
-      fileName: 'ChronoVault-v2.9.0-linux-x64.AppImage'
+      fileName: 'ChronoVault-v2.10.0-linux-x64.AppImage'
+    },
+    android: {
+      label: 'Android',
+      arch: 'Android 7+ · arm64 & armv7',
+      format: 'Signed .apk',
+      driveId: '',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-android-arm64.apk',
+      sha256: 'dcf153911d7fba17345f9425b3dffd4a33c5b3d8204182c69339f0faec5be0ef',
+      sizeBytes: 44571822,
+      fileName: 'ChronoVault-v2.10.0-android-arm64.apk'
     }
   },
 
@@ -57,7 +67,7 @@ const CONFIG = {
   FAVICON_URL: 'https://lh3.googleusercontent.com/d/1Drh9JNCMwrOiGNA3yloLeV9TCS8fVG7e#.png'
 };
 
-const CACHE_KEY = 'page-data-v9';
+const CACHE_KEY = 'page-data-v10';
 const SHEET_HEADERS = [
   'Timestamp (UTC)',
   'Event',
@@ -200,7 +210,8 @@ function getStats_() {
     downloadsByOs: {
       windows: parseInt(props.getProperty('CV_DOWNLOADS_WIN') || props.getProperty('CV_DOWNLOADS') || '0', 10),
       macos: parseInt(props.getProperty('CV_DOWNLOADS_MAC') || '0', 10),
-      linux: parseInt(props.getProperty('CV_DOWNLOADS_LINUX') || '0', 10)
+      linux: parseInt(props.getProperty('CV_DOWNLOADS_LINUX') || '0', 10),
+      android: parseInt(props.getProperty('CV_DOWNLOADS_ANDROID') || '0', 10)
     }
   };
 }
@@ -240,13 +251,14 @@ function ensureInsightsSheet_(ss) {
   ins.clear();
   ins.getRange('A1').setValue('ChronoVault Live Analytics Insights').setFontSize(14).setFontWeight('bold');
   ins.getRange('A3:B3').setValues([['Metric', 'Value']]).setFontWeight('bold').setBackground('#14161c').setFontColor('#ffffff');
-  ins.getRange('A4:B12').setValues([
+  ins.getRange('A4:B13').setValues([
     ['Total Visits', '=COUNTIF(\'Visits & Downloads\'!B2:B,"Visit")'],
     ['Total Downloads', '=COUNTIF(\'Visits & Downloads\'!B2:B,"Download")'],
     ['Conversion Rate', '=IFERROR(B5/B4,0)'],
     ['Windows Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"Windows")'],
     ['macOS Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"macOS")'],
     ['Linux Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"Linux")'],
+    ['Android Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"Android")'],
     ['Desktop Visits', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Visit",\'Visits & Downloads\'!H2:H,"Desktop")'],
     ['Mobile / Tablet Visits', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Visit",\'Visits & Downloads\'!H2:H,"<>Desktop")'],
     ['Downloads After Sandbox', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!L2:L,"<>No")']
@@ -262,7 +274,7 @@ function ensureInsightsSheet_(ss) {
 
 function getOrCreateAnalyticsSheet_() {
   var props = PropertiesService.getScriptProperties();
-  var sid = props.getProperty('CV_ANALYTICS_SHEET_ID');
+  var sid = props.getProperty('CV_ANALYTICS_SHEET_ID') || '1QCm2OuIKB6zP7HHMs7y2JSiM2CWxfHyGNIOYZ4-4hv0';
   var ss = null;
   if (sid) {
     try { ss = SpreadsheetApp.openById(sid); } catch (e) { ss = null; }
@@ -364,7 +376,9 @@ function recordDownload(payloadOrCode, countryName, downloadOs) {
     ? 'CV_DOWNLOADS_MAC'
     : osKey.indexOf('lin') >= 0
       ? 'CV_DOWNLOADS_LINUX'
-      : 'CV_DOWNLOADS_WIN';
+      : osKey.indexOf('and') >= 0
+        ? 'CV_DOWNLOADS_ANDROID'
+        : 'CV_DOWNLOADS_WIN';
   logEventToSheet_('Download', payload);
   return incrementStat_('CV_DOWNLOADS', extraProp);
 }

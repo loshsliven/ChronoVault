@@ -95,6 +95,7 @@ async function handleGetRelease() {
     const win = pick(/win.*\.zip$/i);
     const mac = pick(/macos.*\.dmg$/i);
     const lin = pick(/linux.*\.AppImage$/i);
+    const and = pick(/android.*\.apk$/i);
     const fmt = (a) => (a ? { url: a.browser_download_url, sizeBytes: a.size, fileName: a.name } : null);
     return json(
       {
@@ -104,6 +105,7 @@ async function handleGetRelease() {
         windows: fmt(win),
         macos: fmt(mac),
         linux: fmt(lin),
+        android: fmt(and),
       },
       200,
       'public, max-age=600'

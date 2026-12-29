@@ -16,7 +16,9 @@ import {
   Heart,
   Link2,
   Loader2,
+  Menu,
   Monitor,
+  PanelRight,
   RefreshCw,
   RotateCcw,
   Search,
@@ -59,6 +61,10 @@ interface TopBarProps {
   onOpenDedupe: () => void;
   onOpenExport: () => void;
   onUndo: () => void;
+  isMobile?: boolean;
+  inspectorOpen?: boolean;
+  onToggleSidebar?: () => void;
+  onToggleInspector?: () => void;
 }
 
 interface SuggestionItem {
@@ -113,6 +119,10 @@ export function TopBar({
   onOpenDedupe,
   onOpenExport,
   onUndo,
+  isMobile = false,
+  inspectorOpen = false,
+  onToggleSidebar,
+  onToggleInspector,
 }: TopBarProps) {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -266,6 +276,16 @@ export function TopBar({
 
   return (
     <header className="min-h-[3.25rem] shrink-0 bg-cv-panel border-b border-cv-border px-2.5 py-1.5 flex flex-wrap items-center gap-2 min-w-0 relative z-20">
+      {isMobile && onToggleSidebar && (
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          aria-label="Open navigation menu"
+          className="p-2 rounded-xl bg-cv-bg border border-cv-border text-cv-text hover:border-cv-accent transition shrink-0"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+      )}
       {/* Primary CTA: Link Folders */}
       <button
         onClick={onOpenAddPhotos}
@@ -601,6 +621,20 @@ export function TopBar({
               <RotateCcw className="w-3.5 h-3.5" />
             )}
             <span>Undo</span>
+          </button>
+        )}
+        {isMobile && onToggleInspector && (
+          <button
+            type="button"
+            onClick={onToggleInspector}
+            aria-label="Toggle photo details inspector"
+            className={`p-2 rounded-xl border transition shrink-0 ${
+              inspectorOpen
+                ? 'bg-cv-accent border-cv-accent text-white'
+                : 'bg-cv-bg border-cv-border text-cv-text hover:border-cv-accent'
+            }`}
+          >
+            <PanelRight className="w-4 h-4" />
           </button>
         )}
       </div>

@@ -55,7 +55,7 @@ import { TourBanner } from './components/TourBanner';
 import { StudioToast, type StudioToastData, type StudioToastKind, type StudioToastStackPreview } from './components/ui/StudioToast';
 import { ShortcutsHudModal } from './components/ShortcutsHudModal';
 import type { SettingsTab } from './components/SettingsModal';
-import { DEFAULT_HOTKEYS, formatHotkeyLabel, matchesHotkey } from './utils/hotkeys';
+import { DEFAULT_HOTKEYS, formatHotkeyLabel, isMobilePlatform, matchesHotkey } from './utils/hotkeys';
 import { playUiTick } from './utils/uiSounds';
 
 const AddPhotosModal = lazy(() =>
@@ -169,8 +169,27 @@ export function App() {
     }
   });
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [isMobileLayout, setIsMobileLayout] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return isMobilePlatform() || window.innerWidth < 900;
+  });
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsMobileLayout(isMobilePlatform() || window.innerWidth < 900);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return isMobilePlatform() || window.innerWidth < 900;
+  });
+  const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return isMobilePlatform() || window.innerWidth < 900;
+  });
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   const [nav, setNav] = useState<NavFilter>({ kind: 'all' });
@@ -260,7 +279,19 @@ export function App() {
   const metaLoadedVaultRef = useRef<string>('');
   const [thumbPromptOpen, setThumbPromptOpen] = useState(false);
   const [buildingThumbs, setBuildingThumbs] = useState(false);
-  const [tagModal, setTagModal] = useState<{ mode: 'rename' | 'merge'; tag: TagInfo } | null>(null);
+  const [tagModal, setTagModal] = useState<
+    { mode: 'rename' | 'merge'; tag: TagInfo } | { mode: 'manage'; tag: null } | null
+  >(null);
+  const [recentTags, setRecentTags] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('chronovault_recent_tags_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as string[];
+      return Array.isArray(parsed) ? parsed.slice(0, 15) : [];
+    } catch {
+      return [];
+    }
+  });
   const [toast, setToast] = useState<StudioToastData | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
@@ -1100,6 +1131,15 @@ export function App() {
         }),
       );
       triggerAnim(photoIds, 'tag', `+ ${clean}`);
+      setRecentTags((prev) => {
+        const next = [clean, ...prev.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 15);
+        try {
+          localStorage.setItem('chronovault_recent_tags_v1', JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
       try {
         const res = await cvClient.setPhotoTags(photoIds, [clean], [], syncXmp);
         if (recordUndo && photoIds.length > 0) {
@@ -1251,7 +1291,6 @@ export function App() {
       const snapshots = photos
         .filter((p) => idSet.has(p.id))
         .map((p) => ({ id: p.id, flag: p.flag, rating: p.rating, colorLabel: p.colorLabel }));
-      setDedupeReport(null);
       showToast(
         `Marking ${extraIds.length} duplicate extra(s) as Rejected…`,
         'working',
@@ -1284,6 +1323,13 @@ export function App() {
         setSelectedIds(new Set());
         await refreshCatalog();
         await refreshStatus();
+        // Refresh the open Duplicates modal so newly rejected items vanish immediately
+        try {
+          const updatedReport = await cvClient.findDuplicates(phashThreshold);
+          setDedupeReport(updatedReport);
+        } catch {
+          setDedupeReport(null);
+        }
         showToast(
           `Marked ${extraIds.length} extra(s) as Rejected`,
           'success',
@@ -1872,30 +1918,6 @@ export function App() {
     [pushUndo, refreshCatalog, refreshStatus, showToast, status, triggerAnim],
   );
 
-  const handleKeepSharpestStack = useCallback(
-    (members: PhotoRecord[]) => {
-      if (members.length < 2) return;
-      const ranked = [...members].sort((a, b) => {
-        const sa = (a.isBlurry ? -10000 : 0) + (a.sharpness ?? 0);
-        const sb = (b.isBlurry ? -10000 : 0) + (b.sharpness ?? 0);
-        if (sa !== sb) return sb - sa;
-        const pa = (a.width ?? 0) * (a.height ?? 0);
-        const pb = (b.width ?? 0) * (b.height ?? 0);
-        return pb - pa || b.sizeBytes - a.sizeBytes;
-      });
-      void handleKeepSharpestMembers(ranked[0].id, members);
-    },
-    [handleKeepSharpestMembers],
-  );
-
-  const handleCompareStack = useCallback((photoIds: number[]) => {
-    if (photoIds.length === 0) return;
-    setExplicitComparePhotos(null);
-    lastSelectedRef.current = photoIds[0];
-    setSelectedIds(new Set(photoIds));
-    setViewMode(photoIds.length === 2 ? 'compare' : 'survey');
-  }, []);
-
   const handleComparePhotoList = useCallback((list: PhotoRecord[]) => {
     if (list.length === 0) return;
     setDedupeReport(null);
@@ -2259,7 +2281,7 @@ export function App() {
     setPageLimit(500);
   };
 
-  const openPhotoContextMenu = (e: React.MouseEvent, photoId: number, stackMembers?: PhotoRecord[]) => {
+  const openPhotoContextMenu = (e: React.MouseEvent, photoId: number) => {
     const ids = selectedIds.has(photoId) ? Array.from(selectedIds) : [photoId];
     if (!selectedIds.has(photoId)) {
       lastSelectedRef.current = photoId;
@@ -2274,7 +2296,6 @@ export function App() {
         photoIds: ids,
         relPath: targetPhoto?.relPath,
         isQuarantined: targetPhoto?.status === 'quarantined',
-        stackMembers,
       },
     });
   };
@@ -2349,9 +2370,24 @@ export function App() {
         </div>
       )}
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {isMobileLayout && !sidebarCollapsed && (
+          <div
+            className="fixed inset-0 z-30 bg-black/50"
+            onClick={() => setSidebarCollapsed(true)}
+          />
+        )}
+        <div
+          className={
+            isMobileLayout
+              ? sidebarCollapsed
+                ? 'hidden'
+                : 'fixed inset-y-0 left-0 z-40 flex h-full shadow-2xl'
+              : 'flex h-full shrink-0'
+          }
+        >
         <Sidebar
-          collapsed={sidebarCollapsed}
+          collapsed={isMobileLayout ? false : sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
           sidebarWidth={settings.sidebarWidth}
           onSidebarWidthChange={(next) => updateSettings({ ...settings, sidebarWidth: next })}
@@ -2361,6 +2397,7 @@ export function App() {
             setLoupeDateScope(null);
             setExplicitComparePhotos(null);
             if (viewMode === 'dashboard') setViewMode('grid');
+            if (isMobileLayout) setSidebarCollapsed(true);
           }}
           isDashboardActive={viewMode === 'dashboard'}
           onOpenDashboard={() => setViewMode('dashboard')}
@@ -2442,6 +2479,7 @@ export function App() {
               return refreshCatalog();
             })
           }
+          onOpenTagManager={() => setTagModal({ mode: 'manage', tag: null })}
           onUnlinkFolder={(linkId, label) => void handleUnlinkFolder(linkId, label)}
           onEmptyRejected={() => setDeleteRejectedTarget('all')}
           onOpenAddPhotos={() => {
@@ -2465,9 +2503,14 @@ export function App() {
             setCtxMenu({ x: e.clientX, y: e.clientY, target: { kind: 'link', linkId, label } })
           }
         />
+        </div>
 
         <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
           <TopBar
+            isMobile={isMobileLayout}
+            inspectorOpen={!inspectorCollapsed}
+            onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+            onToggleInspector={() => setInspectorCollapsed((v) => !v)}
             queryText={queryText}
             onQueryChange={setQueryText}
             tagMatchMode={tagMatchMode}
@@ -2618,6 +2661,7 @@ export function App() {
               onToggleFavoriteOnly={() => setFavoriteOnly((v) => !v)}
               favoritesCount={status?.ratedCount ?? 0}
               allTags={tags}
+              recentTags={recentTags}
               includeTags={includeTags}
               tagMatchMode={tagMatchMode}
               onToggleIncludeTag={(tag) => {
@@ -2839,8 +2883,7 @@ export function App() {
                 updateSettings({ ...settings, favoritesSpotlight: !settings.favoritesSpotlight })
               }
               tagOrder={includeTags}
-              stackSimilar={settings.stackSimilar}
-              phashThreshold={phashThreshold}
+              recentTags={recentTags}
               enableAnimations={settings.enableAnimations}
               animFeedback={animFeedback}
               activePhotoId={activePhoto?.id ?? null}
@@ -2927,9 +2970,6 @@ export function App() {
                   </div>
                 ) : null
               }
-              onToggleStackSimilar={() => updateSettings({ ...settings, stackSimilar: !settings.stackSimilar })}
-              onCompareStack={handleCompareStack}
-              onKeepSharpestStack={handleKeepSharpestStack}
               onStartPhotoDrag={(ids) => setDraggingPhotoIds(ids)}
               onEndPhotoDrag={() => setDraggingPhotoIds([])}
               onSelect={handleSelectPhoto}
@@ -3156,10 +3196,25 @@ export function App() {
         </main>
 
         {!inspectorCollapsed && (
+          <>
+            {isMobileLayout && (
+              <div
+                className="fixed inset-0 z-30 bg-black/50"
+                onClick={() => setInspectorCollapsed(true)}
+              />
+            )}
+            <div
+              className={
+                isMobileLayout
+                  ? 'fixed inset-y-0 right-0 z-40 flex h-full max-w-[92vw] shadow-2xl'
+                  : 'flex h-full shrink-0'
+              }
+            >
           <Inspector
             selectedPhotos={selectedPhotos}
             linkedFolders={status?.linkedFolders ?? []}
             allTags={tags}
+            recentTags={recentTags}
             collections={collections}
             activeCollection={nav.kind === 'collection' ? nav.collection : null}
             rules={rules}
@@ -3200,6 +3255,8 @@ export function App() {
             onClearSelection={() => setSelectedIds(new Set())}
             onOpenInExplorer={(relPath) => void handleOpenInExplorer(relPath)}
           />
+            </div>
+          </>
         )}
       </div>
 
@@ -3237,8 +3294,6 @@ export function App() {
             setExportInitialTag(null);
             setExportOpen(true);
           }}
-          onCompareStack={handleCompareStack}
-          onKeepSharpestStack={handleKeepSharpestStack}
           onSetView={(v) => setViewMode(v)}
           onSelectAll={() => setSelectedIds(new Set(photos.map((p) => p.id)))}
           onClearSelection={() => setSelectedIds(new Set())}
@@ -3462,14 +3517,18 @@ export function App() {
         }}
       />
 
-      <TagManageModal
-        mode={tagModal?.mode ?? 'rename'}
-        sourceTag={tagModal?.tag ?? null}
-        allTags={tags}
-        onRename={(tag, newName) => void handleRenameTag(tag, newName)}
-        onMerge={(src, targetId) => void handleMergeTags(src, targetId)}
-        onClose={() => setTagModal(null)}
-      />
+      {tagModal && (
+        <TagManageModal
+          mode={tagModal.mode}
+          sourceTag={tagModal.tag}
+          allTags={tags}
+          onRename={(tag, newName) => void handleRenameTag(tag, newName)}
+          onMerge={(src, targetId) => void handleMergeTags(src, targetId)}
+          onDelete={(tag) => void handleDeleteTag(tag)}
+          onSwitchMode={(mode, tag) => setTagModal({ mode, tag })}
+          onClose={() => setTagModal(null)}
+        />
+      )}
 
       {dryRunReport && (
         <DryRunModal

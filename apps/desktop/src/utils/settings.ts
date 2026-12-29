@@ -120,7 +120,6 @@ export interface AppSettings {
   groupByEvent: boolean;
   groupMode: GridGroupMode;
   favoritesSpotlight: boolean;
-  stackSimilar: boolean;
   showFilterBar: boolean;
   tourDismissed: boolean;
   walkthroughCompleted: boolean;
@@ -155,7 +154,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   groupByEvent: true,
   groupMode: 'day',
   favoritesSpotlight: false,
-  stackSimilar: true,
   showFilterBar: true,
   tourDismissed: false,
   walkthroughCompleted: false,

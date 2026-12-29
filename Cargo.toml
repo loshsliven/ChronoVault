@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/engine"]
+exclude = ["apps/desktop/src-tauri"]
+resolver = "2"

@@ -1,0 +1,578 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme='light'] {
+  --cv-bg: 247 246 243;
+  --cv-rail: 239 237 232;
+  --cv-panel: 255 255 255;
+  --cv-elevated: 230 227 220;
+  --cv-border: 214 210 202;
+  --cv-accent: 29 78 216;
+  --cv-text: 24 24 27;
+  --cv-muted: 92 90 84;
+}
+
+:root[data-theme='obsidian'] {
+  --cv-bg: 12 13 16;
+  --cv-rail: 19 21 25;
+  --cv-panel: 24 27 33;
+  --cv-elevated: 34 38 46;
+  --cv-border: 46 51 62;
+  --cv-accent: 79 142 247;
+  --cv-text: 236 238 242;
+  --cv-muted: 146 153 166;
+}
+
+:root[data-theme='slate'],
+:root[data-theme='dark'] {
+  --cv-bg: 11 14 20;
+  --cv-rail: 17 21 29;
+  --cv-panel: 22 27 37;
+  --cv-elevated: 30 37 50;
+  --cv-border: 40 49 65;
+  --cv-accent: 79 142 247;
+  --cv-text: 235 239 246;
+  --cv-muted: 146 158 180;
+}
+
+:root[data-theme='warm'] {
+  --cv-bg: 18 16 14;
+  --cv-rail: 26 23 20;
+  --cv-panel: 34 30 26;
+  --cv-elevated: 45 40 34;
+  --cv-border: 59 52 44;
+  --cv-accent: 217 155 67;
+  --cv-text: 242 236 228;
+  --cv-muted: 164 152 137;
+}
+
+/* High-contrast accent text & badge overrides in Light Mode */
+:root[data-theme='light'] .text-amber-100,
+:root[data-theme='light'] .text-amber-200,
+:root[data-theme='light'] .text-amber-300,
+:root[data-theme='light'] .text-amber-400:not(.fill-amber-400) {
+  color: #92400e !important;
+}
+:root[data-theme='light'] .text-sky-100,
+:root[data-theme='light'] .text-sky-200,
+:root[data-theme='light'] .text-sky-300,
+:root[data-theme='light'] .text-sky-400 {
+  color: #0369a1 !important;
+}
+:root[data-theme='light'] .text-cyan-200,
+:root[data-theme='light'] .text-cyan-300,
+:root[data-theme='light'] .text-cyan-400 {
+  color: #0e7490 !important;
+}
+:root[data-theme='light'] .text-emerald-100,
+:root[data-theme='light'] .text-emerald-200,
+:root[data-theme='light'] .text-emerald-300,
+:root[data-theme='light'] .text-emerald-400 {
+  color: #047857 !important;
+}
+:root[data-theme='light'] .text-rose-100,
+:root[data-theme='light'] .text-rose-200,
+:root[data-theme='light'] .text-rose-300,
+:root[data-theme='light'] .text-rose-400 {
+  color: #be123c !important;
+}
+:root[data-theme='light'] .text-indigo-300,
+:root[data-theme='light'] .text-indigo-400 {
+  color: #4338ca !important;
+}
+:root[data-theme='light'] .text-purple-300,
+:root[data-theme='light'] .text-purple-400 {
+  color: #7e22ce !important;
+}
+/* Ensure light-mode tinted amber/quarantine pills have crisp borders & contrast */
+:root[data-theme='light'] .bg-amber-500\/10,
+:root[data-theme='light'] .bg-amber-500\/15 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+:root[data-theme='light'] .bg-amber-500\/20 {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+}
+/* Dark overlays inside photo thumbnails should keep crisp bright text even in Light Mode */
+:root[data-theme='light'] .bg-black\/85 .text-sky-300,
+:root[data-theme='light'] .bg-black\/75 .text-sky-300 {
+  color: #7dd3fc !important;
+}
+:root[data-theme='light'] .bg-black\/85 .text-emerald-300,
+:root[data-theme='light'] .bg-black\/75 .text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+:root[data-theme='light'] .cv-darkroom-stage .text-emerald-200,
+:root[data-theme='light'] .cv-darkroom-stage .text-emerald-300,
+:root[data-theme='light'] .cv-darkroom-stage .text-sky-300,
+:root[data-theme='light'] .cv-darkroom-stage .text-cyan-300,
+:root[data-theme='light'] .cv-darkroom-stage .text-amber-300,
+:root[data-theme='light'] .cv-darkroom-stage .text-rose-200,
+:root[data-theme='light'] .cv-darkroom-stage .text-rose-300 {
+  color: inherit !important;
+}
+:root[data-theme='light'] .cv-darkroom-stage .bg-black\/82 {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Crisp, harmonious active sidebar item indicator across all themes & accents */
+.cv-nav-active {
+  position: relative;
+  background-color: rgb(var(--cv-accent) / 0.14);
+  color: rgb(var(--cv-accent));
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 rgb(var(--cv-accent));
+}
+:root[data-theme='light'] .cv-nav-active {
+  background-color: rgb(var(--cv-panel));
+  color: rgb(var(--cv-accent));
+  font-weight: 600;
+  border-color: rgb(var(--cv-border)) !important;
+  box-shadow:
+    inset 3px 0 0 rgb(var(--cv-accent)),
+    0 1px 3px rgba(24, 24, 27, 0.08),
+    0 0 0 1px rgb(var(--cv-accent) / 0.16);
+}
+
+/* Precision hairline typography & numbers */
+.cv-tabular,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sculpted Studio Keycaps */
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='light'] kbd {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Subtle top inner specular highlight on floating studio surfaces */
+.cv-surface-sheen {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 36px -10px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme='light'] .cv-surface-sheen {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 32px -12px rgba(24, 24, 27, 0.22);
+}
+
+/* Pure-CSS Darkroom Vignette Stage (Loupe / Compare / Survey) */
+.cv-darkroom-stage {
+  background: radial-gradient(circle at center, #14161b 0%, #090a0d 72%, #050608 100%);
+}
+
+/* Hide Chromium native blue search cancel button */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Custom Precision Studio Range Sliders (Zero native OS blue slider!) */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']:focus {
+  outline: none;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(var(--cv-border));
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border-radius: 999px;
+  background: rgb(var(--cv-accent));
+  border: 2px solid rgb(var(--cv-panel));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+input[type='range']:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgb(var(--cv-accent) / 0.18), 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.04);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(var(--cv-border));
+}
+input[type='range']::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: rgb(var(--cv-accent));
+  border: 2px solid rgb(var(--cv-panel));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Slim translucent scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--cv-border) / 0.85);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--cv-muted) / 0.8);
+}
+
+@keyframes cvToastIn {
+  0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cv-toast-in {
+  animation: cvToastIn 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cvCenterToastIn {
+  0% { opacity: 0; transform: scale(0.93) translateY(6px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.cv-center-toast-in {
+  animation: cvCenterToastIn 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cvToastProgress {
+  0% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+.cv-toast-progress {
+  animation: cvToastProgress linear forwards;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: rgb(var(--cv-bg));
+  color: rgb(var(--cv-text));
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+}
+
+/* Theme-aware scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--cv-border));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--cv-muted));
+}
+
+@keyframes cvPopBadge {
+  0% { opacity: 0; transform: translate(-50%, -40%) scale(0.75); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  75% { opacity: 1; transform: translate(-50%, -55%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -70%) scale(0.95); }
+}
+
+@keyframes cvCardPulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.965); }
+  100% { transform: scale(1); }
+}
+
+.cv-pop-badge {
+  animation: cvPopBadge 680ms ease-out forwards;
+}
+
+.cv-card-pulse {
+  animation: cvCardPulse 360ms ease-out;
+}
+
+/* Visual Guide Mini-Animations (Settings -> How to Use) */
+@keyframes cvGuideSlideRight {
+  0%, 15% { transform: translateX(0); opacity: 0.9; }
+  55%, 80% { transform: translateX(34px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 0.9; }
+}
+
+@keyframes cvGuideMarquee {
+  0%, 10% { width: 8px; height: 8px; opacity: 0.3; }
+  45%, 75% { width: 64px; height: 34px; opacity: 1; }
+  100% { width: 8px; height: 8px; opacity: 0; }
+}
+
+@keyframes cvGuideDragToRail {
+  0%, 15% { transform: translate(0, 0) scale(1); }
+  55%, 75% { transform: translate(-52px, -4px) scale(0.82); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes cvGuideBurstFan {
+  0%, 20% { transform: translate(0, 0) rotate(0deg); }
+  55%, 80% { transform: translate(var(--tx, 14px), var(--ty, -3px)) rotate(var(--rot, 6deg)); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes cvGuideZoomLoupe {
+  0%, 25% { transform: scale(1); }
+  55%, 80% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cvGuideUndoFlip {
+  0%, 25% { transform: translateX(28px); opacity: 0.85; }
+  55%, 80% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(28px); opacity: 0.85; }
+}
+
+@keyframes cvGuideExportCopy {
+  0%, 15% { transform: translateX(0) scale(1); opacity: 1; }
+  60%, 82% { transform: translateX(46px) scale(0.9); opacity: 0.95; }
+  100% { transform: translateX(0) scale(1); opacity: 0.3; }
+}
+
+@keyframes cvGuidePulseGlow {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes cvGuideTagCycle {
+  0%, 30% { opacity: 1; }
+  50%, 85% { opacity: 0.25; }
+  100% { opacity: 1; }
+}
+
+@keyframes cvGuideIconPop {
+  0%, 20% { transform: scale(0.92); opacity: 0.7; }
+  50%, 75% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(0.92); opacity: 0.7; }
+}
+
+.cv-g-slide { animation: cvGuideSlideRight 2.6s ease-in-out infinite; }
+.cv-g-marquee { animation: cvGuideMarquee 2.8s ease-in-out infinite; }
+.cv-g-drag { animation: cvGuideDragToRail 2.8s ease-in-out infinite; }
+.cv-g-fan { animation: cvGuideBurstFan 3s ease-in-out infinite; }
+.cv-g-zoom { animation: cvGuideZoomLoupe 2.8s ease-in-out infinite; }
+.cv-g-undo { animation: cvGuideUndoFlip 2.8s ease-in-out infinite; }
+.cv-g-export { animation: cvGuideExportCopy 2.6s ease-in-out infinite; }
+.cv-g-pulse { animation: cvGuidePulseGlow 2s ease-in-out infinite; }
+.cv-g-tagcycle { animation: cvGuideTagCycle 2.6s ease-in-out infinite; }
+.cv-g-iconpop { animation: cvGuideIconPop 2.4s ease-in-out infinite; }
+
+.cv-guide-paused * {
+  animation-play-state: paused !important;
+}
+
+/* Sync Vault Animated Visual Explainer */
+@keyframes cvSyncPacket {
+  0% { left: 4%; opacity: 0; transform: translateY(-50%) scale(0.8); }
+  18% { opacity: 1; transform: translateY(-50%) scale(1); }
+  50% { left: 50%; opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { left: 94%; opacity: 0; transform: translate(-100%, -50%) scale(0.85); }
+}
+
+@keyframes cvSyncRing {
+  0%, 100% { transform: scale(0.92); opacity: 0.4; }
+  50% { transform: scale(1.18); opacity: 0.9; }
+}
+
+.cv-sync-packet {
+  animation: cvSyncPacket 3.2s ease-in-out infinite;
+}
+
+.cv-sync-ring {
+  animation: cvSyncRing 2.2s ease-in-out infinite;
+}
+
+/* Premium UI Polish: Modal Entrances, Card Hover Lift & Live Progress Bars */
+@keyframes cvModalIn {
+  0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cvProgressShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+@keyframes cvProgressWave {
+  0% { left: -45%; }
+  100% { left: 105%; }
+}
+
+.cv-modal-in {
+  animation: cvModalIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-progress-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: cvProgressShimmer 1.3s ease-in-out infinite;
+}
+
+.cv-progress-wave {
+  animation: cvProgressWave 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.cv-card-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 150ms ease;
+}
+.cv-card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme='light'] .cv-card-lift:hover {
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.18);
+}
+
+/* Search Studio & Interactive Chip Animations (v1.4) */
+@keyframes cvStudioEnter {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cvChipPop {
+  0% { opacity: 0; transform: scale(0.88); }
+  65% { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.cv-studio-enter {
+  animation: cvStudioEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-chip-pop {
+  animation: cvChipPop 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Floating Visual Search Studio (v2.2) — GPU-compositor-only, zero layout thrash */
+@keyframes cvFloatStudioIn {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.975); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cvBackdropFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes cvThumbFadeIn {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cvDockUp {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.cv-float-studio-in {
+  animation: cvFloatStudioIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-backdrop-fade {
+  animation: cvBackdropFade 160ms ease-out forwards;
+}
+
+.cv-thumb-fade-in {
+  animation: cvThumbFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-dock-up {
+  animation: cvDockUp 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-studio-frost {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Global Low-Power Animation Kill-Switch & Reduced-Motion Support */
+:root[data-animations='off'] .cv-studio-frost {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgb(var(--cv-panel) / 0.98) !important;
+}
+
+:root[data-animations='off'] *,
+:root[data-animations='off'] *::before,
+:root[data-animations='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Fanned 3-Photo Stack Toast animation */
+@keyframes cv-stack-l {
+  0% { opacity: 0; transform: translateX(0) rotate(0deg) scale(0.86); }
+  100% { opacity: 1; transform: translateX(-34px) translateY(4px) rotate(-11deg) scale(0.94); }
+}
+@keyframes cv-stack-r {
+  0% { opacity: 0; transform: translateX(0) rotate(0deg) scale(0.86); }
+  100% { opacity: 1; transform: translateX(34px) translateY(4px) rotate(11deg) scale(0.94); }
+}
+@keyframes cv-stack-c {
+  0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cv-stack-fan-l { animation: cv-stack-l 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.cv-stack-fan-r { animation: cv-stack-r 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.cv-stack-fan-c { animation: cv-stack-c 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-studio-frost {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .cv-float-studio-in,
+  .cv-backdrop-fade,
+  .cv-thumb-fade-in,
+  .cv-dock-up,
+  .cv-toast-in,
+  .cv-g-slide,
+  .cv-g-marquee,
+  .cv-g-drag,
+  .cv-g-fan,
+  .cv-g-zoom,
+  .cv-g-undo,
+  .cv-g-export,
+  .cv-g-pulse,
+  .cv-g-tagcycle,
+  .cv-g-iconpop,
+  .cv-sync-packet,
+  .cv-sync-ring,
+  .cv-progress-shimmer,
+  .cv-progress-wave {
+    animation: none !important;
+  }
+}

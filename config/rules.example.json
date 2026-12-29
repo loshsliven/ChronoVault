@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "vault_relative_media_root": "Photos",
+  "quarantine_folder": "_Duplicates_Quarantine",
+  "rules": [
+    {
+      "id": "rule-receipts-2026",
+      "name": "Receipts -> Label & Optional Archive",
+      "enabled": true,
+      "priority": 10,
+      "mode": "hybrid",
+      "conditions": {
+        "all": [
+          { "field": "filename", "op": "regex", "value": "^(IMG_|SCAN_)?receipt" },
+          { "field": "taken_year", "op": "eq", "value": 2026 }
+        ]
+      },
+      "actions": {
+        "add_tags": ["Receipts", "2026", "Tax"],
+        "move_template": "{yyyy}/{mm}/Receipts/{filename}",
+        "on_collision": "suffix_hash_short"
+      }
+    }
+  ]
+}

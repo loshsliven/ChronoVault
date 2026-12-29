@@ -1,0 +1,22 @@
+# Dependencies & build outputs
+node_modules/
+target/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+packages/contracts/dist/
+
+# Local release binaries & portable vault data (NEVER commit personal vaults or large zips)
+ChronoVault Portable/
+Linux desktop/
+release/
+marketing/
+
+# SQLite catalogs, thumbnails, backups, and user links
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+linked_folders.json
+backups/
+.DS_Store
+Thumbs.db
+*.log

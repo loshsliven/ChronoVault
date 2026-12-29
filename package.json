@@ -1,0 +1,14 @@
+{
+  "name": "chronovault",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@chronovault/contracts && npm run build --workspace=@chronovault/desktop",
+    "dev": "npm run dev --workspace=@chronovault/desktop",
+    "typecheck": "npm run build --workspace=@chronovault/contracts && npm run typecheck --workspace=@chronovault/desktop"
+  }
+}

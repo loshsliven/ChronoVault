@@ -1,0 +1,15 @@
+{
+  "description": "Golden dry-run fixture for tests/fixtures/ in hybrid mode using config/rules.example.json",
+  "mode": "hybrid",
+  "dryRun": true,
+  "expectedMoves": [
+    {
+      "fromRelPath": "inbox/receipt_2026_01.jpg",
+      "toRelPath": "Photos/2026/01/Receipts/receipt_2026_01.jpg",
+      "addTags": ["Receipts", "2026", "Tax"],
+      "collisionResolved": false,
+      "ruleId": "rule-receipts-2026"
+    }
+  ],
+  "expectedConflictCount": 0
+}

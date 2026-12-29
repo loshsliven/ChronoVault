@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoVault — Asset Monitor</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f242e;
+      --border: #2a3140;
+      --text: #e6eaf2;
+      --muted: #9aa4b8;
+      --accent: #4f8ef7;
+      --ok: #2ecc71;
+      --ok-bg: rgba(46, 204, 113, 0.14);
+      --miss: #ff5c72;
+      --miss-bg: rgba(255, 92, 114, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 17, 21, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .subtitle { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="search"], select, button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+    input[type="search"] { width: 220px; }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button:hover { filter: brightness(1.08); }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .stat-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .progress-bar {
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .preview {
+      height: 150px;
+      background: #0b0d11;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+    }
+    .preview img, .preview video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .preview audio {
+      width: 90%;
+    }
+    .card.is-missing .preview img,
+    .card.is-missing .preview video,
+    .card.is-missing .preview audio { display: none; }
+    .preview .fallback-msg {
+      display: none;
+      font-size: 12px;
+      color: var(--miss);
+      padding: 12px;
+      text-align: center;
+    }
+    .card.is-missing .preview .fallback-msg { display: block; }
+    .badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge-checking { background: var(--surface-2); color: var(--muted); }
+    .badge-loaded { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(46,204,113,0.35); }
+    .badge-missing { background: var(--miss-bg); color: var(--miss); border: 1px solid rgba(255,92,114,0.35); }
+    .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .cat { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 600; }
+    .name { font-size: 14px; font-weight: 600; word-break: break-word; }
+    .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
+    .role { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 4px; }
+    .cmd-hint {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cmd-hint code { color: var(--text); background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>ChronoVault — Live Asset Monitor</h1>
+        <p class="subtitle">Zero-build verification dashboard synced with <code>MANIFEST.txt</code> &amp; <code>./assets/</code></p>
+      </div>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Filter filename, slot, or role..." />
+        <select id="category">
+          <option value="all">All Categories</option>
+        </select>
+        <select id="status">
+          <option value="all">All Statuses</option>
+          <option value="loaded">LOADED</option>
+          <option value="missing">MISSING / FALLBACK</option>
+        </select>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary">
+      <div class="stat">
+        <div class="stat-label">Total Assets</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Loaded on Disk</div>
+        <div class="stat-value" id="stat-loaded" style="color: var(--ok);">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Missing / Fallback</div>
+        <div class="stat-value" id="stat-missing" style="color: var(--miss);">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Completion</div>
+        <div class="stat-value" id="stat-pct">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="stat-bar" style="width: 0%;"></div></div>
+      </div>
+    </section>
+
+    <section class="grid" id="grid"></section>
+
+    <div class="cmd-hint">
+      Missing files? Re-run <code>bash scripts/collect_assets.sh ./assets</code> from the reference media directory and copy into <code>./apps/desktop/public/assets/</code>.
+      Note: <code>quarantine_pulsegif</code> is intentionally ignored in favor of canonical <code>quarantine_pulse.gif</code>.
+    </div>
+  </main>
+
+  <script>
+    const ASSETS = [
+      { file: "cluster_converge.gif", category: "Onboarding & Rules", role: "Auto-sort rule execution modal & convergence animation" },
+      { file: "Code_Generated_Image.png", category: "Search & States", role: "Empty search & multi-tag retrieval illustration" },
+      { file: "Code_Generated_Image (1).png", category: "Search & States", role: "Read-only drive, permission, or conflict warning banner" },
+      { file: "dedupe_sweep.gif", category: "Dedupe & Quarantine", role: "Duplicate cluster scan header & sweep animation" },
+      { file: "quarantine_pulse.gif", category: "Dedupe & Quarantine", role: "Quarantine queue badge & move indicator" },
+      { file: "drive_mount.gif", category: "Portable Vault & Mount", role: "Portable vault mount & drive-letter switch indicator" },
+      { file: "dry_run_sync.gif", category: "Dry-Run & Rollback", role: "Pre-commit dry-run diff banner & simulation modal" },
+      { file: "journal_revert.gif", category: "Dry-Run & Rollback", role: "Rollback-in-progress indicator" },
+      { file: "undo_shield.png", category: "Dry-Run & Rollback", role: "Undo / rollback toolbar button & safety shield" },
+      { file: "export_done.gif", category: "Indexing & Export", role: "Batch completion / portable handoff toast (animated)" },
+      { file: "export_done.png", category: "Indexing & Export", role: "Batch completion / portable handoff confirmation (static)" },
+      { file: "Gemini_Generated_Gif_0d4897feac9e1aaf.gif", category: "Indexing & Export", role: "Background watcher & thumbnail cache warmup (animated)" },
+      { file: "Gemini_Generated_Image_0d4897feac9e1aaf.png", category: "Indexing & Export", role: "Background watcher & indexing badge (static)" },
+      { file: "ocr_sweep.gif", category: "Indexing & Export", role: "Metadata / OCR indexing badge" },
+      { file: "placeholder_fallback.png", category: "Fallback & Errors", role: "Broken, unreadable, or corrupt thumbnail fallback" },
+      { file: "v2_clip1_link.mp4", path: "./marketing/video/v2_clip1_link.mp4", kind: "video", category: "Marketing / Website", role: "Flow 1-min film Clip 1 (0-15s): Link Folders & Auto-Sorted Buckets (British male VO)" },
+      { file: "v2_clip2_dupes.mp4", path: "./marketing/video/v2_clip2_dupes.mp4", kind: "video", category: "Marketing / Website", role: "Flow 1-min film Clip 2 (15-30s): Burst Stacks & Duplicate Review (British male VO)" },
+      { file: "v2_clip3_search.mp4", path: "./marketing/video/v2_clip3_search.mp4", kind: "video", category: "Marketing / Website", role: "Flow 1-min film Clip 3 (30-45s): Search Studio, Collections, History & Dark/Light wipe" },
+      { file: "v2_clip4_portable.mp4", path: "./marketing/video/v2_clip4_portable.mp4", kind: "video", category: "Marketing / Website", role: "Flow 1-min film Clip 4 (45-60s): Export Studio & Portable USB Vault" },
+      { file: "chronovault_film_60s.mp4", path: "./marketing/video/chronovault_film_60s.mp4", kind: "video", category: "Marketing / Website", role: "Final stitched 1-minute (4x15s) 1080p narrated launch film with crimson end-card" },
+      { file: "poster.jpg", path: "./marketing/poster.jpg", kind: "image", category: "Marketing / Website", role: "1920x1080 hero poster frame for the 1-minute launch film" },
+      { file: "ui_v281_dark.png", path: "./marketing/ingredients/ui_v281_dark.png", kind: "image", category: "Marketing / Website", role: "1:1 Obsidian Dark ChronoVault v2.8.1 UI reference (with free stock photos)" },
+      { file: "ui_v281_light.png", path: "./marketing/ingredients/ui_v281_light.png", kind: "image", category: "Marketing / Website", role: "1:1 Gallery Paper Light ChronoVault v2.8.1 UI reference (with free stock photos)" },
+      { file: "ui_v281_dupes.png", path: "./marketing/ingredients/ui_v281_dupes.png", kind: "image", category: "Marketing / Website", role: "1:1 Duplicate & Similar Photo Review reference (with free stock photos)" }
+    ];
+
+    function assetPath(a) { return a.path || ("./assets/" + a.file); }
+    function assetUrl(a) {
+      const p = assetPath(a);
+      return p.split("/").map((seg, idx) => idx === 0 && seg === "." ? "." : encodeURIComponent(seg)).join("/");
+    }
+
+    const state = new Map(); // file -> 'checking' | 'loaded' | 'missing'
+    const grid = document.getElementById("grid");
+    const searchEl = document.getElementById("search");
+    const catEl = document.getElementById("category");
+    const statusEl = document.getElementById("status");
+    const refreshBtn = document.getElementById("refresh");
+
+    const categories = Array.from(new Set(ASSETS.map(a => a.category)));
+    for (const cat of categories) {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      catEl.appendChild(opt);
+    }
+
+    function updateSummary() {
+      const total = ASSETS.length;
+      let loaded = 0;
+      let missing = 0;
+      for (const a of ASSETS) {
+        const s = state.get(a.file);
+        if (s === "loaded") loaded++;
+        else if (s === "missing") missing++;
+      }
+      const pct = total ? Math.round((loaded / total) * 100) : 0;
+      document.getElementById("stat-total").textContent = String(total);
+      document.getElementById("stat-loaded").textContent = String(loaded);
+      document.getElementById("stat-missing").textContent = String(missing);
+      document.getElementById("stat-pct").textContent = pct + "%";
+      document.getElementById("stat-bar").style.width = pct + "%";
+    }
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const cat = catEl.value;
+      const st = statusEl.value;
+      grid.innerHTML = "";
+      for (const a of ASSETS) {
+        const s = state.get(a.file) || "checking";
+        if (cat !== "all" && a.category !== cat) continue;
+        if (st !== "all" && s !== st) continue;
+        if (q && !(a.file + " " + a.category + " " + a.role).toLowerCase().includes(q)) continue;
+
+        const card = document.createElement("article");
+        card.className = "card" + (s === "missing" ? " is-missing" : "");
+
+        const badgeClass = s === "loaded" ? "badge-loaded" : s === "missing" ? "badge-missing" : "badge-checking";
+        const badgeText = s === "loaded" ? "LOADED" : s === "missing" ? "MISSING / FALLBACK" : "CHECKING";
+        const displayPath = assetPath(a);
+        const cacheBust = assetUrl(a) + "?v=" + (window.__cvBust || 0);
+        const kind = a.kind || "image";
+        const mediaEl = kind === "video"
+          ? `<video src="${cacheBust}" controls muted preload="metadata"></video>`
+          : kind === "audio"
+          ? `<audio src="${cacheBust}" controls preload="metadata"></audio>`
+          : `<img src="${cacheBust}" alt="${a.file}" loading="lazy" />`;
+        const fallbackHint = a.path
+          ? `File missing at <code>${displayPath}</code><br/>See <code>marketing/flow-prompts.md</code>`
+          : `File missing at <code>${displayPath}</code><br/>Fallback: <code>placeholder_fallback.png</code>`;
+
+        card.innerHTML = `
+          <div class="preview">
+            ${mediaEl}
+            <div class="fallback-msg">${fallbackHint}</div>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="body">
+            <div class="cat">${a.category}</div>
+            <div class="name">${a.file}</div>
+            <div class="path">${displayPath}</div>
+            <div class="role">${a.role}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+      updateSummary();
+    }
+
+    function probeAll() {
+      window.__cvBust = Date.now();
+      for (const a of ASSETS) {
+        state.set(a.file, "checking");
+        const url = assetUrl(a) + "?v=" + window.__cvBust;
+        const kind = a.kind || "image";
+        if (kind === "video" || kind === "audio") {
+          const el = document.createElement(kind);
+          el.preload = "metadata";
+          el.onloadedmetadata = () => { state.set(a.file, "loaded"); render(); };
+          el.onerror = () => { state.set(a.file, "missing"); render(); };
+          el.src = url;
+        } else {
+          const img = new Image();
+          img.onload = () => { state.set(a.file, "loaded"); render(); };
+          img.onerror = () => { state.set(a.file, "missing"); render(); };
+          img.src = url;
+        }
+      }
+      render();
+    }
+
+    searchEl.addEventListener("input", render);
+    catEl.addEventListener("change", render);
+    statusEl.addEventListener("change", render);
+    refreshBtn.addEventListener("click", probeAll);
+    probeAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,697 @@
+import type { VaultStatus } from '@chronovault/contracts';
+import { ArrowLeftRight, BookOpen, HardDrive, Keyboard, Link2, Moon, RotateCcw, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { COLOR_LABEL_META } from '../utils/curationMeta';
+import {
+  DEFAULT_HOTKEYS,
+  HOTKEY_GROUPS,
+  HOTKEY_META,
+  eventToBinding,
+  formatHotkeyLabel,
+  formatHotkeyParts,
+  isMacPlatform,
+  type HotkeyActionId,
+} from '../utils/hotkeys';
+import {
+  ACCENT_PRESETS,
+  DEFAULT_SETTINGS,
+  SIDEBAR_SECTION_META,
+  THEME_PRESETS,
+  WORKFLOW_COLOR_LABEL_NAMES,
+  type AppSettings,
+  type SidebarSectionKey,
+} from '../utils/settings';
+import { VisualGuide } from './VisualGuide';
+import { CvSwitch } from './ui/StudioControls';
+
+interface SettingsModalProps {
+  open: boolean;
+  settings: AppSettings;
+  status: VaultStatus | null;
+  buildingThumbs?: boolean;
+  onChange: (next: AppSettings) => void;
+  onRebuildThumbs?: () => void;
+  onClearThumbs?: () => void;
+  onOpenSync?: () => void;
+  onReplayWalkthrough?: () => void;
+  initialTab?: Tab;
+  onClose: () => void;
+}
+
+export type SettingsTab = 'prefs' | 'hotkeys' | 'guide' | 'vault';
+type Tab = SettingsTab;
+
+export function SettingsModal({
+  open,
+  settings,
+  status,
+  buildingThumbs = false,
+  onChange,
+  onRebuildThumbs,
+  onClearThumbs,
+  onOpenSync,
+  onReplayWalkthrough,
+  initialTab,
+  onClose,
+}: SettingsModalProps) {
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'prefs');
+  const [recordingId, setRecordingId] = useState<HotkeyActionId | null>(null);
+  const [hotkeyNotice, setHotkeyNotice] = useState<string | null>(null);
+  const mac = isMacPlatform();
+
+  useEffect(() => {
+    if (open && initialTab) {
+      setTab(initialTab);
+    }
+    if (!open) {
+      setRecordingId(null);
+      setHotkeyNotice(null);
+    }
+  }, [open, initialTab]);
+
+  useEffect(() => {
+    if (!recordingId) {
+      delete document.body.dataset.hotkeyRecording;
+      return;
+    }
+    document.body.dataset.hotkeyRecording = 'true';
+    const onCapture = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        setRecordingId(null);
+        setHotkeyNotice('Recording cancelled.');
+        return;
+      }
+      const nextBinding = eventToBinding(e);
+      if (!nextBinding) {
+        if (e.key === 'Tab') {
+          setHotkeyNotice('Tab and Esc are reserved and cannot be assigned.');
+        }
+        return;
+      }
+      const current = { ...DEFAULT_HOTKEYS, ...(settings.hotkeys ?? {}) };
+      const prevForTarget = current[recordingId];
+      const conflictId = (Object.keys(current) as HotkeyActionId[]).find(
+        (id) => id !== recordingId && current[id].toLowerCase() === nextBinding.toLowerCase(),
+      );
+      const updated = { ...current, [recordingId]: nextBinding };
+      if (conflictId) {
+        updated[conflictId] = prevForTarget;
+        const conflictMeta = HOTKEY_META.find((m) => m.id === conflictId);
+        const targetMeta = HOTKEY_META.find((m) => m.id === recordingId);
+        setHotkeyNotice(
+          `Assigned ${formatHotkeyLabel(nextBinding, mac)} to ${targetMeta?.label ?? recordingId} and swapped ${conflictMeta?.label ?? conflictId} to ${formatHotkeyLabel(prevForTarget, mac)}.`,
+        );
+      } else {
+        const targetMeta = HOTKEY_META.find((m) => m.id === recordingId);
+        setHotkeyNotice(`Assigned ${formatHotkeyLabel(nextBinding, mac)} to ${targetMeta?.label ?? recordingId}.`);
+      }
+      onChange({ ...settings, hotkeys: updated });
+      setRecordingId(null);
+    };
+    window.addEventListener('keydown', onCapture, true);
+    return () => {
+      delete document.body.dataset.hotkeyRecording;
+      window.removeEventListener('keydown', onCapture, true);
+    };
+  }, [recordingId, settings, onChange, mac]);
+
+  if (!open) return null;
+
+  const update = <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
+    onChange({ ...settings, [key]: val });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/50 cv-backdrop-fade flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Settings and Guide"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-3xl bg-cv-panel border border-cv-border rounded-2xl cv-surface-sheen cv-float-studio-in overflow-hidden flex flex-col max-h-[88vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-3.5 border-b border-cv-border bg-cv-rail flex items-center justify-between shrink-0">
+          <div>
+            <h2 className="text-sm font-semibold">Settings &amp; Guide</h2>
+            <p className="text-[11px] text-cv-muted">Customize ChronoVault or learn shortcuts in seconds.</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-cv-muted hover:text-cv-text hover:bg-cv-elevated transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Native Desktop Left-Sidebar Preferences Layout */}
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+          <aside className="sm:w-48 shrink-0 bg-cv-rail border-b sm:border-b-0 sm:border-r border-cv-border p-2.5 flex sm:flex-col gap-1 text-xs overflow-x-auto sm:overflow-visible">
+            <div className="hidden sm:block px-2 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-cv-muted">
+              Workspace
+            </div>
+            {(
+              [
+                { id: 'prefs', label: 'Preferences', icon: SlidersHorizontal },
+                { id: 'hotkeys', label: 'Hotkeys', icon: Keyboard },
+                { id: 'guide', label: 'Visual Guide', icon: BookOpen },
+                { id: 'vault', label: 'Vault & Sync', icon: HardDrive },
+              ] as const
+            ).map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border border-transparent text-left transition whitespace-nowrap ${
+                    active
+                      ? 'cv-nav-active'
+                      : 'text-cv-muted hover:text-cv-text hover:bg-cv-elevated/60'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="text-[11.5px]">{t.label}</span>
+                </button>
+              );
+            })}
+          </aside>
+
+          <div className="flex-1 min-w-0 overflow-y-auto p-5 text-xs space-y-4 bg-cv-bg/40">
+          {tab === 'prefs' && (
+            <div className="space-y-3">
+              {/* Theme & Accent Color */}
+              <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-3">
+                {/* 1-Click Low-Power / Weak PC Mode */}
+                {(() => {
+                  const lowPowerOn =
+                    settings.useFastThumbnails &&
+                    !settings.enableGifAnimations &&
+                    !settings.enableAnimations &&
+                    !settings.stackSimilar;
+                  return (
+                    <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-emerald-300">
+                          Low-Power / Weak PC Mode {lowPowerOn ? '· ACTIVE' : ''}
+                        </div>
+                        <div className="text-[10px] text-cv-muted">
+                          Enables Fast 400px Thumbnails, turns off GIFs/animations &amp; disables live burst stacking for maximum speed.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange(
+                            lowPowerOn
+                              ? {
+                                  ...settings,
+                                  enableAnimations: true,
+                                  stackSimilar: true,
+                                }
+                              : {
+                                  ...settings,
+                                  useFastThumbnails: true,
+                                  enableGifAnimations: false,
+                                  enableAnimations: false,
+                                  stackSimilar: false,
+                                },
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold border shrink-0 transition ${
+                          lowPowerOn
+                            ? 'bg-cv-panel border-cv-border text-cv-text hover:border-cv-accent'
+                            : 'bg-emerald-600 border-emerald-500 text-white hover:brightness-110'
+                        }`}
+                      >
+                        {lowPowerOn ? 'Restore Standard' : 'Enable Fast Mode'}
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                <div className="space-y-2">
+                  <div>
+                    <div className="font-semibold text-cv-text">Studio Atmosphere</div>
+                    <div className="text-[11px] text-cv-muted">
+                      Choose between warm alabaster light table (default) or calibrated darkroom themes.
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {THEME_PRESETS.map((tp) => {
+                      const active = settings.theme === tp.id;
+                      return (
+                        <button
+                          key={tp.id}
+                          type="button"
+                          onClick={() => update('theme', tp.id)}
+                          title={tp.desc}
+                          className={`p-2 rounded-xl border text-left transition ${
+                            active
+                              ? 'border-cv-accent ring-2 ring-cv-accent/25 bg-cv-panel shadow-sm'
+                              : 'border-cv-border bg-cv-panel/60 hover:border-cv-muted/70'
+                          }`}
+                        >
+                          <div
+                            className="h-9 rounded-lg border border-black/15 overflow-hidden flex mb-1.5"
+                            style={{ backgroundColor: tp.swatches.bg }}
+                          >
+                            <div className="w-1/4 h-full" style={{ backgroundColor: tp.swatches.rail }} />
+                            <div className="flex-1 p-1 flex flex-col justify-between">
+                              <div className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: tp.swatches.text, opacity: 0.45 }} />
+                              <div className="flex gap-1">
+                                <div className="h-2.5 flex-1 rounded-sm" style={{ backgroundColor: tp.swatches.panel }} />
+                                <div className="h-2.5 flex-1 rounded-sm" style={{ backgroundColor: tp.swatches.panel }} />
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-[11px] font-semibold text-cv-text truncate">{tp.label}</div>
+                          <div className="text-[9px] text-cv-muted truncate">{tp.isDark ? 'Dark' : 'Light'}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-cv-muted">Accent Color</span>
+                  <div className="flex items-center gap-2">
+                    {ACCENT_PRESETS.map((p) => (
+                      <button
+                        key={p.key}
+                        onClick={() => update('accentColor', p.key)}
+                        title={p.label}
+                        className={`w-5 h-5 rounded-full transition ${
+                          settings.accentColor === p.key
+                            ? 'ring-2 ring-offset-2 ring-offset-cv-bg ring-cv-text scale-110'
+                            : 'opacity-70 hover:opacity-100'
+                        }`}
+                        style={{ backgroundColor: p.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Automatic Smart Thumbnails */}
+              <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2.5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="font-semibold text-cv-text flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-amber-400" /> Automatic Smart Thumbnails
+                    </div>
+                    <div className="text-[11px] text-cv-muted mt-0.5 leading-relaxed">
+                      Always optimized to protect RAM, GPU &amp; USB speed: <strong>400px</strong> cached thumbs for tiles ≤ 200px, <strong>800px</strong> crisp previews for larger tiles, <strong>1800px</strong> screen-fit in Loupe, and the full original only when you zoom in.
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold shrink-0">
+                    Auto
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 text-[11px]">
+                  <span className="text-cv-muted">Suggest pre-build above</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={50}
+                      max={1000}
+                      step={50}
+                      value={settings.thumbPromptThreshold}
+                      onChange={(e) => update('thumbPromptThreshold', Number(e.target.value))}
+                      className="w-28 accent-amber-500"
+                    />
+                    <span className="font-mono text-amber-300 w-16 text-right">{settings.thumbPromptThreshold} photos</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  {onRebuildThumbs && (
+                    <button
+                      disabled={buildingThumbs || Boolean(status?.readOnly)}
+                      onClick={onRebuildThumbs}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-amber-400 text-[11px] disabled:opacity-40"
+                    >
+                      <Zap className="w-3 h-3 text-amber-400" />
+                      {buildingThumbs ? 'Building...' : 'Build / Refresh Cache'}
+                    </button>
+                  )}
+                  {onClearThumbs && (
+                    <button
+                      disabled={buildingThumbs || Boolean(status?.readOnly)}
+                      onClick={onClearThumbs}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-rose-400 text-[11px] text-rose-300 disabled:opacity-40"
+                    >
+                      <Trash2 className="w-3 h-3" /> Clear Cache
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Sidebar Menu Visibility */}
+              <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
+                <div className="font-semibold text-cv-text">Visible Sidebar Menus</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {SIDEBAR_SECTION_META.map((sec) => {
+                    const visible = !settings.hiddenSidebarSections.includes(sec.key);
+                    const toggle = (nextVis: boolean) => {
+                      const nextHidden: SidebarSectionKey[] = nextVis
+                        ? settings.hiddenSidebarSections.filter((k) => k !== sec.key)
+                        : [...new Set([...settings.hiddenSidebarSections, sec.key])];
+                      update('hiddenSidebarSections', nextHidden);
+                    };
+                    return (
+                      <div
+                        key={sec.key}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cv-panel border border-cv-border text-[11px]"
+                      >
+                        <span className="truncate">{sec.label}</span>
+                        <CvSwitch
+                          size="sm"
+                          checked={visible}
+                          onChange={toggle}
+                          ariaLabel={`Show ${sec.label}`}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {(
+                [
+                  {
+                    key: 'autoBackgroundScan',
+                    title: 'Silent Background Auto-Scan',
+                    desc: 'Automatically checks linked folders for newly added photos when the window regains focus or while idle, populating Untagged silently.',
+                  },
+                  {
+                    key: 'enableGifAnimations',
+                    title: 'Animated GIF Icons & Badges',
+                    desc: 'Play looping GIF animations (bottom-left Vault badge, modals & toasts). Turn OFF for calm static icons.',
+                  },
+                  {
+                    key: 'enableAnimations',
+                    title: 'Card Action Feedback Animations',
+                    desc: 'Show a brief badge/pulse on photos when you tag, rate, or reject them.',
+                  },
+                  {
+                    key: 'enableUiSounds',
+                    title: 'Subtle Tactile UI Sounds',
+                    desc: 'Play a soft studio tick when favoriting, rejecting, or adding photos to a collection.',
+                  },
+                  {
+                    key: 'stackSimilar',
+                    title: 'Auto-Collapse Burst & Duplicate Stacks',
+                    desc: 'Groups identical duplicates and very similar burst shots into one stack badge (×N) you can expand in 1 click.',
+                  },
+                  {
+                    key: 'showFilterBar',
+                    title: 'Show Visual Filter Bar',
+                    desc: 'Turn off for Compact Mini Mode with a larger photo canvas (toggle anytime from the Filters button).',
+                  },
+                  {
+                    key: 'autoAdvance',
+                    title: 'Auto-Advance After Flagging or Rating',
+                    desc: 'Automatically jump to the next photo after pressing X or F.',
+                  },
+                  {
+                    key: 'groupByEvent',
+                    title: 'Group Photos by Date / Event',
+                    desc: 'Display photos in daily groups with 1-click Select Group and Tag Group buttons.',
+                  },
+                  {
+                    key: 'showFilmstripInGrid',
+                    title: 'Show Filmstrip in Grid View',
+                    desc: 'Keep the bottom thumbnail strip visible even when browsing Grid view.',
+                  },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-start justify-between gap-4 p-3 rounded-xl bg-cv-bg border border-cv-border hover:border-cv-muted/60 transition"
+                >
+                  <div>
+                    <div className="font-semibold text-cv-text">{item.title}</div>
+                    <div className="text-[11px] text-cv-muted mt-0.5">{item.desc}</div>
+                  </div>
+                  <div className="pt-0.5">
+                    <CvSwitch
+                      checked={settings[item.key]}
+                      onChange={(checked) => update(item.key, checked)}
+                      ariaLabel={item.title}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
+                <div className="flex justify-between">
+                  <span className="font-semibold">Default Grid Thumbnail Scale</span>
+                  <span className="font-mono text-cv-accent">{settings.thumbSize}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={64}
+                  max={320}
+                  value={settings.thumbSize}
+                  onChange={(e) => update('thumbSize', Number(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
+                <div className="flex justify-between">
+                  <span className="font-semibold">Similar-Photo Duplicate Sensitivity (pHash)</span>
+                  <span className="font-mono text-cv-accent">≤ {settings.defaultPhashThreshold}</span>
+                </div>
+                <input
+                  type="range"
+                  min={4}
+                  max={14}
+                  value={settings.defaultPhashThreshold}
+                  onChange={(e) => update('defaultPhashThreshold', Number(e.target.value))}
+                  className="w-full"
+                />
+                <div className="text-[10px] text-cv-muted">Lower = stricter near-duplicates; higher = finds more similar shots.</div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] text-emerald-200 leading-relaxed">
+                <strong>Efficiency Active:</strong> Bounded 6-worker media server, max 2 concurrent image decodes, streaming thumbnail cache, pure-SQL analytics, zero backdrop-blur GPU passes, and 500-item paging keep RAM, GPU &amp; CPU usage minimal on laptops and USB drives.
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {onReplayWalkthrough && (
+                  <button
+                    onClick={onReplayWalkthrough}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent/15 border border-cv-accent/45 text-cv-accent hover:bg-cv-accent/25 text-[11px] font-semibold"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" /> Replay Welcome Walkthrough
+                  </button>
+                )}
+                <button
+                  onClick={() => update('tourDismissed', false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px]"
+                >
+                  Show Quick Start Banner Again
+                </button>
+                <button
+                  onClick={() => onChange(DEFAULT_SETTINGS)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset to Defaults
+                </button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'guide' && (
+            <VisualGuide
+              onOpenSync={
+                onOpenSync
+                  ? () => {
+                      onClose();
+                      onOpenSync();
+                    }
+                  : undefined
+              }
+            />
+          )}
+
+          {tab === 'vault' && (
+            <div className="space-y-3">
+              <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border space-y-1.5 font-mono text-[11px]">
+                <div><span className="text-cv-muted">Vault Root: </span>{status?.vaultRoot ?? '—'}</div>
+                <div><span className="text-cv-muted">Catalog DB: </span>{status?.catalogPath ?? '—'}</div>
+                <div><span className="text-cv-muted">Portable Mode: </span>{status?.portable ? 'Yes (drive-letter independent)' : 'Local'}</div>
+                <div><span className="text-cv-muted">Access: </span>{status?.readOnly ? 'Read-Only' : 'Read / Write'}</div>
+                <div><span className="text-cv-muted">Total Media: </span>{status?.totalPhotos ?? 0}</div>
+                <div><span className="text-cv-muted">Linked Folders: </span>{status?.linkedFolders?.length ?? 0}</div>
+              </div>
+
+              {/* Link-Only Non-Destructive Mode explanation */}
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 flex items-start gap-2.5 text-[11px]">
+                <Link2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold text-emerald-300">Link-Only Non-Destructive Mode</div>
+                  <p className="text-cv-muted mt-0.5 leading-relaxed">
+                    ChronoVault only <strong>links, indexes, tags, marks, browses, and exports</strong> your media. Zero files are ever copied into the app, moved on disk, or deleted when you unlink a folder.
+                  </p>
+                  <p className="text-cv-muted mt-1 leading-relaxed">
+                    <strong className="text-cv-text">Portable Drive Tip:</strong> Keep all your photo folders inside one main folder (e.g. <code className="text-cv-text">AllPhotos/</code>) on the same drive as ChronoVault. Linking that single main folder indexes every nested subfolder automatically and stays connected even when Windows changes the drive letter (<code className="text-cv-text">E:\</code> → <code className="text-cv-text">G:\</code>).
+                  </p>
+                </div>
+              </div>
+
+              {/* Sync Vault shortcut inside Settings */}
+              {onOpenSync && (
+                <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/35 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                  <div className="max-w-md">
+                    <div className="font-semibold text-sky-400">Sync Metadata Between Vaults (PC ↔ SSD / HDD)</div>
+                    <p className="text-cv-muted mt-0.5 leading-relaxed">
+                      Copies your <strong>tags, favorites, and collections</strong> between two separate ChronoVault catalogs (for example, merging changes made on a laptop with your portable SSD backup). Uses file content hashes (SHA-256) so it never copies or moves photos.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      onClose();
+                      onOpenSync();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 font-semibold shrink-0"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" /> Open Sync Vault
+                  </button>
+                </div>
+              )}
+
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-100">
+                <strong>USB / SSD Drive Tip (SanDisk, LaCie, Samsung):</strong> Always close ChronoVault before safely ejecting the drive so SQLite flushes its journal cleanly. No photo-editing code is included — your originals are never modified.
+              </div>
+            </div>
+          )}
+
+          {tab === 'hotkeys' && (() => {
+            const currentHotkeys = { ...DEFAULT_HOTKEYS, ...(settings.hotkeys ?? {}) };
+            const hasCustom = (Object.keys(DEFAULT_HOTKEYS) as HotkeyActionId[]).some(
+              (id) => currentHotkeys[id] !== DEFAULT_HOTKEYS[id],
+            );
+            return (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-cv-text flex items-center gap-1.5">
+                      <Keyboard className="w-3.5 h-3.5 text-cv-accent" />
+                      Custom Keyboard Shortcuts
+                    </div>
+                    <p className="text-[11px] text-cv-muted mt-0.5">
+                      Click any shortcut to record a new key or combo (e.g. <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">F</kbd>, <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">{mac ? '⌘K' : 'Ctrl+K'}</kbd>). Press <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">Esc</kbd> to cancel.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!hasCustom}
+                    onClick={() => {
+                      setRecordingId(null);
+                      update('hotkeys', { ...DEFAULT_HOTKEYS });
+                      setHotkeyNotice('All shortcuts reset to defaults.');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cv-elevated border border-cv-border text-[11px] font-semibold text-cv-text hover:bg-cv-border/60 disabled:opacity-45 disabled:pointer-events-none transition"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset All to Defaults
+                  </button>
+                </div>
+
+                {hotkeyNotice && (
+                  <div className="px-3 py-2 rounded-xl bg-cv-accent/10 border border-cv-accent/30 text-[11px] text-cv-text">
+                    {hotkeyNotice}
+                  </div>
+                )}
+
+                {HOTKEY_GROUPS.map((group) => {
+                  const items = HOTKEY_META.filter((m) => m.group === group);
+                  return (
+                    <div key={group} className="space-y-1.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-cv-muted px-1">
+                        {group}
+                      </div>
+                      <div className="rounded-xl bg-cv-bg border border-cv-border divide-y divide-cv-border/60 overflow-hidden">
+                        {items.map((item) => {
+                          const binding = currentHotkeys[item.id];
+                          const isDefault = binding === DEFAULT_HOTKEYS[item.id];
+                          const isRecording = recordingId === item.id;
+                          const parts = formatHotkeyParts(binding, mac);
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-cv-elevated/35 transition"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[12px] font-medium text-cv-text">{item.label}</div>
+                                <div className="text-[10.5px] text-cv-muted truncate">{item.desc}</div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {!isDefault && !isRecording && (
+                                  <button
+                                    type="button"
+                                    title={`Reset to default (${formatHotkeyLabel(DEFAULT_HOTKEYS[item.id], mac)})`}
+                                    onClick={() => {
+                                      const next = { ...currentHotkeys, [item.id]: DEFAULT_HOTKEYS[item.id] };
+                                      update('hotkeys', next);
+                                      setHotkeyNotice(`Reset ${item.label} to ${formatHotkeyLabel(DEFAULT_HOTKEYS[item.id], mac)}.`);
+                                    }}
+                                    className="p-1.5 rounded-lg text-cv-muted hover:text-cv-text hover:bg-cv-elevated transition"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHotkeyNotice(null);
+                                    setRecordingId(isRecording ? null : item.id);
+                                  }}
+                                  className={`min-w-[92px] px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold flex items-center justify-center gap-1 transition ${
+                                    isRecording
+                                      ? 'bg-cv-accent/15 border-cv-accent text-cv-accent animate-pulse'
+                                      : 'bg-cv-elevated border-cv-border text-cv-text hover:border-cv-accent/60'
+                                  }`}
+                                >
+                                  {isRecording ? (
+                                    <span>Press key…</span>
+                                  ) : (
+                                    parts.map((p, idx) => (
+                                      <span key={`${p}-${idx}`} className="px-1 rounded bg-cv-panel border border-cv-border/80">
+                                        {p}
+                                      </span>
+                                    ))
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+          </div>
+        </div>
+
+        <div className="px-5 py-3 border-t border-cv-border bg-cv-rail flex justify-end shrink-0">
+          <button
+            onClick={onClose}
+            className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-cv-accent text-white hover:brightness-110"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

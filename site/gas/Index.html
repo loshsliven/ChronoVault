@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ChronoVault — a portable, offline photo organizer for Windows, macOS, and Linux. Link folders in place, auto-sort buckets, review duplicates by sharpness, and export cleanly. No imports, no copies, no editing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <?!= include('Styles') ?>
+</head>
+<body>
+  <!-- Shared Lucide-style SVG symbols (zero OS emojis / Unicode UI glyphs) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cvLogoBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e11d48"/><stop offset="1" stop-color="#9f1239"/>
+      </linearGradient>
+      <symbol id="cv-logo" viewBox="0 0 64 64">
+        <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#cvLogoBg)" stroke="#fb7185" stroke-width="3"/>
+        <path d="M17 25v-6a2 2 0 0 1 2-2h6M39 17h6a2 2 0 0 1 2 2v6M47 39v6a2 2 0 0 1-2 2h-6M25 47h-6a2 2 0 0 1-2-2v-6" stroke="#fff1f2" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="8.5" fill="none" stroke="#fecdd3" stroke-width="4.2"/>
+        <circle cx="32" cy="32" r="3.6" fill="#fff"/>
+      </symbol>
+      <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
+      <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.36 12.7c-.03-2.16 1.76-3.2 1.84-3.25-1.01-1.47-2.57-1.67-3.13-1.7-1.32-.14-2.6.79-3.27.79-.68 0-1.72-.77-2.83-.75-1.45.02-2.79.85-3.54 2.15-1.52 2.63-.39 6.53 1.08 8.66.72 1.05 1.58 2.22 2.71 2.18 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.91-1.06 2.62-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.25-.86-2.28-3.5zM14.2 6.32c.6-.73 1-1.74.89-2.75-.86.04-1.91.57-2.53 1.3-.55.64-1.03 1.67-.9 2.66.96.07 1.94-.49 2.54-1.21z"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2c-2.3 0-3.8 1.8-3.8 4.4 0 1 .2 1.9.1 2.8-.2 1.1-1.5 2.4-2.4 4.2-.8 1.6-.8 3.2-.2 4.3-.9.3-1.7.9-1.7 1.8 0 1 1 1.6 2.5 1.6 1.3 0 2.3-.4 2.8-1 .8.3 1.7.5 2.7.5s1.9-.2 2.7-.5c.5.6 1.5 1 2.8 1 1.5 0 2.5-.6 2.5-1.6 0-.9-.8-1.5-1.7-1.8.6-1.1.6-2.7-.2-4.3-.9-1.8-2.2-3.1-2.4-4.2-.1-.9.1-1.8.1-2.8 0-2.6-1.5-4.4-3.8-4.4zm-1.4 3.4a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm2.8 0a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm-1.4 2.1c1 0 2 .5 2 1.1 0 .5-1 1.2-2 1.2s-2-.7-2-1.2c0-.6 1-1.1 2-1.1zm0 3.3c2.1 0 3.7 2.2 3.7 4.9 0 1.8-.9 3.1-2.3 3.4-.4-.6-1-.8-1.4-.8s-1 .2-1.4.8c-1.4-.3-2.3-1.6-2.3-3.4 0-2.7 1.6-4.9 3.7-4.9z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7 7 17"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6a2 2 0 0 1 1.5.67L12 6.2h6.5A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.3 10.6 19C5.4 14.3 2 11.2 2 7.5 2 4.4 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 2C19.6 2 22 4.4 22 7.5c0 3.7-3.4 6.8-8.6 11.5z"/></symbol>
+      <symbol id="i-heart-o" viewBox="0 0 24 24"><path d="M12 20.3 10.6 19C5.4 14.3 2 11.2 2 7.5 2 4.4 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 2C19.6 2 22 4.4 22 7.5c0 3.7-3.4 6.8-8.6 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="9" width="10" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9V3h6v6M10.5 5.5h0M13.5 5.5h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.9 8 10 4.6-1.1 8-5 8-10v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 20.5h7M12 16.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3h7.5l4.5 4.5v12A1.5 1.5 0 0 1 17 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12.5h7M8.5 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-blur" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-5m5 5V8m5 8v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-images" viewBox="0 0 24 24"><rect x="6" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8v10a2 2 0 0 0 2 2h12M10 12l2.5-2.5L16 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 5v6m4-6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM5 17l.8 2.2L8 20l-2.2.8L5 23l-.8-2.2L2 20l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-wand" viewBox="0 0 24 24"><path d="m15 4 5 5L8 21l-5-5zM13 6l5 5M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-dupes" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-loupe" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zM12 10.5v5M9.5 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-eject" viewBox="0 0 24 24"><path d="M5 17h14M12 5l7 8H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3v18M5 4h11l-2 4.5 2 4.5H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6M3 13a9 9 0 1 0 2.6-6.4L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12.5l9 4.5 9-4.5M3 17l9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <canvas id="wovenGlow" class="woven-glow" aria-hidden="true"></canvas>
+  <canvas id="wovenLines" class="woven-lines" aria-hidden="true"></canvas>
+  <div class="bg-cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" data-scroll="#top" href="#top"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></a>
+      <nav class="nav-links">
+        <a data-scroll="#preview" href="#preview">Try Interactive</a>
+        <a data-scroll="#features" href="#features">Features</a>
+        <a data-scroll="#how" href="#how">How it works</a>
+        <a data-scroll="#compare" href="#compare">Why ChronoVault</a>
+      </nav>
+      <a class="btn btn-sm btn-primary" data-scroll="#download" href="#download"><svg class="ico"><use href="#i-down"/></svg>Download</a>
+    </div>
+    <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO + FOCAL FILM ===================== -->
+    <section class="hero">
+      <div class="wrap hero-copy">
+        <div class="hero-aperture reveal">
+          <span class="ap-c ap-tl" aria-hidden="true"></span>
+          <span class="ap-c ap-tr" aria-hidden="true"></span>
+          <span class="ap-c ap-bl" aria-hidden="true"></span>
+          <span class="ap-c ap-br" aria-hidden="true"></span>
+          <h1>Your photo library,<br><span class="grad">finally in order.</span></h1>
+        </div>
+        <p class="lead reveal d1">Index, tag, browse, and export every photo right where it already lives — on your PC, USB stick, or external drive. <strong>0 files copied or moved. No editing. Ever.</strong></p>
+        <div class="cta-row reveal d2">
+          <a class="btn btn-lg btn-primary" id="heroDlBtn" data-cv="hero-download" data-placement="hero" href="#download"><svg class="ico" id="heroDlIcon"><use href="#i-win"/></svg><span id="heroDlLabel">Download for Windows</span></a>
+          <a class="btn btn-lg btn-ghost" data-scroll="#download" href="#download">All Platforms (Win · Mac · Linux)</a>
+        </div>
+        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.9.0</span> · Windows · macOS · Linux · Free · 100% Offline</p>
+      </div>
+
+      <!-- Focal 1-minute product film in a sleek ChronoVault cinema frame -->
+      <div class="wrap" id="film">
+        <div class="hero-film-stage reveal d3">
+          <div class="mock-glow" aria-hidden="true"></div>
+          <div class="film-chassis">
+            <div class="film-bar">
+              <div class="film-bar-l">
+                <svg class="tb-logo"><use href="#cv-logo"/></svg>
+                <b>ChronoVault</b>
+                <span class="film-tag">At a glance</span>
+              </div>
+              <div class="film-bar-r">
+                <span class="film-pill"><i></i>1080p · 1:00 · Narrated</span>
+              </div>
+            </div>
+            <div class="film" id="filmFrame"></div>
+          </div>
+        </div>
+        <p class="film-note">Concept preview video generated with AI — minor on-screen text artifacts are visual-only; interact with the real ChronoVault interface below.</p>
+      </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE 1:1 SANDBOX ===================== -->
+    <section class="section" id="preview">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Try ChronoVault Live</span>
+          <h2>Index · Tag · Browse · Export.</h2>
+          <p>Create your own custom tags, assign multiple tags per photo, drag cards onto sidebar tags or collections, switch all 5 views (<kbd>D</kbd> <kbd>G</kbd> <kbd>E</kbd> <kbd>C</kbd> <kbd>N</kbd>), or drop up to 5 of your own photos.</p>
+          <div class="theme-switch" role="group" aria-label="Preview app theme">
+            <button type="button" class="ts-btn active" data-app-theme="dark"><svg class="ico"><use href="#i-moon"/></svg>Obsidian Dark</button>
+            <button type="button" class="ts-btn" data-app-theme="light"><svg class="ico"><use href="#i-sun"/></svg>Gallery Paper</button>
+          </div>
+        </div>
+
+        <div class="mock-stage reveal d1" id="sandboxStage">
+          <div class="mock-glow" aria-hidden="true"></div>
+          <div class="cv-app" id="cvApp" data-theme="dark" tabindex="0">
+            <!-- Top Window Bar -->
+            <div class="cv-winbar">
+              <div class="cv-wb-left">
+                <svg class="tb-logo"><use href="#cv-logo"/></svg>
+                <b>ChronoVault</b>
+                <span class="cv-port-pill"><i></i>ChronoVault Portable</span>
+              </div>
+              <div class="cv-wb-right">
+                <span class="cv-eject-btn"><svg class="si-xs"><use href="#i-eject"/></svg>Eject</span>
+                <button type="button" class="cv-wb-date cv-wb-btn" id="sbHistoryBtn" title="Action History & Selective Undo (Ctrl+H)"><svg class="si-xs"><use href="#i-hist"/></svg>History <b id="sbHistBadge">0</b></button>
+                <button type="button" class="cv-wb-ico" id="appThemeQuick" title="Toggle Dark / Light theme"><svg><use href="#i-sun"/></svg></button>
+                <span class="cv-wb-ico" aria-hidden="true"><svg><use href="#i-gear"/></svg></span>
+                <div class="tb-win" aria-hidden="true"><i></i><i></i><i class="x"></i></div>
+              </div>
+            </div>
+
+            <!-- Main 3-column shell -->
+            <div class="cv-shell">
+              <!-- Left Sidebar (Interactive 1:1 Lucide SVG icons) -->
+              <aside class="cv-left">
+                <div class="cv-brand-row">
+                  <svg class="cv-brand-ico"><use href="#cv-logo"/></svg>
+                  <div><b>ChronoVault</b><small>Index · Tag · Browse · Export</small></div>
+                  <svg class="si-xs cv-chev"><use href="#i-chev-l"/></svg>
+                </div>
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Library</span></div>
+                <button type="button" class="cv-sb-item" data-view="dashboard"><svg class="si c-sky"><use href="#i-chart"/></svg>Dashboard<b>42 MB</b></button>
+                <button type="button" class="cv-sb-item active" data-sb="all"><svg class="si c-rose"><use href="#i-images"/></svg>All Media<b id="sbAll">12</b></button>
+                <button type="button" class="cv-sb-item" data-sb="fav"><svg class="si c-rose"><use href="#i-heart-o"/></svg>Favorites<b id="sbFav">4</b></button>
+                <button type="button" class="cv-sb-item" data-sb="untagged"><svg class="si c-mut"><use href="#i-tag"/></svg>Untagged<b id="sbUntag">4</b></button>
+                <button type="button" class="cv-sb-item" data-sb="rejected"><svg class="si c-rose"><use href="#i-trash"/></svg>Rejected<b id="sbRej">0</b></button>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Auto-Sorted Buckets</span></div>
+                <button type="button" class="cv-sb-item" data-sb="camera"><svg class="si c-sky"><use href="#i-cam"/></svg>Camera Photos<b id="sbCam">5</b></button>
+                <button type="button" class="cv-sb-item" data-sb="video"><svg class="si c-teal"><use href="#i-film"/></svg>Videos<b id="sbVid">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="screen"><svg class="si c-ind"><use href="#i-screen"/></svg>Screenshots<b id="sbScr">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="chat"><svg class="si c-purp"><use href="#i-chat"/></svg>WhatsApp / Chat<b id="sbChat">3</b></button>
+                <button type="button" class="cv-sb-item" data-sb="doc"><svg class="si c-amb"><use href="#i-doc"/></svg>Documents / Scans<b id="sbDoc">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="blur"><svg class="si c-rose"><use href="#i-blur"/></svg>Blurry / Too Dark<b id="sbBlur">1</b></button>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Collections</span><button type="button" class="sb-add-col" id="sbNewColBtn" title="Add selected to Collection"><svg class="si-xs"><use href="#i-plus"/></svg></button></div>
+                <div id="sbColsList"></div>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Tags</span><button type="button" class="sb-add-col" id="sbToggleTagIn" title="Create custom tag"><svg class="si-xs"><use href="#i-plus"/></svg></button></div>
+                <div class="sb-newtag-row" id="sbNewTagRow" hidden>
+                  <input type="text" id="sbNewTagIn" placeholder="New tag name…" maxlength="20" />
+                  <button type="button" id="sbNewTagAdd">Add</button>
+                </div>
+                <div class="sb-tags-list" id="sbTagsList"></div>
+
+                <div class="cv-sb-foot">
+                  <div class="cv-flush-btn"><svg class="si"><use href="#i-eject"/></svg>Flush &amp; Safe Eject</div>
+                  <div class="cv-vault-box">
+                    <span class="cv-vault-ic"><svg class="si c-em"><use href="#i-folder-plus"/></svg></span>
+                    <div><b>Active Vault <em>USB</em></b><small class="mono">C:\ChronoVault Portable</small></div>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Center Workspace -->
+              <div class="cv-center">
+                <!-- Primary Action Bar -->
+                <div class="cv-toolbar">
+                  <button type="button" class="cv-link-btn" id="sbAddCol"><svg class="ico"><use href="#i-layers"/></svg>+ Collection</button>
+                  <div class="cv-searchbox">
+                    <svg class="ico"><use href="#i-search"/></svg>
+                    <input type="text" id="sbSearch" class="sb-search-in" placeholder="Search alpine, chat, 2023, travel…" autocomplete="off" />
+                    <button type="button" class="sb-search-clear" id="sbSearchClear" hidden aria-label="Clear search"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                  </div>
+                  <button type="button" class="cv-tool-pill" id="sbAutoTag"><svg class="si-xs c-amb"><use href="#i-wand"/></svg>Auto-Tag</button>
+                  <button type="button" class="cv-tool-pill" id="sbDupes"><svg class="si-xs c-sky"><use href="#i-dupes"/></svg>Duplicates</button>
+                  <button type="button" class="cv-tool-pill" id="sbExport"><svg class="si-xs c-em"><use href="#i-down"/></svg>Export</button>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="cv-filters">
+                  <button type="button" class="cv-fp" data-sb="fav"><svg class="si-xs"><use href="#i-heart-o"/></svg>Favorites</button>
+                  <div class="cv-fp-grp">
+                    <button type="button" data-sb="camera"><svg class="si-xs"><use href="#i-cam"/></svg>Photos</button>
+                    <button type="button" data-sb="video"><svg class="si-xs"><use href="#i-film"/></svg>Videos</button>
+                    <button type="button" data-sb="screen"><svg class="si-xs"><use href="#i-screen"/></svg>Screens</button>
+                    <button type="button" data-sb="chat"><svg class="si-xs"><use href="#i-chat"/></svg>Chat</button>
+                    <button type="button" data-sb="doc"><svg class="si-xs"><use href="#i-doc"/></svg>Docs</button>
+                  </div>
+                  <span class="cv-fp-seg"><i class="on" data-sb="all">All</i><i data-sb="rejected"><svg class="si-xs"><use href="#i-x"/></svg>Reject</i></span>
+                  <button type="button" class="cv-fp rose ml" id="sbAutoAdv"><svg class="si-xs c-rose"><use href="#i-bolt"/></svg>Auto-Advance</button>
+                </div>
+
+                <!-- Sub-toolbar with LIVE scale, stacked & optional Drop Your Own Photos -->
+                <div class="cv-subbar">
+                  <button type="button" class="cv-fp rose" id="sbStackedBtn">Stacked</button>
+                  <button type="button" class="cv-fp sb-try-own" id="sbTryOwnBtn" title="Test real sharpness scoring on up to 5 of your own photos — stays 100% in your browser, never uploaded"><svg class="si-xs c-em"><use href="#i-folder-plus"/></svg>Try Your Own Photos (0% Upload)</button>
+                  <input type="file" id="sbFileIn" accept="image/*" multiple hidden />
+                  <button type="button" class="cv-fp" id="sbReset">Reset Demo</button>
+                  <div class="cv-scale">
+                    <span>S</span>
+                    <input type="range" id="appScale" min="2" max="4" step="1" value="3" aria-label="Grid density" />
+                    <span>L</span>
+                  </div>
+                </div>
+
+                <!-- Drag-and-drop overlay for optional local photo test -->
+                <div class="sb-drop-ov" id="sbDropOv" hidden>
+                  <svg class="ico"><use href="#i-folder-plus"/></svg>
+                  <b>Drop up to 5 of your own photos</b>
+                  <small>100% local in your browser RAM · real Sharpness &amp; resolution analysis · never uploaded</small>
+                </div>
+
+                <!-- Dynamic Main Canvas (Grid / Loupe / Compare / Survey / Dashboard) -->
+                <div class="cv-grid-wrap" id="sbCanvas"></div>
+
+                <!-- Bottom View Bar (All 5 views clickable!) -->
+                <div class="cv-bottombar">
+                  <div class="cv-views" id="sbViewBar">
+                    <button type="button" data-view="dashboard"><svg class="si-xs"><use href="#i-chart"/></svg>Dashboard <kbd>D</kbd></button>
+                    <button type="button" class="on" data-view="grid"><svg class="si-xs"><use href="#i-grid"/></svg>Grid <kbd>G</kbd></button>
+                    <button type="button" data-view="loupe"><svg class="si-xs"><use href="#i-loupe"/></svg>Loupe <kbd>E</kbd></button>
+                    <button type="button" data-view="compare"><svg class="si-xs"><use href="#i-compare"/></svg>Compare <kbd>C</kbd></button>
+                    <button type="button" data-view="survey"><svg class="si-xs"><use href="#i-grid"/></svg>Survey <kbd>N</kbd></button>
+                  </div>
+                  <div class="cv-status"><i class="dot"></i><span id="heroCount">12</span> shown · try F / X / Space / Ctrl+Z</div>
+                </div>
+
+                <!-- In-Sandbox Fanned 3-Photo Stack Confirmation Toast -->
+                <div class="sb-stack-toast" id="sbStackToast" aria-live="polite">
+                  <button type="button" class="sb-st-x" id="sbStClose" aria-label="Dismiss"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                  <div class="sb-st-fan" id="sbStFan"></div>
+                  <b id="sbStTitle">Iceland Trip</b>
+                  <small id="sbStSub">Collection · 3 photos added</small>
+                  <button type="button" class="sb-st-undo" id="sbStUndo"><svg class="si-xs"><use href="#i-undo"/></svg>Undo</button>
+                </div>
+
+                <!-- In-Sandbox Modal Layer (Duplicates / Action History / Export Studio) -->
+                <div class="sb-modal-bg" id="sbModal" hidden>
+                  <div class="sb-modal-box">
+                    <div class="sb-modal-h">
+                      <b id="sbModalTitle">Modal</b>
+                      <button type="button" class="sb-st-x" id="sbModalClose" aria-label="Close"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                    </div>
+                    <div class="sb-modal-b" id="sbModalBody"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Inspector (Live Metadata & Clickable Tag Chips) -->
+              <aside class="cv-right">
+                <div class="cv-insp-empty" id="sbInsp"></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MAIN FEATURES ===================== -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Main Features</span>
+          <h2>Everything you need to organize.<br>Nothing that touches your pixels.</h2>
+        </div>
+
+        <div class="bento">
+          <!-- Interactive 1:1 Duplicate & Similar Photo Review -->
+          <article class="card span-7 reveal">
+            <div class="card-vis vis-dupe-modal">
+              <div class="dm-head">
+                <div><b>Duplicate &amp; Similar Photo Review</b><small id="dmSummary">Exact extras: 0 · Similar extras: 3 · Click a card or Reject Extras</small></div>
+                <div class="dm-actions">
+                  <span class="dm-sl">Similarity ≤ 8</span>
+                  <button type="button" class="dm-btn" id="dmRejectBtn">Reject All Extras (3)</button>
+                </div>
+              </div>
+              <div class="dm-group">
+                <div class="dm-gbar"><span class="dm-tag">SIMILAR ≤ 6</span><small>4 burst shots · 1 sharpest · 3 extra</small><span class="dm-cmp">Compare</span></div>
+                <div class="dm-cards" id="dupeModalGrid"></div>
+              </div>
+            </div>
+            <div class="card-copy">
+              <h3>Duplicate &amp; Similar Photo Review</h3>
+              <p>Groups exact SHA-256 copies and pHash near-duplicates automatically. Scores every shot by <strong>Sharpness</strong> so you pick the crispest frame and mark extras as Rejected (<kbd>X</kbd>) before deleting.</p>
+            </div>
+          </article>
+
+          <!-- Auto-Sorted Buckets -->
+          <article class="card span-5 reveal d1">
+            <div class="card-vis vis-buckets">
+              <div class="bucket"><svg class="bk-ico c1"><use href="#i-cam"/></svg>Camera Photos<b>110</b><i style="--w:86%"></i></div>
+              <div class="bucket"><svg class="bk-ico c5"><use href="#i-chat"/></svg>WhatsApp / Chat<b>68</b><i style="--w:56%"></i></div>
+              <div class="bucket"><svg class="bk-ico c2"><use href="#i-screen"/></svg>Screenshots<b>12</b><i style="--w:22%"></i></div>
+              <div class="bucket"><svg class="bk-ico c3"><use href="#i-doc"/></svg>Documents / Scans<b>8</b><i style="--w:16%"></i></div>
+              <div class="bucket"><svg class="bk-ico c4"><use href="#i-blur"/></svg>Blurry / Too Dark<b>5</b><i style="--w:11%"></i></div>
+            </div>
+            <div class="card-copy">
+              <h3>Auto-Sorted Buckets</h3>
+              <p>Separates Camera Photos, Videos, Screenshots, WhatsApp / Chat images, Documents, and Blurry / Too Dark shots automatically — without moving a single file on disk.</p>
+            </div>
+          </article>
+
+          <!-- Burst Stacks, Loupe & Compare -->
+          <article class="card span-4 reveal">
+            <div class="card-vis vis-cull">
+              <div class="loupe" id="cullLoupe"></div>
+              <div class="cull-strip" id="cullStrip"></div>
+              <div class="cull-keys"><kbd>Space</kbd> Loupe <kbd class="k-fav">F</kbd> Favorite <kbd class="k-rej">X</kbd> Reject</div>
+            </div>
+            <div class="card-copy">
+              <h3>Burst Stacks, Loupe &amp; Compare</h3>
+              <p>Group rapid burst shots with automatic <strong>Best</strong> sharpness picks. Inspect full-res with <kbd>Space</kbd>, favorite with <kbd>F</kbd>, reject with <kbd>X</kbd>, or compare side by side.</p>
+            </div>
+          </article>
+
+          <!-- Custom Multi-Tagging & Search Studio -->
+          <article class="card span-4 reveal d1">
+            <div class="card-vis vis-search">
+              <div class="q-bar"><svg class="ico"><use href="#i-search"/></svg><span class="q-chip t2">Travel</span><span class="q-op">AND</span><span class="q-chip t4">2024</span><span class="q-op not">NOT</span><span class="q-chip t6">Rejected</span></div>
+              <div class="q-res"><span id="qCount">0</span> results · <span class="mono">4 ms</span></div>
+              <div class="q-grid" id="qGrid"></div>
+            </div>
+            <div class="card-copy">
+              <h3>Custom Multi-Tags &amp; Search Studio</h3>
+              <p>Create your own custom tags, assign multiple tags to any photo without moving files, and combine tags with AND / OR / NOT to search your entire indexed library in milliseconds.</p>
+            </div>
+          </article>
+
+          <!-- Action History & Selective Undo -->
+          <article class="card span-4 reveal d2">
+            <div class="card-vis vis-history">
+              <div class="h-row"><i class="h-dot"></i>Tagged 24 photos <b>Travel</b><span>now</span></div>
+              <div class="h-row"><i class="h-dot"></i>Marked 13 extras <b class="rej">Rejected</b><span>2m</span></div>
+              <div class="h-row undo"><i class="h-dot"></i>Favorited 8 shots<span class="h-btn"><svg class="si-xs"><use href="#i-undo"/></svg>Undo</span></div>
+              <div class="h-row"><i class="h-dot"></i>Linked <b>AllPhotos</b><span>9m</span></div>
+            </div>
+            <div class="card-copy">
+              <h3>Action History &amp; Selective Undo</h3>
+              <p>Every tag, favorite, and reject is journaled. Press <kbd>Ctrl Z</kbd> to undo the last step or <kbd>Ctrl H</kbd> to rewind any specific action safely.</p>
+            </div>
+          </article>
+
+          <!-- Portable USB Vault -->
+          <article class="card span-6 reveal">
+            <div class="card-vis vis-drive">
+              <div class="drive">
+                <svg class="drive-ico"><use href="#i-usb"/></svg>
+                <div class="drive-letter"><span class="dl-old">E:\</span><span class="dl-new">G:\</span></div>
+                <div class="drive-path mono">Active Vault USB · relative paths</div>
+                <div class="drive-ok"><svg><use href="#i-check"/></svg>Flush &amp; Safe Eject ready · 0 broken links</div>
+              </div>
+            </div>
+            <div class="card-copy">
+              <h3>Portable USB Vault</h3>
+              <p>Relative paths and a vault marker keep your catalog working across any Windows PC even when drive letters change. Click <strong>Flush &amp; Safe Eject</strong> to close SQLite WAL cleanly before unplugging.</p>
+            </div>
+          </article>
+
+          <!-- Export Studio -->
+          <article class="card span-6 reveal d1">
+            <div class="card-vis vis-export">
+              <div class="ex-tiles" id="exTiles"></div>
+              <div class="ex-arrow">→</div>
+              <div class="ex-folder"><svg><use href="#i-folder"/></svg><span>Share · Favorites 2024</span><b>24 photos</b></div>
+            </div>
+            <div class="card-copy">
+              <h3>Export Studio</h3>
+              <p>Copy Favorites, tags, collections, or date ranges into share-ready folders in one click. Original files stay completely untouched.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Quick Start</span>
+          <h2>Three steps. Zero files copied.</h2>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><span class="step-n">1</span><h3>Link Photo Folders</h3><p>Unzip anywhere — desktop, USB stick, or external SSD. Click <b>Link Folders</b> and pick your main photo folder; all nested subfolders index automatically.</p></div>
+          <div class="step reveal d1"><span class="step-n">2</span><h3>Tag, Mark &amp; Auto-Tag</h3><p>Browse Auto-Sorted Buckets, favorite (<kbd>F</kbd>), reject blurry/extra duplicates (<kbd>X</kbd>), and group photos into Collections without moving them.</p></div>
+          <div class="step reveal d2"><span class="step-n">3</span><h3>Export Selection</h3><p>Use Search Studio to filter in milliseconds, export share-ready folders, and carry your entire vault on one drive.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== COMPARE ===================== -->
+    <section class="section" id="compare">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">No editing, by design</span>
+          <h2>The organizer that respects your originals.</h2>
+          <p>Heavy photo editors want to import, convert, and lock you into subscriptions. File Explorer can't compare bursts or deduplicate. ChronoVault does one job cleanly.</p>
+        </div>
+        <div class="table-wrap reveal d1">
+          <table class="cmp">
+            <thead><tr><th></th><th class="us"><svg class="tb-logo"><use href="#cv-logo"/></svg>ChronoVault</th><th>Photo editing suites</th><th>File Explorer</th></tr></thead>
+            <tbody>
+              <tr><td>Indexes photos in place (0 files copied)</td><td class="us y">●</td><td class="n">Import</td><td class="y">●</td></tr>
+              <tr><td>Auto-Sorted Buckets (Chat, Screens, Blurry)</td><td class="us y">●</td><td class="n">—</td><td class="n">—</td></tr>
+              <tr><td>Duplicate &amp; burst review by Sharpness</td><td class="us y">●</td><td class="p">Add-on</td><td class="n">—</td></tr>
+              <tr><td>Multi-tag AND / OR / NOT Search Studio</td><td class="us y">●</td><td class="p">Partial</td><td class="n">—</td></tr>
+              <tr><td>Runs portable from a USB drive</td><td class="us y">●</td><td class="n">—</td><td class="y">●</td></tr>
+              <tr><td>Never modifies original photos</td><td class="us y">●</td><td class="p">Depends</td><td class="y">●</td></tr>
+              <tr><td>Price</td><td class="us"><b>Free</b></td><td>Subscription</td><td>Built-in</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tech reveal d2">
+          <div><b>Rust</b><span>engine</span></div>
+          <div><b>SQLite WAL + FTS5</b><span>catalog &amp; search</span></div>
+          <div><b>SHA-256 + pHash</b><span>duplicate &amp; sharpness</span></div>
+          <div><b>Tauri v2</b><span>lightweight native shell</span></div>
+          <div><b>JPEG · PNG · WebP · HEIC · RAW · MP4</b><span>13 formats</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DOWNLOAD (WINDOWS · MACOS · LINUX) ===================== -->
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="dl-hub reveal">
+          <div class="dl-hub-head">
+            <svg class="dl-logo"><use href="#cv-logo"/></svg>
+            <span class="eyebrow">Download ChronoVault</span>
+            <h2>Pick your operating system.</h2>
+            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.9.0</span> · 100% offline · zero telemetry · free for personal use</p>
+          </div>
+
+          <div class="os-grid" id="osGrid">
+            <!-- Windows Card -->
+            <article class="os-card" data-os="windows">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-win">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-win"/></svg>
+              </div>
+              <h3>Windows</h3>
+              <p class="os-meta" data-os-meta="windows">Windows 10/11 · x64 · Portable .zip</p>
+              <div class="os-size mono" data-os-size="windows">~38 MB</div>
+              <a class="os-dl-btn" data-os-dl="windows" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .zip</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+
+            <!-- macOS Card -->
+            <article class="os-card" data-os="macos">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-mac">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-apple"/></svg>
+              </div>
+              <h3>macOS</h3>
+              <p class="os-meta" data-os-meta="macos">Apple Silicon &amp; Intel · Universal .dmg</p>
+              <div class="os-size mono" data-os-size="macos">Universal</div>
+              <a class="os-dl-btn" data-os-dl="macos" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .dmg</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+
+            <!-- Linux Card -->
+            <article class="os-card" data-os="linux">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-lin">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-linux"/></svg>
+              </div>
+              <h3>Linux</h3>
+              <p class="os-meta" data-os-meta="linux">x86_64 · Portable .AppImage</p>
+              <div class="os-size mono" data-os-size="linux">AppImage</div>
+              <a class="os-dl-btn" data-os-dl="linux" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .AppImage</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+          </div>
+
+          <!-- Dynamic OS-Specific Quick Start + Checksum Drawer -->
+          <div class="dl-guide" id="dlGuide">
+            <div class="dl-guide-tabs" role="tablist" aria-label="Install instructions by OS">
+              <button type="button" class="dg-tab active" data-guide-os="windows"><svg class="si-xs"><use href="#i-win"/></svg>Windows Guide</button>
+              <button type="button" class="dg-tab" data-guide-os="macos"><svg class="si-xs"><use href="#i-apple"/></svg>macOS Guide</button>
+              <button type="button" class="dg-tab" data-guide-os="linux"><svg class="si-xs"><use href="#i-linux"/></svg>Linux Guide</button>
+            </div>
+            <div class="dl-guide-body" id="dlGuideBody"></div>
+            <div class="sha" id="dlShaBar" hidden>
+              <span class="sha-l">SHA-256</span>
+              <code class="mono" id="dlShaVal">—</code>
+              <button type="button" class="sha-btn" id="dlShaCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+            </div>
+            <div class="req"><svg><use href="#i-shield"/></svg><span id="dlReqText">100% offline · zero telemetry · never modifies or copies your original photos.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LIVE VISUAL COUNTERS ===================== -->
+    <section class="stats-bar" aria-label="Live visitor and download counters">
+      <div class="wrap">
+        <div class="metric-grid reveal">
+          <div class="metric-card m-visits">
+            <div class="mc-icon"><svg><use href="#i-eye"/></svg></div>
+            <div class="mc-body">
+              <div class="mc-num mono" id="statVisits">—</div>
+              <div class="mc-lbl"><i class="mc-dot"></i>Page Visitors</div>
+            </div>
+          </div>
+          <div class="metric-card m-downloads">
+            <div class="mc-icon"><svg><use href="#i-down"/></svg></div>
+            <div class="mc-body">
+              <div class="mc-num mono" id="statDownloads">—</div>
+              <div class="mc-lbl"><i class="mc-dot"></i>Total Downloads</div>
+              <div class="mc-os-pills mono" id="statOsPills" aria-label="Downloads by operating system">
+                <span><svg><use href="#i-win"/></svg><b id="statWin">0</b></span>
+                <span><svg><use href="#i-apple"/></svg><b id="statMac">0</b></span>
+                <span><svg><use href="#i-linux"/></svg><b id="statLin">0</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-inner">
+      <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></div>
+      <div class="foot-links">
+        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.9.0</span> · © <span id="year">2026</span></span>
+        <button type="button" class="foot-cl" id="openChangelogFoot">Release Notes</button>
+      </div>
+      <a class="btn btn-sm btn-ghost" data-scroll="#top" href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- ===================== CHANGELOG MODAL ===================== -->
+  <div class="cl-backdrop" id="changelogModal" hidden role="dialog" aria-modal="true" aria-label="ChronoVault Release Notes">
+    <div class="cl-card">
+      <div class="cl-head">
+        <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>Release Notes</span></div>
+        <button type="button" class="cl-x" id="closeChangelog" aria-label="Close"><svg class="si"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="cl-body">
+        <div class="cl-rel"><div class="cl-ver"><b>v2.9.0</b><span>Current · Dec 2026</span></div><ul><li>Added customizable Keyboard Shortcuts in Settings (click-to-record, conflict auto-swap, per-action &amp; full reset, OS-aware ⌘/Ctrl display).</li><li>Added native macOS smoothness: left-side traffic lights, native Edit menu for ⌘C/⌘V, and smart <code>.app</code> portable/user-data vault resolution.</li><li>Added Linux AppImage smoothness: <code>$APPIMAGE</code> portable path resolution and FreeDesktop D-Bus file highlighting in Show in Folder.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.3</b><span>Dec 2026</span></div><ul><li>Added fanned 3-photo stack drag ghost when dragging multiple photos onto Collections or Tags.</li><li>Added Keyboard Shortcuts HUD overlay (press <kbd>?</kbd> anytime).</li><li>Added opt-in Subtle Tactile UI Sounds toggle in Settings.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.2</b><span>Dec 2026</span></div><ul><li>Added floating fanned 3-photo stack confirmation cards for Collections, Batch Tagging, Export Studio, and Batch Reject with 1-click Undo.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.1</b><span>Dec 2026</span></div><ul><li>Updated embedded Windows application icon and standardized portable vault layout (<code>ChronoVault Portable/</code>).</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.0</b><span>Link-Only Edition</span></div><ul><li>Switched to 100% Link-Only recursive indexing — 0 files copied or moved, portable relative paths across drive letters, safe unlink, and Flush &amp; Safe Eject.</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>window.CV = <?!= dataJson ?>;</script>
+  <?!= include('Script') ?>
+</body>
+</html>

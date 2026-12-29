@@ -1,0 +1,18 @@
+# ChronoVault Canonical Assets Manifest (Deduplicated)
+# Drop your local media files into ./assets/ (no duplicate zips or .pulsegif typos).
+
+- cluster_converge.gif
+- Code_Generated_Image.png
+- Code_Generated_Image (1).png
+- dedupe_sweep.gif
+- drive_mount.gif
+- dry_run_sync.gif
+- export_done.gif
+- export_done.png
+- Gemini_Generated_Gif_0d4897feac9e1aaf.gif
+- Gemini_Generated_Image_0d4897feac9e1aaf.png
+- journal_revert.gif
+- ocr_sweep.gif
+- placeholder_fallback.png
+- quarantine_pulse.gif
+- undo_shield.png

@@ -1,0 +1,8 @@
+{
+  "product": "ChronoVault",
+  "format_version": 1,
+  "portable": true,
+  "relative_media_root": "Photos",
+  "quarantine_folder": "_Duplicates_Quarantine",
+  "editing_enabled": false
+}

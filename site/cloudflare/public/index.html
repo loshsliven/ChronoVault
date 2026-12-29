@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ChronoVault — a portable, offline photo organizer for Windows, macOS, and Linux. Link folders in place, auto-sort buckets, review duplicates by sharpness, and export cleanly. No imports, no copies, no editing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+:root{
+  --bg:#090a0d; --bg2:#101217; --panel:#14161c; --panel2:#1a1d24; --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --text:#f3f4f6; --muted:#9ca3af; --dim:#6b7280;
+  --accent:#e11d48; --accent2:#fb7185; --accent-soft:rgba(225,29,72,.14); --accent-bd:rgba(225,29,72,.35);
+  --emerald:#10b981; --emerald-soft:rgba(16,185,129,.14); --amber:#f59e0b; --purple:#a855f7;
+  --grad:linear-gradient(100deg,#fff1f2 0%,#fecdd3 26%,#fda4af 58%,#fb7185 100%);
+  --glass:rgba(12,14,19,.68); --glass-hi:rgba(16,18,25,.76); --glass-bd:rgba(255,255,255,.09); --glass-top:inset 0 1px 0 rgba(255,255,255,.08);
+  --r:18px; --shadow:0 32px 84px -24px rgba(0,0,0,.82),0 0 0 1px var(--glass-bd),var(--glass-top);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-color:#2c2f3a #090a0d;scrollbar-width:thin}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#090a0d}
+::-webkit-scrollbar-thumb{background:#262933;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#e11d48}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:8px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.mono,code,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+h1,h2,h3,.brand{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+code{font-size:.88em;background:rgba(255,255,255,.08);padding:.1em .4em;border-radius:6px}
+.wrap{width:min(1220px,100% - 48px);margin:0 auto}
+.ico{width:18px;height:18px;flex:none}
+
+/* GPU-Accelerated 60fps Woven Flowing Color Background (soft top/bottom fade mask) */
+.woven-glow{position:fixed;inset:-40px;width:calc(100vw + 80px);height:calc(100vh + 80px);z-index:-4;pointer-events:none;filter:blur(42px);opacity:.82;transform:translateZ(0);will-change:transform}
+.woven-lines{position:fixed;inset:0;width:100vw;height:100vh;z-index:-3;pointer-events:none;opacity:.75;transform:translateZ(0);mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 86%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 86%,transparent 100%)}
+.bg-cursor-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(520px circle at var(--cx,50%) var(--cy,20%),rgba(255,255,255,.035),transparent 60%);transition:opacity .3s}
+.bg-grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(75% 55% at 50% 0%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(75% 55% at 50% 0%,#000 30%,transparent 85%)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:600;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s,background .2s,border-color .2s;white-space:nowrap}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn-sm{padding:8px 14px;font-size:14px;border-radius:10px}
+.btn-lg{padding:14px 24px;font-size:16px}
+.btn-xl{padding:18px 30px;font-size:18px;border-radius:14px}
+.btn-xl .ico{width:22px;height:22px}
+.btn-primary{color:#fff;background:linear-gradient(180deg,#f43f5e,#e11d48);box-shadow:0 10px 30px -8px rgba(225,29,72,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px rgba(225,29,72,.78),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn-ghost{color:var(--text);background:rgba(255,255,255,.06);border-color:var(--line2)}
+.btn-ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+
+/* Nav — seamless gradient blend at top, frosted glass when scrolled */
+.nav{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,rgba(7,8,12,.72) 0%,rgba(7,8,12,.22) 65%,rgba(7,8,12,0) 100%);border-bottom:1px solid transparent;transition:border-color .35s,background .35s,backdrop-filter .35s}
+.nav.scrolled{border-color:rgba(255,255,255,.07);background:rgba(7,8,12,.62);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:68px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:17px}
+.brand-logo{width:30px;height:30px}
+.nav-links{display:flex;gap:28px;font-size:14px;color:var(--muted)}
+.nav-links a{position:relative;padding:6px 2px;transition:color .2s}
+.nav-links a:hover,.nav-links a.active{color:var(--text)}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:99px;background:var(--grad);transform:scaleX(0);transform-origin:center;transition:transform .28s var(--ease)}
+.nav-links a.active::after{transform:scaleX(1)}
+.nav-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--grad);box-shadow:0 0 12px rgba(251,113,133,.65);pointer-events:none;transition:width .08s linear}
+
+/* Hero + Viewfinder Aperture Framing */
+.hero{padding:72px 0 36px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;font-size:13px;color:#ffe4e6;background:var(--accent-soft);border:1px solid var(--accent-bd)}
+.pill-btn{cursor:pointer;font-family:inherit;transition:background .2s,transform .2s}.pill-btn:hover{background:rgba(225,29,72,.22);transform:translateY(-1px)}
+.pill-new{color:#fda4af;font-weight:600}
+.pill-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px rgba(225,29,72,.25);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(225,29,72,0)}}
+.hero-aperture{position:relative;display:inline-block;padding:12px 34px;margin:20px auto 16px}
+.ap-c{position:absolute;width:16px;height:16px;border-color:rgba(255,255,255,.22);border-style:solid;border-width:0;pointer-events:none;transition:transform .6s var(--ease)}
+.ap-tl{top:0;left:0;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:6px}
+.ap-tr{top:0;right:0;border-top-width:1.5px;border-right-width:1.5px;border-top-right-radius:6px}
+.ap-bl{bottom:0;left:0;border-bottom-width:1.5px;border-left-width:1.5px;border-bottom-left-radius:6px}
+.ap-br{bottom:0;right:0;border-bottom-width:1.5px;border-right-width:1.5px;border-bottom-right-radius:6px}
+h1{font-size:clamp(42px,6.8vw,82px);line-height:1.02;letter-spacing:-.045em;margin:0;font-weight:800;text-shadow:0 8px 32px rgba(7,8,12,.75)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(7,8,12,.8))}
+.lead{font-size:clamp(17px,1.55vw,20px);color:var(--muted);max-width:740px;margin:0 auto}
+.lead strong{color:var(--text);font-weight:600}
+.cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:30px 0 14px}
+.meta{font-size:13px;color:var(--dim);margin:0}
+
+/* Hero Focal Film Chassis Frame — unified frosted obsidian glass */
+.hero-film-stage{position:relative;margin:42px auto 0}
+.mock-glow{display:none}
+.film-chassis{position:relative;padding:10px;border-radius:24px;background:var(--glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--shadow)}
+.film-bar{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 10px;font-size:12px}
+.film-bar-l{display:flex;align-items:center;gap:8px;color:var(--text)}
+.film-tag{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e5e7eb;font-weight:600}
+.film-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08)}
+.film-pill i{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+.film{position:relative;aspect-ratio:16/9;border-radius:15px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#050608}
+.film iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.film-note{margin:14px auto 0;font-size:12px;color:var(--dim);opacity:.78;text-align:center;max-width:740px}
+
+/* Strip */
+.strip{padding:44px 0 24px}
+.strip-inner{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stat{background:var(--bg);padding:22px 18px;text-align:center}
+.stat b{display:block;font-size:26px;letter-spacing:-.02em;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* Sections */
+.section{padding:92px 0}
+.sec-head{text-align:center;max-width:860px;margin:0 auto 42px}
+.eyebrow{display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);margin-bottom:12px}
+h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06;letter-spacing:-.035em;margin:0 0 14px;font-weight:800}
+.sec-head p{color:var(--muted);font-size:17.5px;max-width:700px;margin:0 auto}
+h3{font-size:20px;letter-spacing:-.015em;margin:0 0 8px}
+
+/* Theme switcher */
+.theme-switch{display:inline-flex;gap:6px;padding:5px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);margin-top:22px;flex-wrap:wrap;justify-content:center}
+.ts-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:8px;border:0;background:transparent;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer;transition:all .2s}
+.ts-btn .ico{width:15px;height:15px}
+.ts-btn.active{background:var(--accent);color:#fff;box-shadow:0 4px 14px -4px rgba(225,29,72,.6)}
+
+/* ===================== INTERACTIVE 1:1 CHRONOVAULT SANDBOX ===================== */
+.mock-stage{position:relative;margin:0 auto}
+.cv-app{
+  --a-bg:#0d0e11; --a-sb:#121318; --a-bar:#111217; --a-card:#15171e; --a-bd:rgba(255,255,255,.09); --a-bd2:rgba(255,255,255,.15);
+  --a-txt:#eceef2; --a-mut:#8e94a0; --a-dim:#606673; --a-pill:#1a1c24; --a-rose:#e11d48; --a-rose-bg:rgba(225,29,72,.16); --a-rose-tx:#fda4af;
+  --a-em:#10b981; --a-em-bg:rgba(16,185,129,.14); --a-em-tx:#6ee7b7;
+  position:relative;text-align:left;border-radius:16px;overflow:hidden;background:var(--a-bg);color:var(--a-txt);box-shadow:var(--shadow);border:1px solid var(--a-bd2);font-size:12px;transition:background .25s,color .25s;
+}
+.cv-app[data-theme="light"]{
+  --a-bg:#f7f5f0; --a-sb:#f2efe9; --a-bar:#f2efe9; --a-card:#ffffff; --a-bd:rgba(28,25,23,.1); --a-bd2:rgba(28,25,23,.16);
+  --a-txt:#1c1917; --a-mut:#57534e; --a-dim:#78716c; --a-pill:#ffffff; --a-rose:#be123c; --a-rose-bg:rgba(190,18,60,.1); --a-rose-tx:#be123c;
+  --a-em:#059669; --a-em-bg:rgba(5,150,105,.12); --a-em-tx:#047857;
+}
+.cv-winbar{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 0 0 12px;background:var(--a-bar);border-bottom:1px solid var(--a-bd)}
+.cv-wb-left{display:flex;align-items:center;gap:8px}
+.tb-logo{width:17px;height:17px}
+.cv-port-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:var(--a-pill);border:1px solid var(--a-bd);font-size:11px;color:var(--a-mut)}
+.cv-port-pill i{width:6px;height:6px;border-radius:50%;background:var(--a-em)}
+.cv-wb-right{display:flex;align-items:center;gap:8px;height:100%}
+.cv-eject-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:var(--a-em-bg);border:1px solid rgba(16,185,129,.35);color:var(--a-em-tx);font-weight:600;font-size:11px}
+.cv-wb-date{display:inline-flex;align-items:center;gap:5px;color:var(--a-mut);font-size:11px}
+.cv-wb-btn{border:1px solid var(--a-bd);background:var(--a-pill);padding:3px 8px;border-radius:7px;cursor:pointer;font-family:inherit}
+.cv-wb-btn:hover{border-color:var(--accent-bd);color:var(--a-txt)}
+.cv-wb-btn b{padding:0 5px;border-radius:99px;background:var(--a-rose-bg);color:var(--a-rose-tx);font-size:10px}
+.sb-add-col{border:0;background:transparent;color:var(--a-dim);cursor:pointer;padding:2px;border-radius:5px;display:grid;place-items:center}.sb-add-col:hover{background:var(--a-pill);color:var(--a-txt)}
+.sb-search-in{flex:1;min-width:0;border:0;background:transparent;color:var(--a-txt);font:11.5px Inter,sans-serif;outline:none}
+.sb-search-in::placeholder{color:var(--a-dim)}
+.sb-search-clear{border:0;background:transparent;color:var(--a-mut);cursor:pointer;padding:2px;display:grid;place-items:center}
+.cv-views button{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;border:0;background:transparent;color:var(--a-mut);font:inherit;cursor:pointer}
+.cv-views button:hover{color:var(--a-txt)}
+.cv-views button.on{background:var(--a-rose-bg);color:var(--a-rose-tx);font-weight:600}
+.cv-grid-wrap{flex:1;padding:10px 12px;overflow-y:auto;max-height:460px}
+
+/* Sandbox Views: Loupe, Compare, Survey, Dashboard & Modals */
+.sb-loupe{display:flex;flex-direction:column;gap:10px;height:100%}
+.sb-loupe-img{position:relative;flex:1;min-height:290px;border-radius:12px;overflow:hidden;background:#050608;border:1px solid var(--a-bd)}
+.sb-loupe-img img{width:100%;height:100%;object-fit:contain;display:block}
+.sb-loupe-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sb-loupe-bar button,.sb-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid var(--a-bd2);background:var(--a-pill);color:var(--a-txt);font:600 11px Inter,sans-serif;cursor:pointer}
+.sb-btn.rose{background:var(--a-rose);border-color:var(--a-rose);color:#fff}
+.sb-btn.em{background:var(--a-em);border-color:var(--a-em);color:#022c22}
+.sb-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sb-cmp-card{border-radius:12px;overflow:hidden;border:1px solid var(--a-bd);background:var(--a-card);display:flex;flex-direction:column}
+.sb-cmp-card.best{border-color:var(--a-em);box-shadow:0 0 0 1px rgba(16,185,129,.4)}
+.sb-cmp-card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.sb-cmp-foot{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}
+.sb-survey{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sb-dash{display:grid;gap:12px}
+.sb-dash-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sb-kpi{padding:12px;border-radius:11px;background:var(--a-card);border:1px solid var(--a-bd)}
+.sb-kpi b{display:block;font-size:20px;color:var(--a-txt)}.sb-kpi span{font-size:10.5px;color:var(--a-dim)}
+.sb-dash-bars{display:grid;gap:7px;padding:12px;border-radius:12px;background:var(--a-card);border:1px solid var(--a-bd)}
+.sb-dbar{display:grid;grid-template-columns:130px 1fr 34px;align-items:center;gap:8px;font-size:11px;color:var(--a-mut)}
+.sb-dbar-tr{height:7px;border-radius:99px;background:var(--a-bd);overflow:hidden}
+.sb-dbar-tr i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.sb-insp-tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0}
+.sb-tchip{padding:3px 8px;border-radius:999px;border:1px solid var(--a-bd2);background:var(--a-pill);color:var(--a-mut);font:600 10px Inter,sans-serif;cursor:pointer}
+.sb-tchip.on{background:var(--a-rose-bg);border-color:var(--accent-bd);color:var(--a-rose-tx)}
+.sb-modal-bg{position:absolute;inset:0;z-index:28;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.sb-modal-bg[hidden]{display:none}
+.sb-modal-box{width:min(540px,100%);max-height:92%;overflow:auto;border-radius:16px;background:var(--a-sb);border:1px solid var(--a-bd2);box-shadow:0 24px 60px rgba(0,0,0,.75)}
+.sb-modal-h{position:relative;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--a-bd);font-size:13px}
+.sb-modal-b{padding:14px 16px;display:grid;gap:10px}
+.sb-hist-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:var(--a-card);border:1px solid var(--a-bd);font-size:11.5px}
+.sb-try-own{border-color:rgba(16,185,129,.4)!important;color:var(--a-em-tx)!important;background:var(--a-em-bg)!important;font-weight:600}
+.sb-drop-ov{position:absolute;inset:8px;z-index:35;border-radius:14px;border:2px dashed var(--a-em);background:rgba(9,10,13,.88);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;pointer-events:none}
+.sb-drop-ov[hidden]{display:none}
+.sb-drop-ov .ico{width:34px;height:34px;color:var(--a-em)}
+.sb-drop-ov small{color:#9ca3af;font-size:11.5px;max-width:340px}
+.cv-wb-ico{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;border:0;background:transparent;color:var(--a-mut);cursor:pointer}
+.cv-wb-ico svg{width:14px;height:14px}
+.cv-wb-ico:hover{background:var(--a-pill);color:var(--a-txt)}
+.tb-win{display:flex;height:100%}
+.tb-win i{width:38px;height:100%;display:grid;place-items:center;position:relative}
+.tb-win i::before{content:"";width:9px;height:1px;background:var(--a-mut)}
+.tb-win i:nth-child(2)::before{height:8px;border:1px solid var(--a-mut);background:none}
+.tb-win i.x::before,.tb-win i.x::after{content:"";position:absolute;width:11px;height:1px;background:var(--a-mut);transform:rotate(45deg);border:0}
+.tb-win i.x::after{transform:rotate(-45deg)}
+
+.cv-shell{display:grid;grid-template-columns:205px 1fr 195px;min-height:600px}
+.cv-left{background:var(--a-sb);border-right:1px solid var(--a-bd);padding:10px 8px;display:flex;flex-direction:column}
+.cv-brand-row{display:flex;align-items:center;gap:8px;padding:4px 6px 10px;border-bottom:1px solid var(--a-bd);margin-bottom:4px}
+.cv-brand-ico{width:24px;height:24px;flex:none}
+.cv-brand-row b{display:block;font-size:12.5px;line-height:1.1}.cv-brand-row small{font-size:9.5px;color:var(--a-dim);white-space:nowrap}
+.cv-chev{margin-left:auto;color:var(--a-dim)}
+.cv-sb-sec{font-size:10px;font-weight:600;color:var(--a-dim);margin:9px 6px 3px;display:flex;align-items:center;justify-content:space-between}
+.sb-sec-l{display:inline-flex;align-items:center;gap:4px}
+.cv-sb-note{font-size:9.5px;font-style:italic;color:var(--a-dim);padding:0 8px 4px;opacity:.85}
+.cv-sb-item{width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;border:0;border-left:3px solid transparent;background:transparent;color:var(--a-mut);font:500 11.5px Inter,sans-serif;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.cv-sb-item:hover{background:var(--a-pill);color:var(--a-txt)}
+.cv-sb-item b{margin-left:auto;font-weight:500;font-size:10.5px;color:var(--a-dim)}
+.cv-sb-item.active{background:var(--a-rose-bg);color:var(--a-rose-tx);border:1px solid var(--accent-bd);border-left:3px solid var(--a-rose);font-weight:600}
+.cv-sb-item.active b{color:var(--a-rose-tx)}
+.si{width:14px;height:14px;flex:none}.si-xs{width:12px;height:12px;flex:none}
+.c-sky{color:#38bdf8}.c-teal{color:#14b8a6}.c-ind{color:#818cf8}.c-purp{color:#c084fc}.c-amb{color:#f59e0b}.c-rose{color:#f43f5e}.c-em{color:#10b981}.c-mut{color:var(--a-mut)}
+.cv-sb-foot{margin-top:auto;padding-top:10px;display:grid;gap:7px}
+.cv-flush-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;border-radius:9px;background:var(--a-em-bg);border:1px solid rgba(16,185,129,.35);color:var(--a-em-tx);font-weight:600;font-size:11px}
+.cv-vault-box{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:9px;background:var(--a-pill);border:1px solid var(--a-bd)}
+.cv-vault-box b{display:block;font-size:11px}.cv-vault-box em{font-style:normal;font-size:9px;padding:1px 4px;border-radius:4px;background:var(--a-em-bg);color:var(--a-em-tx);margin-left:3px}
+.cv-vault-box small{display:block;font-size:9.5px;color:var(--a-dim)}
+
+.cv-center{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--a-bg)}
+.cv-toolbar{display:flex;align-items:center;gap:7px;padding:8px 12px;border-bottom:1px solid var(--a-bd);flex-wrap:wrap}
+.cv-link-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:0;background:var(--a-rose);color:#fff;font:600 11.5px Inter,sans-serif;cursor:pointer;transition:filter .15s}
+.cv-link-btn:hover{filter:brightness(1.12)}.cv-link-btn .ico{width:13px;height:13px}
+.cv-searchbox{flex:1;min-width:170px;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:999px;background:var(--a-pill);border:1px solid var(--a-bd);color:var(--a-mut);font-size:11.5px}
+.cv-searchbox .ico{width:13px;height:13px}
+.typed{color:var(--a-txt);white-space:nowrap;overflow:hidden}
+.caret{width:6px;height:13px;background:var(--a-rose);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cv-studio-pill{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--a-rose-bg);color:var(--a-rose-tx);font-weight:600;font-size:10.5px;white-space:nowrap}
+.cv-tool-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:var(--a-pill);border:1px solid var(--a-bd);color:var(--a-txt);font:500 11px Inter,sans-serif;white-space:nowrap;cursor:pointer;transition:border-color .15s}
+.cv-tool-pill:hover{border-color:var(--accent-bd)}
+.cv-tool-pill.rose{background:var(--a-rose-bg);border-color:var(--accent-bd);color:var(--a-rose-tx)}
+
+.cv-qstart{display:flex;align-items:center;gap:7px;padding:6px 12px;border-bottom:1px solid var(--a-bd);font-size:10.8px;flex-wrap:wrap}
+.cv-qs-lbl{color:var(--a-rose-tx);font-weight:700}
+.cv-qs-step{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--a-pill);border:1px solid var(--a-bd);color:var(--a-mut)}
+.cv-qs-step.done{background:var(--a-em-bg);border-color:rgba(16,185,129,.35);color:var(--a-em-tx);font-weight:600}
+
+.cv-filters,.cv-subbar{display:flex;align-items:center;gap:5px;padding:6px 10px;border-bottom:1px solid var(--a-bd);flex-wrap:nowrap;overflow:hidden;font-size:10.5px}
+.cv-fp{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;background:var(--a-pill);border:1px solid var(--a-bd);color:var(--a-mut);white-space:nowrap;font:inherit;cursor:pointer}
+.cv-fp-grp{display:inline-flex;align-items:center;border-radius:7px;background:var(--a-pill);border:1px solid var(--a-bd);padding:0 2px}
+.cv-fp-grp button{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border:0;background:transparent;color:var(--a-mut);font:inherit;cursor:pointer;white-space:nowrap}
+.cv-fp-grp button:hover{color:var(--a-txt)}
+.cv-fp.rose{background:var(--a-rose-bg);border-color:var(--accent-bd);color:var(--a-rose-tx);font-weight:600}
+.cv-fp.ml{margin-left:auto}
+.cv-fp-seg{display:inline-flex;align-items:center;border-radius:7px;overflow:hidden;border:1px solid var(--a-bd);background:var(--a-pill);white-space:nowrap}
+.cv-fp-seg i{font-style:normal;display:inline-flex;align-items:center;gap:3px;padding:3px 6px;color:var(--a-mut);cursor:pointer}
+.cv-fp-seg i.on{background:var(--a-bd2);color:var(--a-txt);font-weight:600}
+.cv-scale{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--a-dim);font-size:10.5px}
+.cv-scale input[type="range"]{width:64px;accent-color:#e11d48;cursor:pointer}
+
+.cv-grid-wrap{flex:1;padding:10px 12px;overflow:hidden}
+.cv-yr-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cv-yr-row b{display:inline-flex;align-items:center;gap:6px;font-size:12px}.cv-yr-row span{font-weight:500;color:var(--a-dim);margin-left:2px;font-size:11px}
+.cv-yr-btns{display:flex;gap:6px}
+.cv-yr-btns button{padding:3px 8px;border-radius:6px;background:var(--a-pill);border:1px solid var(--a-bd);color:var(--a-mut);font:500 10.5px Inter,sans-serif;cursor:pointer}
+.cv-yr-btns button:hover{border-color:var(--accent-bd);color:var(--a-txt)}
+
+.cv-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cv-card{border-radius:10px;overflow:hidden;background:var(--a-card);border:1px solid var(--a-bd);transition:border-color .2s,transform .2s,opacity .2s;cursor:pointer}
+.cv-card:hover{border-color:var(--accent-bd);transform:translateY(-2px)}
+.cv-card.sel{border-color:var(--a-rose);box-shadow:0 0 0 2px rgba(225,29,72,.35)}
+.cv-card.rejected{opacity:.42;filter:grayscale(.8)}
+.cv-thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:#090a0d}
+.cv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-badges{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;white-space:nowrap}
+.cv-b{font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;backdrop-filter:blur(6px);white-space:nowrap}
+.cv-b.cmppill{background:rgba(15,23,42,.86);color:#e2e8f0}
+.cv-b.best{background:rgba(16,185,129,.92);color:#022c22}
+.cv-b.stk{background:rgba(225,29,72,.92);color:#fff}
+.cv-b.chat{position:absolute;left:6px;bottom:6px;background:rgba(147,51,234,.92);color:#fff}
+.cv-card-meta{padding:6px 8px}
+.cv-fname{font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.cv-card-foot{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--a-dim)}
+.cv-act-btns{display:inline-flex;align-items:center;gap:6px}
+.cv-icon-btn{border:0;background:transparent;padding:2px;color:var(--a-dim);cursor:pointer;display:grid;place-items:center;border-radius:4px;transition:color .15s,background .15s}
+.cv-icon-btn:hover{background:var(--a-pill);color:var(--a-txt)}
+.cv-icon-btn.fav-on{color:var(--a-rose)}
+.cv-icon-btn.rej-on{color:#ef4444}
+
+.cv-bottombar{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-top:1px solid var(--a-bd);background:var(--a-bar);font-size:11px;color:var(--a-mut)}
+.cv-views{display:flex;gap:8px;align-items:center}
+.cv-views span{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px}.cv-views span.on{background:var(--a-rose-bg);color:var(--a-rose-tx);font-weight:600}
+.cv-views kbd{font-size:9.5px;padding:0 4px;border-radius:4px;border:1px solid var(--a-bd);background:transparent;color:inherit;margin-left:2px;box-shadow:none;min-width:0}
+.cv-status{display:flex;align-items:center;gap:6px;font-size:10.5px}
+.cv-status .dot{width:6px;height:6px;border-radius:50%;background:var(--a-em)}
+
+.cv-right{background:var(--a-sb);border-left:1px solid var(--a-bd);padding:16px 12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.cv-insp-empty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.cv-insp-ic{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--a-dim);color:var(--a-dim);display:grid;place-items:center;font-weight:700;font-size:12px}
+.cv-insp-empty b{font-size:12px}.cv-insp-empty p{margin:0;color:var(--a-mut);font-size:11px;line-height:1.45}
+.cv-keys-pill{margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--a-pill);border:1px solid var(--a-bd);font-size:9.8px;color:var(--a-mut);line-height:1.4}
+
+/* Interactive Fanned 3-Photo Stack Toast inside Sandbox */
+.sb-stack-toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;z-index:25;width:290px;padding:22px 20px 18px;border-radius:18px;background:rgba(18,20,27,.95);backdrop-filter:blur(14px);border:1px solid rgba(16,185,129,.45);box-shadow:0 24px 60px -10px rgba(0,0,0,.8);text-align:center;color:#f3f4f6;transition:all .28s var(--ease)}
+.sb-stack-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.sb-st-x{position:absolute;top:10px;right:10px;border:0;background:transparent;color:#9ca3af;cursor:pointer;padding:4px;border-radius:6px}
+.sb-st-fan{position:relative;height:94px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center}
+.sb-st-fan img{position:absolute;width:74px;height:74px;object-fit:cover;border-radius:10px;border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.6);transition:transform .42s var(--ease)}
+.sb-st-fan img:nth-child(1){transform:translateX(-28px) translateY(4px) rotate(-11deg) scale(.92)}
+.sb-st-fan img:nth-child(2){transform:translateX(28px) translateY(4px) rotate(11deg) scale(.92)}
+.sb-st-fan img:nth-child(3){z-index:2;width:82px;height:82px;transform:none}
+.sb-stack-toast b{display:block;font-size:14px;margin-bottom:2px}
+.sb-stack-toast small{display:block;color:#9ca3af;font-size:11px;margin-bottom:12px}
+.sb-st-undo{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:10px;border:0;background:#10b981;color:#022c22;font:700 11.5px Inter,sans-serif;cursor:pointer}
+
+/* Draggable Split Compare Overlay */
+.split-overlay{position:absolute;inset:0;z-index:30;display:none;pointer-events:none}
+.cv-app.is-split .split-overlay{display:block}
+.split-clip{position:absolute;inset:0;clip-path:inset(0 0 0 50%);pointer-events:none}
+.split-handle{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--accent2);box-shadow:0 0 18px rgba(225,29,72,.8);pointer-events:auto;cursor:ew-resize;display:flex;align-items:center;justify-content:center}
+.sh-knob{position:absolute;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;border:2px solid #fff;display:grid;place-items:center;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+.sh-pill{position:absolute;top:46px;right:12px;padding:3px 9px;border-radius:999px;background:rgba(9,10,13,.85);color:#fff;font-size:10.5px;font-weight:700;border:1px solid rgba(255,255,255,.2);white-space:nowrap}
+.sh-pill.sh-light{right:auto;left:12px;background:rgba(247,245,240,.95);color:#1c1917;border-color:rgba(28,25,23,.2)}
+
+/* ===================== BENTO FEATURES ===================== */
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.span-7{grid-column:span 7}.span-6{grid-column:span 6}.span-5{grid-column:span 5}.span-4{grid-column:span 4}
+.card{position:relative;border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--glass-bd);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;transition:border-color .3s,transform .4s var(--ease)}
+.card:hover{border-color:rgba(255,255,255,.18);transform:translateY(-4px)}
+.card-vis{position:relative;min-height:256px;padding:20px;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.22)}
+.card-copy{padding:22px 24px 26px}
+.card-copy p{margin:0;color:var(--muted);font-size:15px}
+.card-copy kbd{font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);background:rgba(255,255,255,.07);color:#ffe4e6}
+.ph{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#11131a}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .flag{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;transform:scale(0);transition:transform .25s var(--ease)}
+.ph .flag svg{width:12px;height:12px}
+.ph.favd .flag{transform:scale(1);background:var(--accent);color:#fff}
+.ph.rejected{filter:grayscale(.8) brightness(.45)}
+.ph.rejected .flag{transform:scale(1);background:#ef4444;color:#fff}
+.ph.sel{box-shadow:0 0 0 2px var(--accent2)}
+
+/* Interactive Duplicate Review Card */
+.vis-dupe-modal{gap:10px;justify-content:flex-start}
+.dm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.dm-head b{display:block;font-size:13px}.dm-head small{color:var(--dim);font-size:11px}
+.dm-actions{display:flex;align-items:center;gap:8px}
+.dm-sl{font-size:11px;color:var(--muted);padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.dm-btn{font:700 11px Inter,sans-serif;padding:5px 11px;border-radius:8px;border:0;background:var(--amber);color:#1c1202;cursor:pointer;transition:filter .15s}
+.dm-btn:hover{filter:brightness(1.1)}
+.dm-group{border-radius:12px;padding:10px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.dm-gbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;color:var(--muted)}
+.dm-tag{font:700 10px "JetBrains Mono",monospace;padding:2px 7px;border-radius:6px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+.dm-cmp{margin-left:auto;padding:2px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--text);font-size:10.5px}
+.dm-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dm-c{border-radius:8px;overflow:hidden;background:#161820;border:1px solid var(--line);font-size:10px;cursor:pointer;transition:opacity .25s,filter .25s,border-color .2s}
+.dm-c.best{border-color:var(--emerald);box-shadow:0 0 0 1px rgba(16,185,129,.4)}
+.dm-c.is-rej{opacity:.38;filter:grayscale(.85)}
+.dm-c-img{position:relative;aspect-ratio:4/3;overflow:hidden}
+.dm-c-img img{width:100%;height:100%;object-fit:cover;display:block}
+.dm-c-img span{position:absolute;left:5px;top:5px;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px}
+.dm-c.best .dm-c-img span{background:var(--emerald);color:#022c22}
+.dm-c.extra .dm-c-img span{background:var(--amber);color:#1c1202}
+.dm-c.is-rej .dm-c-img span{background:#ef4444;color:#fff}
+.dm-c-m{padding:5px 6px;color:var(--muted)}.dm-c-m b{color:var(--text)}
+
+/* Buckets, Loupe, Search, History, Drive, Export */
+.vis-buckets{gap:9px}
+.bucket{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:13px;overflow:hidden}
+.bucket b{margin-left:auto;font-size:12px;color:#ffe4e6}
+.bucket i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--grad);transition:width 1.4s var(--ease)}
+.in .bucket i{width:var(--w)}
+.bk-ico{width:22px;height:22px;padding:3px;border-radius:6px;flex:none}
+.bk-ico.c1{color:#7dd3fc;background:rgba(56,189,248,.14)}.bk-ico.c2{color:#c7d2fe;background:rgba(129,140,248,.16)}
+.bk-ico.c3{color:#fcd34d;background:rgba(251,191,36,.14)}.bk-ico.c4{color:#fda4af;background:rgba(225,29,72,.16)}.bk-ico.c5{color:#d8b4fe;background:rgba(168,85,247,.16)}
+
+.vis-cull{gap:10px;align-items:center}
+.loupe{width:82%;aspect-ratio:16/9;border-radius:11px;overflow:hidden;box-shadow:0 16px 34px -10px rgba(0,0,0,.7);position:relative}
+.loupe .ph{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+.cull-strip{display:flex;gap:5px}.cull-strip .ph{width:46px;border-radius:6px}
+.cull-keys{font-size:11.5px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+kbd{display:inline-grid;place-items:center;min-width:24px;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:600;color:#f3f4f6;background:linear-gradient(180deg,#232630,#181a22);border:1px solid var(--line2);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+kbd.k-fav{color:var(--accent2);border-color:var(--accent-bd)}
+kbd.k-rej{color:#fca5a5;border-color:rgba(239,68,68,.35)}
+kbd.pressed{transform:translateY(2px);box-shadow:none}
+
+.vis-search{gap:10px}
+.q-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 11px;border-radius:11px;background:rgba(0,0,0,.45);border:1px solid var(--accent-bd);box-shadow:0 0 0 3px rgba(225,29,72,.08)}
+.q-bar .ico{width:14px;height:14px;color:var(--accent2)}
+.q-chip{font-size:10.5px;padding:2px 7px;border-radius:999px;font-weight:600}
+.t2{background:rgba(225,29,72,.18);color:#fda4af}.t4{background:rgba(16,185,129,.16);color:#6ee7b7}.t6{background:rgba(239,68,68,.16);color:#fca5a5}
+.q-op{font:700 10px "JetBrains Mono",monospace;color:var(--muted)}.q-op.not{color:#fca5a5}
+.q-res{font-size:12px;color:var(--muted)}.q-res span:first-child{color:#fff;font-weight:700}
+.q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+
+.vis-history{gap:8px}
+.h-row{display:flex;align-items:center;gap:9px;font-size:12.5px;padding:8px 11px;border-radius:10px;color:#d1d5db;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.h-row b{color:#fda4af;font-weight:600}.h-row b.rej{color:#fca5a5}
+.h-row span{margin-left:auto;font-size:11px;color:var(--dim);display:inline-flex;align-items:center;gap:4px}
+.h-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);flex:none}
+.h-row.undo{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.07)}
+.h-row.undo .h-dot{background:var(--amber)}
+.h-btn{color:var(--amber)!important;font-weight:700;font-size:11.5px!important}
+
+.vis-drive{align-items:center}
+.drive{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;padding:20px 24px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid var(--line2);min-width:min(420px,100%)}
+.drive-ico{width:44px;height:44px;color:var(--emerald);grid-row:span 3}
+.drive-letter{position:relative;height:30px;overflow:hidden;font:700 24px "JetBrains Mono",monospace}
+.drive-letter span{position:absolute;left:0;transition:transform .7s var(--ease),opacity .7s}
+.dl-old{color:var(--dim);text-decoration:line-through}.dl-new{color:#fff;transform:translateY(100%);opacity:0}
+.drive.swap .dl-old{transform:translateY(-100%);opacity:0}.drive.swap .dl-new{transform:none;opacity:1}
+.drive-path{font-size:11.5px;color:var(--muted)}
+.drive-ok{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--emerald);opacity:0;transition:opacity .5s .4s}
+.drive-ok svg{width:15px;height:15px}.drive.swap .drive-ok{opacity:1}
+
+.vis-export{flex-direction:row;align-items:center;justify-content:center;gap:22px}
+.ex-tiles{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
+.ex-tiles .ph.fly{transform:translateX(140px) scale(.3);opacity:0;transition:transform .8s var(--ease),opacity .8s}
+.ex-arrow{font-size:28px;color:var(--accent2);animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(6px)}}
+.ex-folder{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 18px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-bd);font-size:13px}
+.ex-folder svg{width:44px;height:44px;color:var(--accent2)}.ex-folder b{color:#fff;font-size:12px}
+
+/* Steps & Compare */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{position:relative;padding:28px;border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--glass-bd);box-shadow:var(--shadow)}
+.step p{color:var(--muted);margin:0;font-size:15px}
+.step-n{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;margin-bottom:18px;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(180deg,#f43f5e,#e11d48);box-shadow:0 10px 24px -8px rgba(225,29,72,.6)}
+.step:not(:last-child)::after{content:"";position:absolute;top:49px;right:-18px;width:18px;height:1px;background:linear-gradient(90deg,var(--accent2),transparent)}
+
+.table-wrap{overflow-x:auto;border-radius:22px;border:1px solid var(--glass-bd);background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:var(--shadow)}
+.cmp{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+.cmp th,.cmp td{padding:16px 20px;text-align:center;border-bottom:1px solid var(--line)}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:#e5e7eb}
+.cmp thead th{font-size:13px;color:var(--muted);font-weight:600}
+.cmp th.us{color:#fff;font-size:15px;background:rgba(225,29,72,.12)}.cmp th.us .tb-logo{vertical-align:-4px;margin-right:8px}
+.cmp td.us{background:rgba(225,29,72,.06)}.cmp tr:last-child td{border-bottom:0}
+.cmp .y{color:var(--emerald)}.cmp .n{color:var(--dim)}.cmp .p{color:var(--amber);font-size:13px}
+.cmp td.us.y{color:var(--accent2);text-shadow:0 0 12px rgba(225,29,72,.7)}
+.tech{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.tech div{padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px}
+.tech b{color:#fff;margin-right:6px}.tech span{color:var(--muted)}
+
+/* Download Hub — 3-OS Cards + Animated Download Interaction */
+.dl-hub{position:relative;border-radius:28px;padding:46px 40px 40px;border:1px solid var(--glass-bd);background:var(--glass-hi);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--shadow);overflow:hidden}
+.dl-hub-head{text-align:center;max-width:600px;margin:0 auto 34px;display:flex;flex-direction:column;align-items:center}
+.dl-logo{width:64px;height:64px;margin-bottom:16px;filter:drop-shadow(0 12px 30px rgba(225,29,72,.45))}
+.dl-hub-head h2{margin:6px 0 8px}.dl-sub{color:var(--muted);margin:0}
+.os-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:26px}
+.os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
+.os-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.22);background:rgba(18,21,30,.82);box-shadow:0 22px 44px -18px rgba(0,0,0,.75)}
+.os-card.selected{border-color:rgba(251,113,133,.5);box-shadow:0 0 0 1px rgba(251,113,133,.25),0 24px 48px -20px rgba(225,29,72,.35)}
+.os-card.recommended .os-rec-badge{display:inline-flex}
+.os-rec-badge{position:absolute;top:12px;right:12px;padding:3px 9px;border-radius:999px;background:rgba(225,29,72,.18);border:1px solid rgba(251,113,133,.4);color:#fda4af;font:700 10px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.os-logo-wrap{position:relative;width:78px;height:78px;border-radius:22px;display:grid;place-items:center;margin-bottom:16px;transition:transform .35s var(--ease),box-shadow .35s}
+.os-win{background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.22),rgba(14,165,233,.06));border:1px solid rgba(56,189,248,.32);color:#7dd3fc}
+.os-mac{background:radial-gradient(circle at 30% 25%,rgba(226,232,240,.22),rgba(148,163,184,.06));border:1px solid rgba(226,232,240,.3);color:#f1f5f9}
+.os-lin{background:radial-gradient(circle at 30% 25%,rgba(251,191,36,.22),rgba(245,158,11,.06));border:1px solid rgba(251,191,36,.32);color:#fcd34d}
+.os-logo{width:46px;height:46px;transition:transform .35s var(--ease)}
+.os-card:hover .os-logo-wrap{transform:scale(1.06)}
+.os-card:hover .os-logo{transform:translateY(-2px)}
+.os-ring{position:absolute;inset:-4px;border-radius:25px;border:2px solid currentColor;opacity:0;pointer-events:none}
+.os-card.downloading .os-ring{animation:osPulseRing .9s cubic-bezier(.16,1,.3,1) forwards}
+.os-card.downloaded .os-logo-wrap{box-shadow:0 0 28px -4px rgba(16,185,129,.55)}
+@keyframes osPulseRing{0%{transform:scale(.9);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+.os-card h3{margin:0 0 4px;font-size:20px;color:#fff}
+.os-meta{margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.4}
+.os-size{font-size:12px;color:var(--dim);margin-bottom:18px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.os-dl-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px 18px;border-radius:13px;font:600 14px Inter,sans-serif;color:#fff;text-decoration:none;background:linear-gradient(135deg,#e11d48,#be123c);border:1px solid rgba(251,113,133,.45);box-shadow:0 10px 26px -10px rgba(225,29,72,.75);overflow:hidden;transition:transform .2s var(--ease),filter .2s,background .3s,border-color .3s}
+.os-dl-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.os-dl-btn:active{transform:scale(.98)}
+.os-dl-btn.soon{background:rgba(255,255,255,.06);border-color:var(--line2);color:var(--muted);box-shadow:none}
+.os-btn-ico{position:relative;width:18px;height:18px;display:inline-block;flex:none}
+.os-btn-ico svg{position:absolute;inset:0;width:18px;height:18px;transition:transform .35s var(--ease),opacity .25s}
+.os-btn-ico .ic-check{opacity:0;transform:scale(.4) rotate(-20deg)}
+.os-dl-btn:hover .ic-down{animation:dlBounce .7s ease infinite}
+@keyframes dlBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.os-btn-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,#34d399,#6ee7b7);opacity:0;transition:width 1.1s cubic-bezier(.22,1,.36,1),opacity .2s}
+.os-card.downloading .os-btn-bar{width:100%;opacity:1}
+.os-card.downloaded .os-dl-btn{background:linear-gradient(135deg,#059669,#047857);border-color:rgba(52,211,153,.55);box-shadow:0 10px 26px -10px rgba(16,185,129,.7)}
+.os-card.downloaded .ic-down{opacity:0;transform:translateY(8px)}
+.os-card.downloaded .ic-check{opacity:1;transform:scale(1) rotate(0)}
+.dl-guide{padding:24px 26px;border-radius:20px;background:rgba(0,0,0,.32);border:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.dl-guide-tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.dg-tab{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);font:600 12.5px Inter,sans-serif;cursor:pointer;transition:all .18s}
+.dg-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.dg-tab.active{color:#fff;background:rgba(225,29,72,.16);border-color:rgba(251,113,133,.38)}
+.dl-guide-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dls{display:flex;gap:12px;align-items:flex-start}
+.dls>span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;font-weight:700;font-size:12.5px;color:var(--accent2);background:var(--accent-soft);border:1px solid var(--accent-bd)}
+.dls b{display:block;margin-bottom:3px;font-size:14px;color:#fff}.dls p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.dls code{font-size:11.5px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.08);color:#e2e8f0}
+.sha{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px 9px 14px;border-radius:12px;background:rgba(0,0,0,.45);border:1px solid var(--line)}
+.sha-l{font:700 11px "JetBrains Mono",monospace;color:var(--accent2);flex:none}
+.sha code{background:none;padding:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.sha-btn{display:flex;align-items:center;gap:6px;flex:none;padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.08);color:var(--text);font:600 12px Inter,sans-serif;cursor:pointer}
+.sha-btn svg{width:14px;height:14px}.sha-btn:hover{background:rgba(255,255,255,.15)}
+.req{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--emerald-soft);border:1px solid rgba(16,185,129,.25);font-size:13px;color:#d1fae5}
+.req svg{width:18px;height:18px;color:var(--emerald);flex:none}
+.mc-os-pills{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.mc-os-pills span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.mc-os-pills svg{width:12px;height:12px;opacity:.8}
+.mc-os-pills b{color:#fff;font-weight:600}
+
+/* Live Visual Counter Cards */
+.stats-bar{padding:12px 0 56px}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,360px));justify-content:center;gap:20px}
+.metric-card{position:relative;display:flex;align-items:center;gap:20px;padding:24px 28px;border-radius:22px;border:1px solid var(--glass-bd);background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:var(--shadow);overflow:hidden;transition:transform .3s var(--ease),border-color .3s}
+.metric-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18)}
+.metric-card::before{content:"";position:absolute;inset:0;opacity:.75;pointer-events:none}
+.m-visits::before{background:radial-gradient(220px circle at 12% 50%,rgba(225,29,72,.14),transparent 65%)}
+.m-downloads::before{background:radial-gradient(220px circle at 12% 50%,rgba(16,185,129,.14),transparent 65%)}
+.mc-icon{position:relative;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mc-icon svg{width:28px;height:28px}
+.m-visits .mc-icon{background:rgba(225,29,72,.16);border:1px solid rgba(251,113,133,.35);color:#fda4af;box-shadow:0 8px 24px -6px rgba(225,29,72,.5)}
+.m-downloads .mc-icon{background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;box-shadow:0 8px 24px -6px rgba(16,185,129,.45)}
+.mc-body{position:relative;min-width:0}
+.mc-num{font-size:38px;line-height:1.05;font-weight:700;letter-spacing:-.03em;color:#fff}
+.mc-lbl{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.mc-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.m-visits .mc-dot{background:var(--accent2);box-shadow:0 0 8px var(--accent)}
+.m-downloads .mc-dot{background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+
+/* Footer — soft gradient blend */
+.footer{border-top:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg,transparent,rgba(7,8,12,.82));padding:34px 0;margin-top:10px}
+.foot-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.foot-links{display:flex;align-items:center;gap:14px;color:var(--dim);font-size:14px;flex-wrap:wrap}
+.foot-cl{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--muted);padding:5px 11px;border-radius:8px;font:600 12px Inter,sans-serif;cursor:pointer}
+.foot-cl:hover{color:var(--text);border-color:var(--accent-bd)}
+
+/* Changelog Modal */
+.cl-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
+.cl-backdrop[hidden]{display:none}
+.cl-card{width:min(560px,100%);max-height:82vh;overflow:auto;border-radius:22px;background:#13151b;border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.85)}
+.cl-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.cl-x{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}.cl-x:hover{background:rgba(255,255,255,.08);color:#fff}
+.cl-body{padding:20px 22px;display:grid;gap:18px}
+.cl-ver{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.cl-ver b{font-family:"JetBrains Mono",monospace;color:var(--accent2);font-size:14px}
+.cl-ver span{font-size:12px;color:var(--dim)}
+.cl-rel ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:5px}
+
+/* Specular 1px glass edge tracking on cards & panels */
+.card::after,.step::after,.dl-card::after,.metric-card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:radial-gradient(260px circle at var(--mx,-200px) var(--my,-200px),rgba(255,255,255,.32),transparent 65%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:0;transition:opacity .25s}
+.card:hover::after,.step:hover::after,.dl-card:hover::after,.metric-card:hover::after{opacity:1}
+
+/* Sidebar Tags + Drag-Drop Highlights */
+.sb-tags-list{display:flex;flex-wrap:wrap;gap:4px;padding:2px 6px 6px}
+.sb-tag-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;border:1px solid var(--a-bd);background:var(--a-pill);color:var(--a-mut);font:600 10px Inter,sans-serif;cursor:pointer;transition:all .15s}
+.sb-tag-pill:hover{border-color:var(--accent-bd);color:var(--a-txt)}
+.sb-tag-pill.on{background:var(--a-rose-bg);border-color:var(--accent-bd);color:var(--a-rose-tx)}
+.sb-tag-pill b{font-weight:500;opacity:.75}
+.sb-newtag-row{display:flex;gap:4px;padding:2px 6px 6px}
+.sb-newtag-row[hidden]{display:none}
+.sb-newtag-row input{flex:1;min-width:0;padding:3px 7px;border-radius:7px;border:1px solid var(--a-bd2);background:var(--a-bg);color:var(--a-txt);font:10.5px Inter,sans-serif;outline:none}
+.sb-newtag-row button{padding:3px 8px;border-radius:7px;border:0;background:var(--a-rose);color:#fff;font:600 10px Inter,sans-serif;cursor:pointer}
+.cv-sb-item.drop-over,.sb-tag-pill.drop-over{outline:2px solid var(--a-rose);background:var(--a-rose-bg)!important;color:var(--a-rose-tx)!important;transform:scale(1.03)}
+.sb-insp-newtag{display:flex;gap:4px;width:100%;margin-top:4px}
+.sb-insp-newtag input{flex:1;min-width:0;padding:4px 7px;border-radius:7px;border:1px solid var(--a-bd2);background:var(--a-bg);color:var(--a-txt);font:10.5px Inter,sans-serif;outline:none}
+.sb-insp-newtag button{padding:4px 8px;border-radius:7px;border:0;background:var(--a-rose);color:#fff;font:600 10px Inter,sans-serif;cursor:pointer}
+
+/* 2x Optical Sharpness Loupe Magnifier on Duplicate Review Card */
+.dm-loupe{position:absolute;width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,255,255,.78);box-shadow:0 10px 28px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:20;opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .15s,transform .15s;background-repeat:no-repeat}
+.dm-c-img:hover .dm-loupe{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* Toast & Reveal */
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:12px;background:#1c1d24;border:1px solid var(--line2);font-size:14px;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);transition:all .3s var(--ease);z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .85s var(--ease),transform .85s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}
+
+@media (max-width:1060px){
+  .nav-links{display:none}
+  .cv-shell{grid-template-columns:1fr}
+  .cv-left,.cv-right{display:none}
+  .strip-inner{grid-template-columns:repeat(2,1fr)}.strip-inner .stat:last-child{grid-column:span 2}
+  .span-7,.span-6,.span-5,.span-4{grid-column:span 12}
+  .steps,.os-grid,.dl-guide-body,.metric-grid{grid-template-columns:1fr}
+  .step::after{display:none}
+  .dm-cards{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:600px){
+  .wrap{width:calc(100% - 32px)}.hero{padding-top:48px}
+  .hero-aperture{padding:8px 14px}
+  .cv-photo-grid{grid-template-columns:repeat(2,1fr)}
+  .cv-qstart,.cv-subbar,.tb-win{display:none}
+  .dl-hub{padding:30px 18px}.section{padding:70px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1!important;transform:none!important}
+}
+</style>
+
+</head>
+<body>
+  <!-- Shared Lucide-style SVG symbols (zero OS emojis / Unicode UI glyphs) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cvLogoBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e11d48"/><stop offset="1" stop-color="#9f1239"/>
+      </linearGradient>
+      <symbol id="cv-logo" viewBox="0 0 64 64">
+        <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#cvLogoBg)" stroke="#fb7185" stroke-width="3"/>
+        <path d="M17 25v-6a2 2 0 0 1 2-2h6M39 17h6a2 2 0 0 1 2 2v6M47 39v6a2 2 0 0 1-2 2h-6M25 47h-6a2 2 0 0 1-2-2v-6" stroke="#fff1f2" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="8.5" fill="none" stroke="#fecdd3" stroke-width="4.2"/>
+        <circle cx="32" cy="32" r="3.6" fill="#fff"/>
+      </symbol>
+      <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
+      <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.36 12.7c-.03-2.16 1.76-3.2 1.84-3.25-1.01-1.47-2.57-1.67-3.13-1.7-1.32-.14-2.6.79-3.27.79-.68 0-1.72-.77-2.83-.75-1.45.02-2.79.85-3.54 2.15-1.52 2.63-.39 6.53 1.08 8.66.72 1.05 1.58 2.22 2.71 2.18 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.91-1.06 2.62-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.25-.86-2.28-3.5zM14.2 6.32c.6-.73 1-1.74.89-2.75-.86.04-1.91.57-2.53 1.3-.55.64-1.03 1.67-.9 2.66.96.07 1.94-.49 2.54-1.21z"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2c-2.3 0-3.8 1.8-3.8 4.4 0 1 .2 1.9.1 2.8-.2 1.1-1.5 2.4-2.4 4.2-.8 1.6-.8 3.2-.2 4.3-.9.3-1.7.9-1.7 1.8 0 1 1 1.6 2.5 1.6 1.3 0 2.3-.4 2.8-1 .8.3 1.7.5 2.7.5s1.9-.2 2.7-.5c.5.6 1.5 1 2.8 1 1.5 0 2.5-.6 2.5-1.6 0-.9-.8-1.5-1.7-1.8.6-1.1.6-2.7-.2-4.3-.9-1.8-2.2-3.1-2.4-4.2-.1-.9.1-1.8.1-2.8 0-2.6-1.5-4.4-3.8-4.4zm-1.4 3.4a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm2.8 0a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm-1.4 2.1c1 0 2 .5 2 1.1 0 .5-1 1.2-2 1.2s-2-.7-2-1.2c0-.6 1-1.1 2-1.1zm0 3.3c2.1 0 3.7 2.2 3.7 4.9 0 1.8-.9 3.1-2.3 3.4-.4-.6-1-.8-1.4-.8s-1 .2-1.4.8c-1.4-.3-2.3-1.6-2.3-3.4 0-2.7 1.6-4.9 3.7-4.9z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7 7 17"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6a2 2 0 0 1 1.5.67L12 6.2h6.5A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.3 10.6 19C5.4 14.3 2 11.2 2 7.5 2 4.4 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 2C19.6 2 22 4.4 22 7.5c0 3.7-3.4 6.8-8.6 11.5z"/></symbol>
+      <symbol id="i-heart-o" viewBox="0 0 24 24"><path d="M12 20.3 10.6 19C5.4 14.3 2 11.2 2 7.5 2 4.4 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 2C19.6 2 22 4.4 22 7.5c0 3.7-3.4 6.8-8.6 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="9" width="10" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9V3h6v6M10.5 5.5h0M13.5 5.5h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.9 8 10 4.6-1.1 8-5 8-10v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 20.5h7M12 16.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3h7.5l4.5 4.5v12A1.5 1.5 0 0 1 17 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12.5h7M8.5 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-blur" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-5m5 5V8m5 8v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-images" viewBox="0 0 24 24"><rect x="6" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8v10a2 2 0 0 0 2 2h12M10 12l2.5-2.5L16 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 5v6m4-6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM5 17l.8 2.2L8 20l-2.2.8L5 23l-.8-2.2L2 20l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-wand" viewBox="0 0 24 24"><path d="m15 4 5 5L8 21l-5-5zM13 6l5 5M4 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-dupes" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-loupe" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zM12 10.5v5M9.5 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-eject" viewBox="0 0 24 24"><path d="M5 17h14M12 5l7 8H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3v18M5 4h11l-2 4.5 2 4.5H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6M3 13a9 9 0 1 0 2.6-6.4L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12.5l9 4.5 9-4.5M3 17l9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+      <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <canvas id="wovenGlow" class="woven-glow" aria-hidden="true"></canvas>
+  <canvas id="wovenLines" class="woven-lines" aria-hidden="true"></canvas>
+  <div class="bg-cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" data-scroll="#top" href="#top"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></a>
+      <nav class="nav-links">
+        <a data-scroll="#preview" href="#preview">Try Interactive</a>
+        <a data-scroll="#features" href="#features">Features</a>
+        <a data-scroll="#how" href="#how">How it works</a>
+        <a data-scroll="#compare" href="#compare">Why ChronoVault</a>
+      </nav>
+      <a class="btn btn-sm btn-primary" data-scroll="#download" href="#download"><svg class="ico"><use href="#i-down"/></svg>Download</a>
+    </div>
+    <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO + FOCAL FILM ===================== -->
+    <section class="hero">
+      <div class="wrap hero-copy">
+        <div class="hero-aperture reveal">
+          <span class="ap-c ap-tl" aria-hidden="true"></span>
+          <span class="ap-c ap-tr" aria-hidden="true"></span>
+          <span class="ap-c ap-bl" aria-hidden="true"></span>
+          <span class="ap-c ap-br" aria-hidden="true"></span>
+          <h1>Your photo library,<br><span class="grad">finally in order.</span></h1>
+        </div>
+        <p class="lead reveal d1">Index, tag, browse, and export every photo right where it already lives — on your PC, USB stick, or external drive. <strong>0 files copied or moved. No editing. Ever.</strong></p>
+        <div class="cta-row reveal d2">
+          <a class="btn btn-lg btn-primary" id="heroDlBtn" data-cv="hero-download" data-placement="hero" href="#download"><svg class="ico" id="heroDlIcon"><use href="#i-win"/></svg><span id="heroDlLabel">Download for Windows</span></a>
+          <a class="btn btn-lg btn-ghost" data-scroll="#download" href="#download">All Platforms (Win · Mac · Linux)</a>
+        </div>
+        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.9.0</span> · Windows · macOS · Linux · Free · 100% Offline</p>
+      </div>
+
+      <!-- Focal 1-minute product film in a sleek ChronoVault cinema frame -->
+      <div class="wrap" id="film">
+        <div class="hero-film-stage reveal d3">
+          <div class="mock-glow" aria-hidden="true"></div>
+          <div class="film-chassis">
+            <div class="film-bar">
+              <div class="film-bar-l">
+                <svg class="tb-logo"><use href="#cv-logo"/></svg>
+                <b>ChronoVault</b>
+                <span class="film-tag">At a glance</span>
+              </div>
+              <div class="film-bar-r">
+                <span class="film-pill"><i></i>1080p · 1:00 · Narrated</span>
+              </div>
+            </div>
+            <div class="film" id="filmFrame"></div>
+          </div>
+        </div>
+        <p class="film-note">Concept preview video generated with AI — minor on-screen text artifacts are visual-only; interact with the real ChronoVault interface below.</p>
+      </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE 1:1 SANDBOX ===================== -->
+    <section class="section" id="preview">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Try ChronoVault Live</span>
+          <h2>Index · Tag · Browse · Export.</h2>
+          <p>Create your own custom tags, assign multiple tags per photo, drag cards onto sidebar tags or collections, switch all 5 views (<kbd>D</kbd> <kbd>G</kbd> <kbd>E</kbd> <kbd>C</kbd> <kbd>N</kbd>), or drop up to 5 of your own photos.</p>
+          <div class="theme-switch" role="group" aria-label="Preview app theme">
+            <button type="button" class="ts-btn active" data-app-theme="dark"><svg class="ico"><use href="#i-moon"/></svg>Obsidian Dark</button>
+            <button type="button" class="ts-btn" data-app-theme="light"><svg class="ico"><use href="#i-sun"/></svg>Gallery Paper</button>
+          </div>
+        </div>
+
+        <div class="mock-stage reveal d1" id="sandboxStage">
+          <div class="mock-glow" aria-hidden="true"></div>
+          <div class="cv-app" id="cvApp" data-theme="dark" tabindex="0">
+            <!-- Top Window Bar -->
+            <div class="cv-winbar">
+              <div class="cv-wb-left">
+                <svg class="tb-logo"><use href="#cv-logo"/></svg>
+                <b>ChronoVault</b>
+                <span class="cv-port-pill"><i></i>ChronoVault Portable</span>
+              </div>
+              <div class="cv-wb-right">
+                <span class="cv-eject-btn"><svg class="si-xs"><use href="#i-eject"/></svg>Eject</span>
+                <button type="button" class="cv-wb-date cv-wb-btn" id="sbHistoryBtn" title="Action History & Selective Undo (Ctrl+H)"><svg class="si-xs"><use href="#i-hist"/></svg>History <b id="sbHistBadge">0</b></button>
+                <button type="button" class="cv-wb-ico" id="appThemeQuick" title="Toggle Dark / Light theme"><svg><use href="#i-sun"/></svg></button>
+                <span class="cv-wb-ico" aria-hidden="true"><svg><use href="#i-gear"/></svg></span>
+                <div class="tb-win" aria-hidden="true"><i></i><i></i><i class="x"></i></div>
+              </div>
+            </div>
+
+            <!-- Main 3-column shell -->
+            <div class="cv-shell">
+              <!-- Left Sidebar (Interactive 1:1 Lucide SVG icons) -->
+              <aside class="cv-left">
+                <div class="cv-brand-row">
+                  <svg class="cv-brand-ico"><use href="#cv-logo"/></svg>
+                  <div><b>ChronoVault</b><small>Index · Tag · Browse · Export</small></div>
+                  <svg class="si-xs cv-chev"><use href="#i-chev-l"/></svg>
+                </div>
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Library</span></div>
+                <button type="button" class="cv-sb-item" data-view="dashboard"><svg class="si c-sky"><use href="#i-chart"/></svg>Dashboard<b>42 MB</b></button>
+                <button type="button" class="cv-sb-item active" data-sb="all"><svg class="si c-rose"><use href="#i-images"/></svg>All Media<b id="sbAll">12</b></button>
+                <button type="button" class="cv-sb-item" data-sb="fav"><svg class="si c-rose"><use href="#i-heart-o"/></svg>Favorites<b id="sbFav">4</b></button>
+                <button type="button" class="cv-sb-item" data-sb="untagged"><svg class="si c-mut"><use href="#i-tag"/></svg>Untagged<b id="sbUntag">4</b></button>
+                <button type="button" class="cv-sb-item" data-sb="rejected"><svg class="si c-rose"><use href="#i-trash"/></svg>Rejected<b id="sbRej">0</b></button>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Auto-Sorted Buckets</span></div>
+                <button type="button" class="cv-sb-item" data-sb="camera"><svg class="si c-sky"><use href="#i-cam"/></svg>Camera Photos<b id="sbCam">5</b></button>
+                <button type="button" class="cv-sb-item" data-sb="video"><svg class="si c-teal"><use href="#i-film"/></svg>Videos<b id="sbVid">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="screen"><svg class="si c-ind"><use href="#i-screen"/></svg>Screenshots<b id="sbScr">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="chat"><svg class="si c-purp"><use href="#i-chat"/></svg>WhatsApp / Chat<b id="sbChat">3</b></button>
+                <button type="button" class="cv-sb-item" data-sb="doc"><svg class="si c-amb"><use href="#i-doc"/></svg>Documents / Scans<b id="sbDoc">1</b></button>
+                <button type="button" class="cv-sb-item" data-sb="blur"><svg class="si c-rose"><use href="#i-blur"/></svg>Blurry / Too Dark<b id="sbBlur">1</b></button>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Collections</span><button type="button" class="sb-add-col" id="sbNewColBtn" title="Add selected to Collection"><svg class="si-xs"><use href="#i-plus"/></svg></button></div>
+                <div id="sbColsList"></div>
+
+                <div class="cv-sb-sec"><span class="sb-sec-l"><svg class="si-xs"><use href="#i-chev-d"/></svg>Tags</span><button type="button" class="sb-add-col" id="sbToggleTagIn" title="Create custom tag"><svg class="si-xs"><use href="#i-plus"/></svg></button></div>
+                <div class="sb-newtag-row" id="sbNewTagRow" hidden>
+                  <input type="text" id="sbNewTagIn" placeholder="New tag name…" maxlength="20" />
+                  <button type="button" id="sbNewTagAdd">Add</button>
+                </div>
+                <div class="sb-tags-list" id="sbTagsList"></div>
+
+                <div class="cv-sb-foot">
+                  <div class="cv-flush-btn"><svg class="si"><use href="#i-eject"/></svg>Flush &amp; Safe Eject</div>
+                  <div class="cv-vault-box">
+                    <span class="cv-vault-ic"><svg class="si c-em"><use href="#i-folder-plus"/></svg></span>
+                    <div><b>Active Vault <em>USB</em></b><small class="mono">C:\ChronoVault Portable</small></div>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Center Workspace -->
+              <div class="cv-center">
+                <!-- Primary Action Bar -->
+                <div class="cv-toolbar">
+                  <button type="button" class="cv-link-btn" id="sbAddCol"><svg class="ico"><use href="#i-layers"/></svg>+ Collection</button>
+                  <div class="cv-searchbox">
+                    <svg class="ico"><use href="#i-search"/></svg>
+                    <input type="text" id="sbSearch" class="sb-search-in" placeholder="Search alpine, chat, 2023, travel…" autocomplete="off" />
+                    <button type="button" class="sb-search-clear" id="sbSearchClear" hidden aria-label="Clear search"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                  </div>
+                  <button type="button" class="cv-tool-pill" id="sbAutoTag"><svg class="si-xs c-amb"><use href="#i-wand"/></svg>Auto-Tag</button>
+                  <button type="button" class="cv-tool-pill" id="sbDupes"><svg class="si-xs c-sky"><use href="#i-dupes"/></svg>Duplicates</button>
+                  <button type="button" class="cv-tool-pill" id="sbExport"><svg class="si-xs c-em"><use href="#i-down"/></svg>Export</button>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="cv-filters">
+                  <button type="button" class="cv-fp" data-sb="fav"><svg class="si-xs"><use href="#i-heart-o"/></svg>Favorites</button>
+                  <div class="cv-fp-grp">
+                    <button type="button" data-sb="camera"><svg class="si-xs"><use href="#i-cam"/></svg>Photos</button>
+                    <button type="button" data-sb="video"><svg class="si-xs"><use href="#i-film"/></svg>Videos</button>
+                    <button type="button" data-sb="screen"><svg class="si-xs"><use href="#i-screen"/></svg>Screens</button>
+                    <button type="button" data-sb="chat"><svg class="si-xs"><use href="#i-chat"/></svg>Chat</button>
+                    <button type="button" data-sb="doc"><svg class="si-xs"><use href="#i-doc"/></svg>Docs</button>
+                  </div>
+                  <span class="cv-fp-seg"><i class="on" data-sb="all">All</i><i data-sb="rejected"><svg class="si-xs"><use href="#i-x"/></svg>Reject</i></span>
+                  <button type="button" class="cv-fp rose ml" id="sbAutoAdv"><svg class="si-xs c-rose"><use href="#i-bolt"/></svg>Auto-Advance</button>
+                </div>
+
+                <!-- Sub-toolbar with LIVE scale, stacked & optional Drop Your Own Photos -->
+                <div class="cv-subbar">
+                  <button type="button" class="cv-fp rose" id="sbStackedBtn">Stacked</button>
+                  <button type="button" class="cv-fp sb-try-own" id="sbTryOwnBtn" title="Test real sharpness scoring on up to 5 of your own photos — stays 100% in your browser, never uploaded"><svg class="si-xs c-em"><use href="#i-folder-plus"/></svg>Try Your Own Photos (0% Upload)</button>
+                  <input type="file" id="sbFileIn" accept="image/*" multiple hidden />
+                  <button type="button" class="cv-fp" id="sbReset">Reset Demo</button>
+                  <div class="cv-scale">
+                    <span>S</span>
+                    <input type="range" id="appScale" min="2" max="4" step="1" value="3" aria-label="Grid density" />
+                    <span>L</span>
+                  </div>
+                </div>
+
+                <!-- Drag-and-drop overlay for optional local photo test -->
+                <div class="sb-drop-ov" id="sbDropOv" hidden>
+                  <svg class="ico"><use href="#i-folder-plus"/></svg>
+                  <b>Drop up to 5 of your own photos</b>
+                  <small>100% local in your browser RAM · real Sharpness &amp; resolution analysis · never uploaded</small>
+                </div>
+
+                <!-- Dynamic Main Canvas (Grid / Loupe / Compare / Survey / Dashboard) -->
+                <div class="cv-grid-wrap" id="sbCanvas"></div>
+
+                <!-- Bottom View Bar (All 5 views clickable!) -->
+                <div class="cv-bottombar">
+                  <div class="cv-views" id="sbViewBar">
+                    <button type="button" data-view="dashboard"><svg class="si-xs"><use href="#i-chart"/></svg>Dashboard <kbd>D</kbd></button>
+                    <button type="button" class="on" data-view="grid"><svg class="si-xs"><use href="#i-grid"/></svg>Grid <kbd>G</kbd></button>
+                    <button type="button" data-view="loupe"><svg class="si-xs"><use href="#i-loupe"/></svg>Loupe <kbd>E</kbd></button>
+                    <button type="button" data-view="compare"><svg class="si-xs"><use href="#i-compare"/></svg>Compare <kbd>C</kbd></button>
+                    <button type="button" data-view="survey"><svg class="si-xs"><use href="#i-grid"/></svg>Survey <kbd>N</kbd></button>
+                  </div>
+                  <div class="cv-status"><i class="dot"></i><span id="heroCount">12</span> shown · try F / X / Space / Ctrl+Z</div>
+                </div>
+
+                <!-- In-Sandbox Fanned 3-Photo Stack Confirmation Toast -->
+                <div class="sb-stack-toast" id="sbStackToast" aria-live="polite">
+                  <button type="button" class="sb-st-x" id="sbStClose" aria-label="Dismiss"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                  <div class="sb-st-fan" id="sbStFan"></div>
+                  <b id="sbStTitle">Iceland Trip</b>
+                  <small id="sbStSub">Collection · 3 photos added</small>
+                  <button type="button" class="sb-st-undo" id="sbStUndo"><svg class="si-xs"><use href="#i-undo"/></svg>Undo</button>
+                </div>
+
+                <!-- In-Sandbox Modal Layer (Duplicates / Action History / Export Studio) -->
+                <div class="sb-modal-bg" id="sbModal" hidden>
+                  <div class="sb-modal-box">
+                    <div class="sb-modal-h">
+                      <b id="sbModalTitle">Modal</b>
+                      <button type="button" class="sb-st-x" id="sbModalClose" aria-label="Close"><svg class="si-xs"><use href="#i-x"/></svg></button>
+                    </div>
+                    <div class="sb-modal-b" id="sbModalBody"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Inspector (Live Metadata & Clickable Tag Chips) -->
+              <aside class="cv-right">
+                <div class="cv-insp-empty" id="sbInsp"></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MAIN FEATURES ===================== -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Main Features</span>
+          <h2>Everything you need to organize.<br>Nothing that touches your pixels.</h2>
+        </div>
+
+        <div class="bento">
+          <!-- Interactive 1:1 Duplicate & Similar Photo Review -->
+          <article class="card span-7 reveal">
+            <div class="card-vis vis-dupe-modal">
+              <div class="dm-head">
+                <div><b>Duplicate &amp; Similar Photo Review</b><small id="dmSummary">Exact extras: 0 · Similar extras: 3 · Click a card or Reject Extras</small></div>
+                <div class="dm-actions">
+                  <span class="dm-sl">Similarity ≤ 8</span>
+                  <button type="button" class="dm-btn" id="dmRejectBtn">Reject All Extras (3)</button>
+                </div>
+              </div>
+              <div class="dm-group">
+                <div class="dm-gbar"><span class="dm-tag">SIMILAR ≤ 6</span><small>4 burst shots · 1 sharpest · 3 extra</small><span class="dm-cmp">Compare</span></div>
+                <div class="dm-cards" id="dupeModalGrid"></div>
+              </div>
+            </div>
+            <div class="card-copy">
+              <h3>Duplicate &amp; Similar Photo Review</h3>
+              <p>Groups exact SHA-256 copies and pHash near-duplicates automatically. Scores every shot by <strong>Sharpness</strong> so you pick the crispest frame and mark extras as Rejected (<kbd>X</kbd>) before deleting.</p>
+            </div>
+          </article>
+
+          <!-- Auto-Sorted Buckets -->
+          <article class="card span-5 reveal d1">
+            <div class="card-vis vis-buckets">
+              <div class="bucket"><svg class="bk-ico c1"><use href="#i-cam"/></svg>Camera Photos<b>110</b><i style="--w:86%"></i></div>
+              <div class="bucket"><svg class="bk-ico c5"><use href="#i-chat"/></svg>WhatsApp / Chat<b>68</b><i style="--w:56%"></i></div>
+              <div class="bucket"><svg class="bk-ico c2"><use href="#i-screen"/></svg>Screenshots<b>12</b><i style="--w:22%"></i></div>
+              <div class="bucket"><svg class="bk-ico c3"><use href="#i-doc"/></svg>Documents / Scans<b>8</b><i style="--w:16%"></i></div>
+              <div class="bucket"><svg class="bk-ico c4"><use href="#i-blur"/></svg>Blurry / Too Dark<b>5</b><i style="--w:11%"></i></div>
+            </div>
+            <div class="card-copy">
+              <h3>Auto-Sorted Buckets</h3>
+              <p>Separates Camera Photos, Videos, Screenshots, WhatsApp / Chat images, Documents, and Blurry / Too Dark shots automatically — without moving a single file on disk.</p>
+            </div>
+          </article>
+
+          <!-- Burst Stacks, Loupe & Compare -->
+          <article class="card span-4 reveal">
+            <div class="card-vis vis-cull">
+              <div class="loupe" id="cullLoupe"></div>
+              <div class="cull-strip" id="cullStrip"></div>
+              <div class="cull-keys"><kbd>Space</kbd> Loupe <kbd class="k-fav">F</kbd> Favorite <kbd class="k-rej">X</kbd> Reject</div>
+            </div>
+            <div class="card-copy">
+              <h3>Burst Stacks, Loupe &amp; Compare</h3>
+              <p>Group rapid burst shots with automatic <strong>Best</strong> sharpness picks. Inspect full-res with <kbd>Space</kbd>, favorite with <kbd>F</kbd>, reject with <kbd>X</kbd>, or compare side by side.</p>
+            </div>
+          </article>
+
+          <!-- Custom Multi-Tagging & Search Studio -->
+          <article class="card span-4 reveal d1">
+            <div class="card-vis vis-search">
+              <div class="q-bar"><svg class="ico"><use href="#i-search"/></svg><span class="q-chip t2">Travel</span><span class="q-op">AND</span><span class="q-chip t4">2024</span><span class="q-op not">NOT</span><span class="q-chip t6">Rejected</span></div>
+              <div class="q-res"><span id="qCount">0</span> results · <span class="mono">4 ms</span></div>
+              <div class="q-grid" id="qGrid"></div>
+            </div>
+            <div class="card-copy">
+              <h3>Custom Multi-Tags &amp; Search Studio</h3>
+              <p>Create your own custom tags, assign multiple tags to any photo without moving files, and combine tags with AND / OR / NOT to search your entire indexed library in milliseconds.</p>
+            </div>
+          </article>
+
+          <!-- Action History & Selective Undo -->
+          <article class="card span-4 reveal d2">
+            <div class="card-vis vis-history">
+              <div class="h-row"><i class="h-dot"></i>Tagged 24 photos <b>Travel</b><span>now</span></div>
+              <div class="h-row"><i class="h-dot"></i>Marked 13 extras <b class="rej">Rejected</b><span>2m</span></div>
+              <div class="h-row undo"><i class="h-dot"></i>Favorited 8 shots<span class="h-btn"><svg class="si-xs"><use href="#i-undo"/></svg>Undo</span></div>
+              <div class="h-row"><i class="h-dot"></i>Linked <b>AllPhotos</b><span>9m</span></div>
+            </div>
+            <div class="card-copy">
+              <h3>Action History &amp; Selective Undo</h3>
+              <p>Every tag, favorite, and reject is journaled. Press <kbd>Ctrl Z</kbd> to undo the last step or <kbd>Ctrl H</kbd> to rewind any specific action safely.</p>
+            </div>
+          </article>
+
+          <!-- Portable USB Vault -->
+          <article class="card span-6 reveal">
+            <div class="card-vis vis-drive">
+              <div class="drive">
+                <svg class="drive-ico"><use href="#i-usb"/></svg>
+                <div class="drive-letter"><span class="dl-old">E:\</span><span class="dl-new">G:\</span></div>
+                <div class="drive-path mono">Active Vault USB · relative paths</div>
+                <div class="drive-ok"><svg><use href="#i-check"/></svg>Flush &amp; Safe Eject ready · 0 broken links</div>
+              </div>
+            </div>
+            <div class="card-copy">
+              <h3>Portable USB Vault</h3>
+              <p>Relative paths and a vault marker keep your catalog working across any Windows PC even when drive letters change. Click <strong>Flush &amp; Safe Eject</strong> to close SQLite WAL cleanly before unplugging.</p>
+            </div>
+          </article>
+
+          <!-- Export Studio -->
+          <article class="card span-6 reveal d1">
+            <div class="card-vis vis-export">
+              <div class="ex-tiles" id="exTiles"></div>
+              <div class="ex-arrow">→</div>
+              <div class="ex-folder"><svg><use href="#i-folder"/></svg><span>Share · Favorites 2024</span><b>24 photos</b></div>
+            </div>
+            <div class="card-copy">
+              <h3>Export Studio</h3>
+              <p>Copy Favorites, tags, collections, or date ranges into share-ready folders in one click. Original files stay completely untouched.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Quick Start</span>
+          <h2>Three steps. Zero files copied.</h2>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><span class="step-n">1</span><h3>Link Photo Folders</h3><p>Unzip anywhere — desktop, USB stick, or external SSD. Click <b>Link Folders</b> and pick your main photo folder; all nested subfolders index automatically.</p></div>
+          <div class="step reveal d1"><span class="step-n">2</span><h3>Tag, Mark &amp; Auto-Tag</h3><p>Browse Auto-Sorted Buckets, favorite (<kbd>F</kbd>), reject blurry/extra duplicates (<kbd>X</kbd>), and group photos into Collections without moving them.</p></div>
+          <div class="step reveal d2"><span class="step-n">3</span><h3>Export Selection</h3><p>Use Search Studio to filter in milliseconds, export share-ready folders, and carry your entire vault on one drive.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== COMPARE ===================== -->
+    <section class="section" id="compare">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">No editing, by design</span>
+          <h2>The organizer that respects your originals.</h2>
+          <p>Heavy photo editors want to import, convert, and lock you into subscriptions. File Explorer can't compare bursts or deduplicate. ChronoVault does one job cleanly.</p>
+        </div>
+        <div class="table-wrap reveal d1">
+          <table class="cmp">
+            <thead><tr><th></th><th class="us"><svg class="tb-logo"><use href="#cv-logo"/></svg>ChronoVault</th><th>Photo editing suites</th><th>File Explorer</th></tr></thead>
+            <tbody>
+              <tr><td>Indexes photos in place (0 files copied)</td><td class="us y">●</td><td class="n">Import</td><td class="y">●</td></tr>
+              <tr><td>Auto-Sorted Buckets (Chat, Screens, Blurry)</td><td class="us y">●</td><td class="n">—</td><td class="n">—</td></tr>
+              <tr><td>Duplicate &amp; burst review by Sharpness</td><td class="us y">●</td><td class="p">Add-on</td><td class="n">—</td></tr>
+              <tr><td>Multi-tag AND / OR / NOT Search Studio</td><td class="us y">●</td><td class="p">Partial</td><td class="n">—</td></tr>
+              <tr><td>Runs portable from a USB drive</td><td class="us y">●</td><td class="n">—</td><td class="y">●</td></tr>
+              <tr><td>Never modifies original photos</td><td class="us y">●</td><td class="p">Depends</td><td class="y">●</td></tr>
+              <tr><td>Price</td><td class="us"><b>Free</b></td><td>Subscription</td><td>Built-in</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tech reveal d2">
+          <div><b>Rust</b><span>engine</span></div>
+          <div><b>SQLite WAL + FTS5</b><span>catalog &amp; search</span></div>
+          <div><b>SHA-256 + pHash</b><span>duplicate &amp; sharpness</span></div>
+          <div><b>Tauri v2</b><span>lightweight native shell</span></div>
+          <div><b>JPEG · PNG · WebP · HEIC · RAW · MP4</b><span>13 formats</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DOWNLOAD (WINDOWS · MACOS · LINUX) ===================== -->
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="dl-hub reveal">
+          <div class="dl-hub-head">
+            <svg class="dl-logo"><use href="#cv-logo"/></svg>
+            <span class="eyebrow">Download ChronoVault</span>
+            <h2>Pick your operating system.</h2>
+            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.9.0</span> · 100% offline · zero telemetry · free for personal use</p>
+          </div>
+
+          <div class="os-grid" id="osGrid">
+            <!-- Windows Card -->
+            <article class="os-card" data-os="windows">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-win">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-win"/></svg>
+              </div>
+              <h3>Windows</h3>
+              <p class="os-meta" data-os-meta="windows">Windows 10/11 · x64 · Portable .zip</p>
+              <div class="os-size mono" data-os-size="windows">~38 MB</div>
+              <a class="os-dl-btn" data-os-dl="windows" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .zip</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+
+            <!-- macOS Card -->
+            <article class="os-card" data-os="macos">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-mac">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-apple"/></svg>
+              </div>
+              <h3>macOS</h3>
+              <p class="os-meta" data-os-meta="macos">Apple Silicon &amp; Intel · Universal .dmg</p>
+              <div class="os-size mono" data-os-size="macos">Universal</div>
+              <a class="os-dl-btn" data-os-dl="macos" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .dmg</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+
+            <!-- Linux Card -->
+            <article class="os-card" data-os="linux">
+              <div class="os-rec-badge" hidden>Recommended for you</div>
+              <div class="os-logo-wrap os-lin">
+                <span class="os-ring" aria-hidden="true"></span>
+                <svg class="os-logo" aria-hidden="true"><use href="#i-linux"/></svg>
+              </div>
+              <h3>Linux</h3>
+              <p class="os-meta" data-os-meta="linux">x86_64 · Portable .AppImage</p>
+              <div class="os-size mono" data-os-size="linux">AppImage</div>
+              <a class="os-dl-btn" data-os-dl="linux" data-placement="os-card" href="#download" target="_blank" rel="noopener">
+                <span class="os-btn-ico">
+                  <svg class="ic-down"><use href="#i-down"/></svg>
+                  <svg class="ic-check"><use href="#i-check"/></svg>
+                </span>
+                <span class="os-btn-txt">Download .AppImage</span>
+                <span class="os-btn-bar" aria-hidden="true"></span>
+              </a>
+            </article>
+          </div>
+
+          <!-- Dynamic OS-Specific Quick Start + Checksum Drawer -->
+          <div class="dl-guide" id="dlGuide">
+            <div class="dl-guide-tabs" role="tablist" aria-label="Install instructions by OS">
+              <button type="button" class="dg-tab active" data-guide-os="windows"><svg class="si-xs"><use href="#i-win"/></svg>Windows Guide</button>
+              <button type="button" class="dg-tab" data-guide-os="macos"><svg class="si-xs"><use href="#i-apple"/></svg>macOS Guide</button>
+              <button type="button" class="dg-tab" data-guide-os="linux"><svg class="si-xs"><use href="#i-linux"/></svg>Linux Guide</button>
+            </div>
+            <div class="dl-guide-body" id="dlGuideBody"></div>
+            <div class="sha" id="dlShaBar" hidden>
+              <span class="sha-l">SHA-256</span>
+              <code class="mono" id="dlShaVal">—</code>
+              <button type="button" class="sha-btn" id="dlShaCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+            </div>
+            <div class="req"><svg><use href="#i-shield"/></svg><span id="dlReqText">100% offline · zero telemetry · never modifies or copies your original photos.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LIVE VISUAL COUNTERS ===================== -->
+    <section class="stats-bar" aria-label="Live visitor and download counters">
+      <div class="wrap">
+        <div class="metric-grid reveal">
+          <div class="metric-card m-visits">
+            <div class="mc-icon"><svg><use href="#i-eye"/></svg></div>
+            <div class="mc-body">
+              <div class="mc-num mono" id="statVisits">—</div>
+              <div class="mc-lbl"><i class="mc-dot"></i>Page Visitors</div>
+            </div>
+          </div>
+          <div class="metric-card m-downloads">
+            <div class="mc-icon"><svg><use href="#i-down"/></svg></div>
+            <div class="mc-body">
+              <div class="mc-num mono" id="statDownloads">—</div>
+              <div class="mc-lbl"><i class="mc-dot"></i>Total Downloads</div>
+              <div class="mc-os-pills mono" id="statOsPills" aria-label="Downloads by operating system">
+                <span><svg><use href="#i-win"/></svg><b id="statWin">0</b></span>
+                <span><svg><use href="#i-apple"/></svg><b id="statMac">0</b></span>
+                <span><svg><use href="#i-linux"/></svg><b id="statLin">0</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-inner">
+      <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></div>
+      <div class="foot-links">
+        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.9.0</span> · © <span id="year">2026</span></span>
+        <button type="button" class="foot-cl" id="openChangelogFoot">Release Notes</button>
+      </div>
+      <a class="btn btn-sm btn-ghost" data-scroll="#top" href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- ===================== CHANGELOG MODAL ===================== -->
+  <div class="cl-backdrop" id="changelogModal" hidden role="dialog" aria-modal="true" aria-label="ChronoVault Release Notes">
+    <div class="cl-card">
+      <div class="cl-head">
+        <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>Release Notes</span></div>
+        <button type="button" class="cl-x" id="closeChangelog" aria-label="Close"><svg class="si"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="cl-body">
+        <div class="cl-rel"><div class="cl-ver"><b>v2.9.0</b><span>Current · Dec 2026</span></div><ul><li>Added customizable Keyboard Shortcuts in Settings (click-to-record, conflict auto-swap, per-action &amp; full reset, OS-aware ⌘/Ctrl display).</li><li>Added native macOS smoothness: left-side traffic lights, native Edit menu for ⌘C/⌘V, and smart <code>.app</code> portable/user-data vault resolution.</li><li>Added Linux AppImage smoothness: <code>$APPIMAGE</code> portable path resolution and FreeDesktop D-Bus file highlighting in Show in Folder.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.3</b><span>Dec 2026</span></div><ul><li>Added fanned 3-photo stack drag ghost when dragging multiple photos onto Collections or Tags.</li><li>Added Keyboard Shortcuts HUD overlay (press <kbd>?</kbd> anytime).</li><li>Added opt-in Subtle Tactile UI Sounds toggle in Settings.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.2</b><span>Dec 2026</span></div><ul><li>Added floating fanned 3-photo stack confirmation cards for Collections, Batch Tagging, Export Studio, and Batch Reject with 1-click Undo.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.8.1</b><span>Dec 2026</span></div><ul><li>Updated embedded Windows application icon and standardized portable vault layout (<code>ChronoVault Portable/</code>).</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.0</b><span>Link-Only Edition</span></div><ul><li>Switched to 100% Link-Only recursive indexing — 0 files copied or moved, portable relative paths across drive letters, safe unlink, and Flush &amp; Safe Eject.</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>window.CV = {"version":"2.9.0","released":"2026-12-29","trackEndpoint":"/api/track","releases":{"windows":{"os":"windows","label":"Windows","arch":"Windows 10/11 · x64","format":"Portable .zip","version":"2.9.0","fileName":"ChronoVault-Portable-v2.9.0-win-x64.zip","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-Portable-v2.9.0-win-x64.zip","available":true},"macos":{"os":"macos","label":"macOS","arch":"Apple Silicon & Intel","format":"Universal .dmg","version":"2.9.0","fileName":"ChronoVault-v2.9.0-macos-universal.dmg","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-macos-universal.dmg","available":true},"linux":{"os":"linux","label":"Linux","arch":"x86_64 · AppImage","format":"Portable .AppImage","version":"2.9.0","fileName":"ChronoVault-v2.9.0-linux-x64.AppImage","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.9.0/ChronoVault-v2.9.0-linux-x64.AppImage","available":true}},"film":{"youtubeId":"","driveId":"1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU"},"stats":{"visits":0,"downloads":0,"downloadsByOs":{"windows":0,"macos":0,"linux":0}}};</script>
+  <script>
+(function () {
+  'use strict';
+  var CV = window.CV || {};
+  var R = CV.release || {};
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+  /* ---------------- Real free stock photos (curated Unsplash via Picsum CDN) ---------------- */
+  var STOCK_IDS = [10, 11, 13, 14, 15, 16, 17, 28, 29, 43, 49, 54, 57, 65, 74, 82, 103, 110, 122, 128, 137, 164, 177, 184, 193, 218, 235, 249, 256, 274];
+  var uid = 0;
+  function stockUrl(seed, w, h) {
+    var id = STOCK_IDS[Math.abs(seed) % STOCK_IDS.length];
+    return 'https://picsum.photos/id/' + id + '/' + (w || 480) + '/' + (h || 320);
+  }
+  function tile(seed, extra, w, h) {
+    var d = document.createElement('div');
+    d.className = 'ph' + (extra ? ' ' + extra : '');
+    d.innerHTML = '<img src="' + stockUrl(seed, w, h) + '" alt="Sample photo" loading="lazy" decoding="async" /><span class="flag"></span>';
+    return d;
+  }
+  var ICON_HEART = '<svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>';
+  var ICON_REJ = '<svg viewBox="0 0 24 24"><use href="#i-x"/></svg>';
+
+  window.addEventListener('pointermove', function (e) {
+    document.documentElement.style.setProperty('--cx', e.clientX + 'px');
+    document.documentElement.style.setProperty('--cy', e.clientY + 'px');
+  }, { passive: true });
+
+  /* ---------------- GPU-Accelerated 60fps Woven Color-Ribbon Background ---------------- */
+  (function initWovenBg() {
+    var cvG = $('#wovenGlow'), cvL = $('#wovenLines');
+    if (!cvG || !cvL || !cvG.getContext) return;
+    var ctxG = cvG.getContext('2d', { alpha: false });
+    var ctxL = cvL.getContext('2d');
+    var W = 0, H = 0, GW = 0, GH = 0;
+    var SCALE = 0.25; // Quarter-res glow canvas -> 16x fewer pixels + GPU CSS blur = locked 60fps!
+    var seams = [];
+    var smoothY = window.scrollY || 0;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var RIBBONS = [
+      { g: 'rgba(225,29,72,0.24)',  l: 'rgba(251,113,133,0.22)', phase: 0.0, amp: 0.34, width: 34, speed: 0.32 },
+      { g: 'rgba(168,85,247,0.20)', l: 'rgba(192,132,252,0.18)', phase: 1.3, amp: 0.30, width: 30, speed: 0.26 },
+      { g: 'rgba(56,189,248,0.18)', l: 'rgba(125,211,252,0.17)', phase: 2.5, amp: 0.28, width: 28, speed: 0.36 },
+      { g: 'rgba(16,185,129,0.16)', l: 'rgba(52,211,153,0.16)',  phase: 3.7, amp: 0.26, width: 26, speed: 0.24 },
+      { g: 'rgba(245,158,11,0.13)', l: 'rgba(251,191,36,0.14)',  phase: 4.9, amp: 0.24, width: 24, speed: 0.29 }
+    ];
+
+    function measure() {
+      W = window.innerWidth; H = window.innerHeight;
+      GW = Math.max(160, Math.round(W * SCALE));
+      GH = Math.max(120, Math.round(H * SCALE));
+      cvG.width = GW; cvG.height = GH;
+      cvL.width = W;  cvL.height = H;
+      seams = $('main > section').map(function (sec) {
+        return sec.getBoundingClientRect().top + (window.scrollY || 0);
+      });
+    }
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    setTimeout(measure, 900);
+
+    function convergenceAt(docY) {
+      var best = 1;
+      for (var i = 0; i < seams.length; i++) {
+        var dist = Math.abs(docY - seams[i]);
+        if (dist < 260) {
+          var u = dist / 260;
+          var pinch = 0.06 + 0.94 * (u * u * (3 - 2 * u));
+          if (pinch < best) best = pinch;
+        }
+      }
+      return best;
+    }
+
+    function draw(now) {
+      var targetY = window.scrollY || 0;
+      var diff = targetY - smoothY;
+      smoothY = (reduced || Math.abs(diff) < 0.8) ? targetY : smoothY + diff * 0.45;
+      var t = reduced ? 1.2 : now * 0.00045;
+
+      // 1) Quarter-res glow ribbons (zero ctx.filter -> pure GPU blur!)
+      ctxG.globalCompositeOperation = 'source-over';
+      ctxG.fillStyle = '#07080c';
+      ctxG.fillRect(0, 0, GW, GH);
+      ctxG.globalCompositeOperation = 'lighter';
+
+      // 2) Full-res crisp 1.5px silk core threads
+      ctxL.clearRect(0, 0, W, H);
+      ctxL.globalCompositeOperation = 'lighter';
+
+      // 4) Contextual ambient color shift per section chapter
+      var secIdx = 0;
+      for (var si = 0; si < seams.length; si++) { if (smoothY + H * 0.4 >= seams[si]) secIdx = si; }
+      var WEIGHTS = [
+        [1.15, 0.90, 0.80, 0.70, 0.65], // Hero: Crimson-Rose lead
+        [0.80, 1.20, 0.95, 0.85, 1.10], // Sandbox: Violet & Warm Amber
+        [1.00, 0.95, 1.20, 0.85, 0.75], // Features: Sapphire & Rose
+        [0.85, 0.85, 1.00, 1.15, 1.05], // How it works: Emerald & Amber
+        [1.05, 0.90, 0.95, 1.00, 0.80], // Compare
+        [0.75, 0.80, 0.95, 1.35, 0.85]  // Download & Counters: Emerald lead
+      ];
+      var wSet = WEIGHTS[Math.min(secIdx, WEIGHTS.length - 1)];
+
+      var steps = 32;
+      var dy = (H + 120) / steps;
+
+      for (var r = 0; r < RIBBONS.length; r++) {
+        var rb = RIBBONS[r];
+        var wm = wSet[r] || 1;
+        var pts = [];
+        for (var s = 0; s <= steps; s++) {
+          var sy = -60 + s * dy;
+          var docY = smoothY + sy;
+          var pinch = convergenceAt(docY);
+          var wave = Math.sin(docY * 0.0024 + rb.phase + t * rb.speed) * 0.72 +
+                     Math.cos(docY * 0.0052 - rb.phase * 0.8 + t * 0.22) * 0.28;
+          var drift = Math.sin(docY * 0.0009 + t * 0.18) * W * 0.08;
+          pts.push([W * 0.5 + drift + wave * W * rb.amp * pinch, sy]);
+        }
+
+        // Glow ribbon on quarter-res canvas
+        ctxG.globalAlpha = Math.min(1, wm);
+        ctxG.beginPath();
+        ctxG.moveTo(pts[0][0] * SCALE, pts[0][1] * SCALE);
+        for (var k = 1; k < pts.length - 1; k++) {
+          var mx = (pts[k][0] + pts[k + 1][0]) * 0.5 * SCALE;
+          var my = (pts[k][1] + pts[k + 1][1]) * 0.5 * SCALE;
+          ctxG.quadraticCurveTo(pts[k][0] * SCALE, pts[k][1] * SCALE, mx, my);
+        }
+        ctxG.lineTo(pts[pts.length - 1][0] * SCALE, pts[pts.length - 1][1] * SCALE);
+        ctxG.strokeStyle = rb.g;
+        ctxG.lineWidth = rb.width * (0.9 + wm * 0.14);
+        ctxG.lineCap = 'round';
+        ctxG.stroke();
+
+        // Silk thread on 1x canvas
+        ctxL.globalAlpha = Math.min(1, wm);
+        ctxL.beginPath();
+        ctxL.moveTo(pts[0][0], pts[0][1]);
+        for (var m = 1; m < pts.length - 1; m++) {
+          var lmx = (pts[m][0] + pts[m + 1][0]) * 0.5;
+          var lmy = (pts[m][1] + pts[m + 1][1]) * 0.5;
+          ctxL.quadraticCurveTo(pts[m][0], pts[m][1], lmx, lmy);
+        }
+        ctxL.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        ctxL.strokeStyle = rb.l;
+        ctxL.lineWidth = 1.5;
+        ctxL.stroke();
+      }
+      ctxG.globalAlpha = 1;
+      ctxL.globalAlpha = 1;
+
+      if (!reduced) requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  })();
+
+  /* ---------------- Data binding + Multi-OS Hub + Live Analytics ---------------- */
+  function fmtSize(b) { if (!b) return '—'; var mb = b / 1048576; return (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + ' MB'; }
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+
+  var RELEASES = CV.releases || {
+    windows: R,
+    macos: { os: 'macos', label: 'macOS', arch: 'Apple Silicon & Intel', format: 'Universal .dmg', available: false, url: '' },
+    linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' }
+  };
+  var APP_VERSION = CV.version || R.version || '2.9.0';
+  $('[data-cv="version-label"]').forEach(function (el) { el.textContent = 'v' + APP_VERSION; });
+  $('#year').textContent = new Date().getFullYear();
+
+  /* Privacy-friendly client context (zero cookies, zero IPs stored) */
+  function detectClientContext() {
+    var ua = navigator.userAgent || '';
+    var plat = (navigator.platform || '').toLowerCase();
+    var visitorOs = 'Other';
+    if (/iphone|ipad|ipod/i.test(ua)) visitorOs = 'iOS';
+    else if (/android/i.test(ua)) visitorOs = 'Android';
+    else if (/win/i.test(plat) || /windows/i.test(ua)) visitorOs = 'Windows';
+    else if (/mac/i.test(plat) || /macintosh/i.test(ua)) visitorOs = 'macOS';
+    else if (/linux/i.test(plat) || /linux/i.test(ua)) visitorOs = 'Linux';
+
+    var device = 'Desktop';
+    if (/ipad|tablet/i.test(ua) || (window.innerWidth >= 600 && window.innerWidth <= 1024 && 'ontouchstart' in window)) device = 'Tablet';
+    else if (/mobi|iphone|android/i.test(ua) || window.innerWidth < 600) device = 'Mobile';
+
+    var referrer = 'Direct';
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var utm = params.get('utm_source') || params.get('ref');
+      if (utm) {
+        referrer = 'utm:' + utm;
+      } else if (document.referrer) {
+        var host = new URL(document.referrer).hostname.replace(/^www\./, '');
+        if (host && host !== window.location.hostname) referrer = host;
+      }
+    } catch (e) {}
+
+    return {
+      visitorOs: visitorOs,
+      device: device,
+      language: (navigator.language || 'en').slice(0, 12),
+      referrer: referrer
+    };
+  }
+  var clientCtx = detectClientContext();
+  var sandboxState = 'No'; // 'No' | 'Interacted' | 'Own Photos'
+
+  var hasGAS = typeof google !== 'undefined' && google.script && google.script.run;
+  var trackEndpoint = CV.trackEndpoint || ''; // Set to '/api/track' on Cloudflare Pages
+  var geoInfo = { code: '', name: '' };
+  var geoReady = (function detectCountry() {
+    if (trackEndpoint) return Promise.resolve(); // Cloudflare Pages Function reads request.cf.country server-side!
+    var regionNames = null;
+    try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+    return fetch('https://api.country.is/')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.country) {
+          geoInfo.code = String(d.country).toUpperCase().slice(0, 2);
+          geoInfo.name = (regionNames && regionNames.of(geoInfo.code)) || geoInfo.code;
+        }
+      })
+      .catch(function () {
+        try { geoInfo.name = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown'; } catch (e) {}
+      });
+  })();
+
+  function renderStats(st) {
+    if (!st) return;
+    var v = $('#statVisits'), d = $('#statDownloads');
+    if (v && typeof st.visits === 'number') v.textContent = st.visits.toLocaleString();
+    if (d && typeof st.downloads === 'number') d.textContent = st.downloads.toLocaleString();
+    if (st.downloadsByOs) {
+      if ($('#statWin')) $('#statWin').textContent = (st.downloadsByOs.windows || 0).toLocaleString();
+      if ($('#statMac')) $('#statMac').textContent = (st.downloadsByOs.macos || 0).toLocaleString();
+      if ($('#statLin')) $('#statLin').textContent = (st.downloadsByOs.linux || 0).toLocaleString();
+    }
+  }
+
+  function sendAnalytics(eventName, extra) {
+    var payload = Object.assign({
+      event: eventName,
+      countryCode: geoInfo.code,
+      countryName: geoInfo.name,
+      visitorOs: clientCtx.visitorOs,
+      device: clientCtx.device,
+      language: clientCtx.language,
+      referrer: clientCtx.referrer,
+      sandbox: sandboxState
+    }, extra || {});
+
+    if (hasGAS) {
+      if (eventName === 'Download') {
+        google.script.run.withSuccessHandler(renderStats).recordDownload(payload);
+      } else {
+        google.script.run.withSuccessHandler(renderStats).recordVisit(payload);
+      }
+    } else if (trackEndpoint) {
+      fetch(trackEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.stats) renderStats(d.stats);
+      }).catch(function () {});
+    }
+  }
+
+  renderStats(CV.stats || { visits: 1, downloads: 0, downloadsByOs: { windows: 0, macos: 0, linux: 0 } });
+  geoReady.then(function () {
+    try {
+      if (!sessionStorage.getItem('cv_visited')) {
+        sessionStorage.setItem('cv_visited', '1');
+        sendAnalytics('Visit');
+      }
+    } catch (e) { sendAnalytics('Visit'); }
+  });
+
+  /* OS-specific Quick Start Guides */
+  var OS_GUIDES = {
+    windows: {
+      steps: [
+        ['Unzip anywhere', 'Desktop, USB stick, or external SSD. No installer, no registry writes.'],
+        ['Run ChronoVault.exe', 'If Windows SmartScreen appears on this unsigned indie build, click <em>More info → Run anyway</em>.'],
+        ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.']
+      ],
+      req: '100% offline · zero telemetry · requires Windows 10/11 64-bit with Edge WebView2 (pre-installed).'
+    },
+    macos: {
+      steps: [
+        ['Open the Universal .dmg', 'Drag <b>ChronoVault.app</b> to Applications — or onto an external SSD for portable mode.'],
+        ['First launch (unsigned build)', 'Right-click <b>ChronoVault.app → Open</b>, or run <code>xattr -cr /Applications/ChronoVault.app</code> in Terminal.'],
+        ['Link your photo folders', 'Click <em>Link Folders</em>. Native ⌘ shortcuts and traffic lights included.']
+      ],
+      req: '100% offline · zero telemetry · Universal binary for Apple Silicon (M1–M4) & Intel Macs (macOS 12+).'
+    },
+    linux: {
+      steps: [
+        ['Make executable', 'Right-click <b>ChronoVault.AppImage → Properties → Allow executing</b>, or run <code>chmod +x ChronoVault*.AppImage</code>.'],
+        ['Run anywhere', 'Double-click or launch from terminal. Portable vault saves right next to the AppImage.'],
+        ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.']
+      ],
+      req: '100% offline · zero telemetry · x86_64 AppImage with native FreeDesktop file-manager reveal.'
+    }
+  };
+
+  var activeGuideOs = clientCtx.visitorOs === 'macOS' ? 'macos' : clientCtx.visitorOs === 'Linux' ? 'linux' : 'windows';
+
+  function selectGuideOs(osKey) {
+    activeGuideOs = osKey;
+    $('.os-card').forEach(function (c) { c.classList.toggle('selected', c.getAttribute('data-os') === osKey); });
+    $('.dg-tab').forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-guide-os') === osKey); });
+    var g = OS_GUIDES[osKey] || OS_GUIDES.windows;
+    var body = $('#dlGuideBody');
+    if (body) {
+      body.innerHTML = g.steps.map(function (s, idx) {
+        return '<div class="dls"><span>' + (idx + 1) + '</span><div><b>' + s[0] + '</b><p>' + s[1] + '</p></div></div>';
+      }).join('');
+    }
+    if ($('#dlReqText')) $('#dlReqText').textContent = g.req;
+    var rel = RELEASES[osKey] || {};
+    var shaBar = $('#dlShaBar');
+    if (shaBar) {
+      if (rel.sha256) {
+        shaBar.hidden = false;
+        $('#dlShaVal').textContent = rel.sha256;
+      } else {
+        shaBar.hidden = true;
+      }
+    }
+  }
+
+  if ($('#dlShaCopy')) {
+    $('#dlShaCopy').addEventListener('click', function () {
+      var val = $('#dlShaVal').textContent;
+      if (navigator.clipboard && val) {
+        navigator.clipboard.writeText(val).then(function () { toast('SHA-256 copied to clipboard'); });
+      }
+    });
+  }
+
+  /* Bind all 3 OS Cards + Download Animations */
+  var OS_LABELS = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+  var OS_ICONS = { windows: '#i-win', macos: '#i-apple', linux: '#i-linux' };
+
+  function triggerDownloadAnim(card, btn, osKey) {
+    if (!card || !btn) return;
+    card.classList.remove('downloaded');
+    void card.offsetWidth;
+    card.classList.add('downloading');
+    var txt = btn.querySelector('.os-btn-txt');
+    var origTxt = btn.getAttribute('data-orig-txt') || (txt ? txt.textContent : '');
+    if (txt) {
+      btn.setAttribute('data-orig-txt', origTxt);
+      txt.textContent = 'Starting download…';
+    }
+    setTimeout(function () {
+      card.classList.remove('downloading');
+      card.classList.add('downloaded');
+      if (txt) txt.textContent = 'Download started';
+      setTimeout(function () {
+        card.classList.remove('downloaded');
+        if (txt) txt.textContent = origTxt;
+      }, 4200);
+    }, 950);
+  }
+
+  ['windows', 'macos', 'linux'].forEach(function (osKey) {
+    var rel = RELEASES[osKey] || {};
+    var card = $('.os-card[data-os="' + osKey + '"]');
+    var btn = $('[data-os-dl="' + osKey + '"]');
+    var sizeEl = $('[data-os-size="' + osKey + '"]');
+    if (card && osKey === activeGuideOs) {
+      card.classList.add('recommended');
+      var rec = card.querySelector('.os-rec-badge');
+      if (rec) rec.hidden = false;
+    }
+    if (sizeEl && rel.sizeBytes) {
+      sizeEl.textContent = fmtSize(rel.sizeBytes) + ' · v' + APP_VERSION;
+    }
+    if (card) {
+      card.addEventListener('click', function (e) {
+        selectGuideOs(osKey);
+        if (e.target && e.target.closest && e.target.closest('a')) return;
+      });
+    }
+    if (btn) {
+      if (rel.url) {
+        btn.href = rel.url;
+        btn.setAttribute('download', rel.fileName || '');
+        btn.addEventListener('click', function () {
+          selectGuideOs(osKey);
+          triggerDownloadAnim(card, btn, osKey);
+          toast('Downloading ChronoVault for ' + OS_LABELS[osKey] + '…');
+          sendAnalytics('Download', { downloadOs: OS_LABELS[osKey], placement: 'os-card' });
+        });
+      } else {
+        btn.classList.add('soon');
+        btn.removeAttribute('target');
+        var txt = btn.querySelector('.os-btn-txt');
+        if (txt) txt.textContent = 'Coming via GitHub Release';
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          selectGuideOs(osKey);
+          toast(OS_LABELS[osKey] + ' build publishes via GitHub Releases once connected.');
+        });
+      }
+    }
+  });
+
+  $('.dg-tab').forEach(function (t) {
+    t.addEventListener('click', function () { selectGuideOs(t.getAttribute('data-guide-os')); });
+  });
+  selectGuideOs(activeGuideOs);
+
+  /* Hero CTA auto-adapts to visitor's OS */
+  var heroBtn = $('#heroDlBtn');
+  if (heroBtn) {
+    var heroRel = RELEASES[activeGuideOs] || RELEASES.windows || {};
+    var heroIcon = $('#heroDlIcon use');
+    if (heroIcon) heroIcon.setAttribute('href', OS_ICONS[activeGuideOs] || '#i-win');
+    if ($('#heroDlLabel')) $('#heroDlLabel').textContent = 'Download for ' + (OS_LABELS[activeGuideOs] || 'Windows');
+    if (heroRel.url) {
+      heroBtn.href = heroRel.url;
+      heroBtn.setAttribute('target', '_blank');
+      heroBtn.setAttribute('rel', 'noopener');
+      heroBtn.setAttribute('download', heroRel.fileName || '');
+      heroBtn.addEventListener('click', function () {
+        toast('Downloading ChronoVault for ' + OS_LABELS[activeGuideOs] + '…');
+        sendAnalytics('Download', { downloadOs: OS_LABELS[activeGuideOs], placement: 'hero' });
+      });
+    } else {
+      heroBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var dlSec = $('#download');
+        if (dlSec) dlSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  /* Changelog modal (footer) */
+  var clModal = $('#changelogModal');
+  function openCl() { if (clModal) clModal.hidden = false; }
+  function closeCl() { if (clModal) clModal.hidden = true; }
+  if ($('#openChangelogFoot')) $('#openChangelogFoot').addEventListener('click', openCl);
+  if ($('#closeChangelog')) $('#closeChangelog').addEventListener('click', closeCl);
+  if (clModal) clModal.addEventListener('click', function (e) { if (e.target === clModal) closeCl(); });
+
+  /* Fixed in-page scroll (handles Back to top properly even with sticky nav!) */
+  $('[data-scroll]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var sel = a.getAttribute('data-scroll');
+      e.preventDefault();
+      if (sel === '#top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        return;
+      }
+      var t = $(sel);
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  var nav = $('.nav'), navProg = $('#navProgress'), navLinks = $('.nav-links a[data-scroll]');
+  var navTargets = navLinks.map(function (a) { return { a: a, el: $(a.getAttribute('data-scroll')) }; }).filter(function (x) { return x.el; });
+  function updateScrollChrome() {
+    var y = window.scrollY || 0;
+    nav.classList.toggle('scrolled', y > 10);
+    var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (navProg) navProg.style.width = Math.min(100, (y / maxScroll) * 100).toFixed(2) + '%';
+    var active = null;
+    for (var ni = 0; ni < navTargets.length; ni++) {
+      if (navTargets[ni].el.getBoundingClientRect().top <= 160) active = navTargets[ni].a;
+    }
+    navLinks.forEach(function (a) { a.classList.toggle('active', a === active); });
+  }
+  window.addEventListener('scroll', updateScrollChrome, { passive: true });
+  updateScrollChrome();
+
+  /* 1px Glass Specular Border Tracking on Cards */
+  $('.card, .step, .os-card, .metric-card').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  });
+
+  /* ---------------- Focal Hero Film ---------------- */
+  var film = CV.film || {}, filmSrc = '';
+  if (film.youtubeId) filmSrc = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(film.youtubeId) + '?rel=0&modestbranding=1&playsinline=1';
+  else if (film.driveId) filmSrc = 'https://drive.google.com/file/d/' + encodeURIComponent(film.driveId) + '/preview';
+  if (filmSrc) {
+    $('#filmFrame').innerHTML = '<iframe src="' + filmSrc + '" title="ChronoVault launch film" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  }
+
+  /* ---------------- Reveal observer ---------------- */
+  var triggers = {};
+  function onReveal(el, fn) { triggers[el.id || (el.id = 'rv' + (uid++))] = fn; io.observe(el); }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('in');
+      var fn = triggers[en.target.id]; if (fn) { fn(en.target); delete triggers[en.target.id]; }
+      io.unobserve(en.target);
+    });
+  }, { threshold: .15, rootMargin: '0px 0px -30px 0px' });
+  $('.reveal').forEach(function (el) { io.observe(el); });
+
+  /* ============================================================================
+     FULL 6-FEATURE INTERACTIVE CHRONOVAULT SANDBOX
+     ============================================================================ */
+  var cvApp = $('#cvApp'), sbCanvas = $('#sbCanvas'), sbInsp = $('#sbInsp');
+  if (cvApp) {
+    cvApp.addEventListener('pointerdown', function () { if (sandboxState === 'No') sandboxState = 'Interacted'; }, { passive: true });
+  }
+  var stToast = $('#sbStackToast'), sbModal = $('#sbModal');
+  var AVAILABLE_TAGS = ['Travel', 'Nature', 'Portrait', 'Print', 'Archive'];
+  var activeTags = []; // Multi-tag filter in sandbox!
+  var draggingCardId = null;
+
+  function makeInitialCards() {
+    return [
+      { id: 1,  seed: 0,  year: 2024, name: 'Nordic_Fjord_01.jpg',   cat: 'camera', burst: 'b1', best: true,  sharp: 1464, fav: true,  rej: false, tags: ['Travel', 'Nature'], res: '4032×3024 · 3.8 MB' },
+      { id: 2,  seed: 0,  year: 2024, name: 'Nordic_Fjord_02.jpg',   cat: 'camera', burst: 'b1', best: false, sharp: 1290, fav: false, rej: false, tags: ['Travel'],           res: '4032×3024 · 3.5 MB' },
+      { id: 3,  seed: 7,  year: 2024, name: 'Emerald_Canyon_04.jpg', cat: 'camera', burst: null, best: false, sharp: 1410, fav: false, rej: false, tags: ['Nature'],           res: '4032×3024 · 4.1 MB' },
+      { id: 4,  seed: 13, year: 2024, name: 'Golden_Meadow_09.jpg',  cat: 'camera', burst: null, best: false, sharp: 1388, fav: true,  rej: false, tags: ['Portrait'],         res: '3840×2560 · 2.9 MB' },
+      { id: 5,  seed: 17, year: 2024, name: 'WA_Sunset_Field.jpg',   cat: 'chat',   burst: null, best: false, sharp: 1120, fav: false, rej: false, tags: [],                   res: '1600×1200 · 410 KB' },
+      { id: 6,  seed: 22, year: 2024, name: 'WA_Alpine_Hike.jpg',    cat: 'chat',   burst: null, best: false, sharp: 1185, fav: false, rej: false, tags: ['Travel'],           res: '1600×1200 · 520 KB' },
+      { id: 7,  seed: 26, year: 2024, name: 'WA_Dolomites_Peak.jpg', cat: 'chat',   burst: null, best: false, sharp: 1240, fav: true,  rej: false, tags: [],                   res: '1600×1200 · 495 KB' },
+      { id: 8,  seed: 11, year: 2024, name: 'CLIP_Coastal_Drone.mp4',cat: 'video',  burst: null, best: false, sharp: 1310, fav: true,  rej: false, tags: ['Travel'],           res: '1920×1080 · 14.2 MB' },
+      { id: 9,  seed: 14, year: 2023, name: 'Iceland_Glacier_12.jpg',cat: 'camera', burst: null, best: false, sharp: 1495, fav: false, rej: false, tags: ['Nature', 'Print'],  res: '4032×3024 · 4.6 MB' },
+      { id: 10, seed: 19, year: 2023, name: 'SCREEN_Flight_Booking.png', cat: 'screen', burst: null, best: false, sharp: 1020, fav: false, rej: false, tags: [],              res: '1920×1080 · 620 KB' },
+      { id: 11, seed: 24, year: 2023, name: 'DOC_Hotel_Receipt.jpg', cat: 'doc',    burst: null, best: false, sharp: 980,  fav: false, rej: false, tags: ['Archive'],          res: '2480×3508 · 840 KB' },
+      { id: 12, seed: 28, year: 2023, name: 'IMG_Night_Blurry.jpg',  cat: 'blur',   burst: null, best: false, sharp: 310,  fav: false, rej: false, tags: [],                   res: '4032×3024 · 2.1 MB' }
+    ];
+  }
+
+  var cards = makeInitialCards();
+  var sbView = 'grid'; // dashboard | grid | loupe | compare | survey
+  var sbFilter = 'all';
+  var sbSearchQ = '';
+  var sbStacked = true;
+  var sbAutoAdv = true;
+  var sbCols = 3;
+  var selectedId = 1;
+  var collections = [{ id: 'c1', name: 'Iceland Trip', ids: [1, 4, 9] }];
+  var historyLog = [];
+  var stackTimer = null;
+
+  function setAppTheme(mode) {
+    cvApp.setAttribute('data-theme', mode);
+    $('[data-app-theme]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-app-theme') === mode); });
+    $('#appThemeQuick').innerHTML = mode === 'dark' ? '<svg><use href="#i-sun"/></svg>' : '<svg><use href="#i-moon"/></svg>';
+  }
+  $('[data-app-theme]').forEach(function (b) { b.addEventListener('click', function () { setAppTheme(b.getAttribute('data-app-theme')); }); });
+  $('#appThemeQuick').addEventListener('click', function () { setAppTheme(cvApp.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); });
+
+  function logAction(label, undoFn) {
+    historyLog.unshift({ id: ++uid, label: label, time: 'just now', undo: undoFn });
+    $('#sbHistBadge').textContent = String(historyLog.length);
+  }
+  function undoLast() {
+    if (!historyLog.length) { toast('Nothing to undo'); return; }
+    var h = historyLog.shift();
+    if (h.undo) h.undo();
+    $('#sbHistBadge').textContent = String(historyLog.length);
+    renderAll();
+    toast('Undid: ' + h.label);
+  }
+  function showStackCard(title, sub, seeds, undoFn) {
+    var fan = $('#sbStFan'); fan.innerHTML = '';
+    seeds.slice(0, 3).forEach(function (s) { fan.insertAdjacentHTML('beforeend', '<img src="' + stockUrl(s, 220, 220) + '" alt="" />'); });
+    $('#sbStTitle').textContent = title;
+    $('#sbStSub').textContent = sub;
+    $('#sbStUndo').onclick = function () { stToast.classList.remove('show'); if (undoFn) undoFn(); else undoLast(); };
+    stToast.classList.add('show');
+    clearTimeout(stackTimer);
+    stackTimer = setTimeout(function () { stToast.classList.remove('show'); }, 4000);
+  }
+  $('#sbStClose').addEventListener('click', function () { stToast.classList.remove('show'); });
+
+  function getVisible() {
+    var q = sbSearchQ.trim().toLowerCase();
+    return cards.filter(function (c) {
+      if (sbStacked && c.burst === 'b1' && !c.best && sbFilter !== 'rejected') return false;
+      if (sbFilter === 'fav') { if (!c.fav || c.rej) return false; }
+      else if (sbFilter === 'rejected') { if (!c.rej) return false; }
+      else if (sbFilter === 'untagged') { if (c.tags.length > 0 || c.rej) return false; }
+      else if (sbFilter.indexOf('col:') === 0) {
+        var col = collections.find(function (x) { return 'col:' + x.id === sbFilter; });
+        if (!col || col.ids.indexOf(c.id) === -1 || c.rej) return false;
+      } else if (sbFilter !== 'all') {
+        if (c.cat !== sbFilter || c.rej) return false;
+      } else {
+        if (c.rej) return false;
+      }
+      if (activeTags.length) {
+        for (var ti = 0; ti < activeTags.length; ti++) {
+          if (c.tags.indexOf(activeTags[ti]) === -1) return false;
+        }
+      }
+      if (q) {
+        var hay = (c.name + ' ' + c.year + ' ' + c.cat + ' ' + c.tags.join(' ')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function toggleFav(c) {
+    var prev = c.fav; c.fav = !prev;
+    logAction((c.fav ? 'Favorited ' : 'Unfavorited ') + c.name, function () { c.fav = prev; });
+    if (sbAutoAdv && sbView === 'loupe') stepLoupe(1);
+    renderAll();
+  }
+  function toggleRej(c) {
+    var prev = c.rej; c.rej = !prev;
+    logAction((c.rej ? 'Rejected ' : 'Restored ') + c.name, function () { c.rej = prev; });
+    if (sbAutoAdv && sbView === 'loupe') stepLoupe(1);
+    renderAll();
+  }
+  function stepLoupe(dir) {
+    var vis = getVisible(); if (!vis.length) return;
+    var idx = vis.findIndex(function (x) { return x.id === selectedId; });
+    selectedId = vis[(idx + dir + vis.length) % vis.length].id;
+    renderAll();
+  }
+
+  function renderSidebarCounts() {
+    var active = cards.filter(function (c) { return !c.rej; });
+    $('#sbAll').textContent = String(active.length);
+    $('#sbFav').textContent = String(active.filter(function (c) { return c.fav; }).length);
+    $('#sbUntag').textContent = String(active.filter(function (c) { return !c.tags.length; }).length);
+    $('#sbRej').textContent = String(cards.filter(function (c) { return c.rej; }).length);
+    $('#sbCam').textContent = String(active.filter(function (c) { return c.cat === 'camera'; }).length);
+    $('#sbVid').textContent = String(active.filter(function (c) { return c.cat === 'video'; }).length);
+    $('#sbScr').textContent = String(active.filter(function (c) { return c.cat === 'screen'; }).length);
+    $('#sbChat').textContent = String(active.filter(function (c) { return c.cat === 'chat'; }).length);
+    $('#sbDoc').textContent = String(active.filter(function (c) { return c.cat === 'doc'; }).length);
+    $('#sbBlur').textContent = String(active.filter(function (c) { return c.cat === 'blur'; }).length);
+
+    var cl = $('#sbColsList'); cl.innerHTML = '';
+    collections.forEach(function (col) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cv-sb-item' + (sbFilter === 'col:' + col.id ? ' active' : '');
+      b.innerHTML = '<svg class="si c-amb"><use href="#i-layers"/></svg>' + col.name + '<b>' + col.ids.length + '</b>';
+      b.addEventListener('click', function () { sbFilter = 'col:' + col.id; activeTags = []; if (sbView === 'dashboard') sbView = 'grid'; renderAll(); });
+      b.addEventListener('dragover', function (e) { if (draggingCardId) { e.preventDefault(); b.classList.add('drop-over'); } });
+      b.addEventListener('dragleave', function () { b.classList.remove('drop-over'); });
+      b.addEventListener('drop', function (e) {
+        e.preventDefault(); b.classList.remove('drop-over');
+        if (!draggingCardId) return;
+        selectedId = draggingCardId; draggingCardId = null;
+        addSelectedToCollection();
+      });
+      cl.appendChild(b);
+    });
+
+    // Interactive Sidebar Tags (multi-tag search + drag-to-tag drop target!)
+    var tl = $('#sbTagsList'); tl.innerHTML = '';
+    AVAILABLE_TAGS.forEach(function (tag) {
+      var cnt = active.filter(function (c) { return c.tags.indexOf(tag) !== -1; }).length;
+      var on = activeTags.indexOf(tag) !== -1;
+      var p = document.createElement('button');
+      p.type = 'button';
+      p.className = 'sb-tag-pill' + (on ? ' on' : '');
+      p.innerHTML = '#' + tag + ' <b>' + cnt + '</b>';
+      p.title = 'Click to filter by #' + tag + ' (multi-tag supported) or drop a photo here';
+      p.addEventListener('click', function () {
+        if (on) activeTags = activeTags.filter(function (x) { return x !== tag; });
+        else activeTags.push(tag);
+        if (sbView === 'dashboard') sbView = 'grid';
+        renderAll();
+      });
+      p.addEventListener('dragover', function (e) { if (draggingCardId) { e.preventDefault(); p.classList.add('drop-over'); } });
+      p.addEventListener('dragleave', function () { p.classList.remove('drop-over'); });
+      p.addEventListener('drop', function (e) {
+        e.preventDefault(); p.classList.remove('drop-over');
+        if (!draggingCardId) return;
+        var card = cards.find(function (x) { return x.id === draggingCardId; });
+        draggingCardId = null;
+        if (card && card.tags.indexOf(tag) === -1) {
+          card.tags.push(tag);
+          logAction('Tagged ' + card.name + ' with #' + tag, function () { card.tags = card.tags.filter(function (x) { return x !== tag; }); });
+          showStackCard('#' + tag, 'Applied tag to ' + card.name, [card.seed, 0, 7]);
+          renderAll();
+        }
+      });
+      tl.appendChild(p);
+    });
+
+    // Make Favorites & Rejected sidebar items real drag-drop targets too!
+    $('.cv-sb-item[data-sb="fav"], .cv-sb-item[data-sb="rejected"]', cvApp).forEach(function (b) {
+      if (b._dropBound) return; b._dropBound = true;
+      var target = b.getAttribute('data-sb');
+      b.addEventListener('dragover', function (e) { if (draggingCardId) { e.preventDefault(); b.classList.add('drop-over'); } });
+      b.addEventListener('dragleave', function () { b.classList.remove('drop-over'); });
+      b.addEventListener('drop', function (e) {
+        e.preventDefault(); b.classList.remove('drop-over');
+        if (!draggingCardId) return;
+        var card = cards.find(function (x) { return x.id === draggingCardId; });
+        draggingCardId = null;
+        if (!card) return;
+        if (target === 'fav' && !card.fav) toggleFav(card);
+        if (target === 'rejected' && !card.rej) toggleRej(card);
+      });
+    });
+  }
+
+  function createCustomTag(raw, applyToSelected) {
+    var clean = (raw || '').trim().replace(/^#/, '').slice(0, 20);
+    if (!clean) return;
+    if (AVAILABLE_TAGS.indexOf(clean) === -1) AVAILABLE_TAGS.push(clean);
+    if (applyToSelected) {
+      var sel = cards.find(function (c) { return c.id === selectedId; });
+      if (sel && sel.tags.indexOf(clean) === -1) {
+        sel.tags.push(clean);
+        logAction('Created & applied #' + clean + ' to ' + sel.name, function () { sel.tags = sel.tags.filter(function (x) { return x !== clean; }); });
+        showStackCard('#' + clean, 'Custom tag created & applied to ' + sel.name, [sel.seed, 7, 13]);
+      }
+    } else {
+      toast('Created custom tag #' + clean);
+    }
+    renderAll();
+  }
+  $('#sbToggleTagIn').onclick = function () { var r = $('#sbNewTagRow'); r.hidden = !r.hidden; if (!r.hidden) $('#sbNewTagIn').focus(); };
+  $('#sbNewTagAdd').onclick = function () { createCustomTag($('#sbNewTagIn').value, true); $('#sbNewTagIn').value = ''; $('#sbNewTagRow').hidden = true; };
+  $('#sbNewTagIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#sbNewTagAdd').click(); } });
+
+  function cardImgSrc(c, w, h) { return c.localUrl ? c.localUrl : stockUrl(c.seed, w, h); }
+
+  /* Optional Zero-Upload Local Photo Analysis (Laplacian-variance Sharpness in browser RAM) */
+  function computeSharpness(img) {
+    try {
+      var cw = 160, ch = 120, c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      var cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, cw, ch);
+      var d = cx.getImageData(0, 0, cw, ch).data;
+      var g = new Float32Array(cw * ch);
+      for (var p = 0, q = 0; p < d.length; p += 4, q++) g[q] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+      var sum = 0, sumSq = 0, n = 0;
+      for (var y = 1; y < ch - 1; y++) {
+        for (var x = 1; x < cw - 1; x++) {
+          var idx = y * cw + x;
+          var lap = g[idx - 1] + g[idx + 1] + g[idx - cw] + g[idx + cw] - 4 * g[idx];
+          sum += lap; sumSq += lap * lap; n++;
+        }
+      }
+      var mean = sum / n;
+      var variance = (sumSq / n) - mean * mean;
+      return Math.min(2200, Math.max(80, Math.round(Math.sqrt(Math.max(0, variance)) * 42)));
+    } catch (e) { return 950; }
+  }
+
+  function ingestLocalFiles(fileList) {
+    var imgs = Array.prototype.slice.call(fileList || []).filter(function (f) { return f.type && f.type.indexOf('image/') === 0; }).slice(0, 5);
+    if (!imgs.length) { toast('Drop up to 5 image files (JPG, PNG, WebP)'); return; }
+    var added = 0;
+    imgs.forEach(function (f) {
+      var url = URL.createObjectURL(f);
+      var im = new Image();
+      im.onload = function () {
+        var sharp = computeSharpness(im);
+        var isBlur = sharp < 340;
+        var kb = Math.round(f.size / 1024);
+        var sizeStr = kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+        var newCard = {
+          id: ++uid + 1000,
+          seed: 0,
+          localUrl: url,
+          year: new Date().getFullYear(),
+          name: f.name,
+          cat: isBlur ? 'blur' : 'camera',
+          burst: null, best: false, sharp: sharp,
+          fav: false, rej: false,
+          tags: ['Local'],
+          res: im.naturalWidth + '×' + im.naturalHeight + ' · ' + sizeStr
+        };
+        cards.unshift(newCard);
+        selectedId = newCard.id;
+        added++;
+        if (added === imgs.length) {
+          sbFilter = 'all'; sbView = 'grid';
+          logAction('Tested ' + added + ' local photo(s) offline', function () {
+            cards = cards.filter(function (x) { return !x.localUrl; });
+          });
+          toast('Analyzed ' + added + ' local photo(s) in browser RAM (0 bytes uploaded)');
+          renderAll();
+        }
+      };
+      im.src = url;
+    });
+  }
+
+  var sbFileIn = $('#sbFileIn'), sbDropOv = $('#sbDropOv');
+  $('#sbTryOwnBtn').onclick = function () { sandboxState = 'Own Photos'; sbFileIn.click(); };
+  sbFileIn.addEventListener('change', function () { ingestLocalFiles(sbFileIn.files); sbFileIn.value = ''; });
+  cvApp.addEventListener('dragover', function (e) {
+    if (draggingCardId) return;
+    if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1) {
+      e.preventDefault(); sbDropOv.hidden = false;
+    }
+  });
+  cvApp.addEventListener('dragleave', function (e) { if (!cvApp.contains(e.relatedTarget)) sbDropOv.hidden = true; });
+  cvApp.addEventListener('drop', function (e) {
+    if (draggingCardId) return;
+    e.preventDefault(); sbDropOv.hidden = true;
+    ingestLocalFiles(e.dataTransfer && e.dataTransfer.files);
+  });
+
+  function renderInspector(vis) {
+    var sel = cards.find(function (c) { return c.id === selectedId; }) || vis[0];
+    if (!sel) {
+      sbInsp.innerHTML = '<div class="cv-insp-ic">i</div><b>No photos match</b><p>Clear your search or switch views in the sidebar.</p>';
+      return;
+    }
+    selectedId = sel.id;
+    var tagBtns = AVAILABLE_TAGS.map(function (t) {
+      var on = sel.tags.indexOf(t) !== -1;
+      return '<button type="button" class="sb-tchip' + (on ? ' on' : '') + '" data-tag="' + t + '">' + (on ? '✓ ' : '+ ') + t + '</button>';
+    }).join('');
+    sbInsp.innerHTML =
+      '<img src="' + cardImgSrc(sel, 300, 190) + '" alt="" style="width:100%;border-radius:9px;margin-bottom:4px" />' +
+      '<b>' + sel.name + '</b><p>' + sel.res + '<br>Sharpness: <b>' + sel.sharp + '</b></p>' +
+      '<div class="sb-insp-tags">' + tagBtns + '</div>' +
+      '<div class="sb-insp-newtag"><input type="text" id="inspNewTagIn" placeholder="Create custom tag…" maxlength="20" /><button type="button" id="inspNewTagBtn">+</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px">' +
+        '<button type="button" class="sb-btn' + (sel.fav ? ' rose' : '') + '" id="inspFav"><svg class="si-xs"><use href="#' + (sel.fav ? 'i-heart' : 'i-heart-o') + '"/></svg>' + (sel.fav ? 'Fav' : 'Fav (F)') + '</button>' +
+        '<button type="button" class="sb-btn" id="inspRej"><svg class="si-xs"><use href="#i-x"/></svg>' + (sel.rej ? 'Restore' : 'Reject (X)') + '</button>' +
+      '</div>';
+    $('[data-tag]', sbInsp).forEach(function (tb) {
+      tb.addEventListener('click', function () {
+        var t = tb.getAttribute('data-tag'), had = sel.tags.indexOf(t) !== -1;
+        if (had) sel.tags = sel.tags.filter(function (x) { return x !== t; }); else sel.tags.push(t);
+        logAction((had ? 'Removed ' : 'Tagged ') + t + ' on ' + sel.name, function () {
+          if (had) sel.tags.push(t); else sel.tags = sel.tags.filter(function (x) { return x !== t; });
+        });
+        renderAll();
+      });
+    });
+    $('#inspNewTagBtn', sbInsp).addEventListener('click', function () {
+      var inp = $('#inspNewTagIn', sbInsp);
+      createCustomTag(inp.value, true);
+    });
+    $('#inspNewTagIn', sbInsp).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); $('#inspNewTagBtn', sbInsp).click(); }
+    });
+    $('#inspFav', sbInsp).addEventListener('click', function () { toggleFav(sel); });
+    $('#inspRej', sbInsp).addEventListener('click', function () { toggleRej(sel); });
+  }
+
+  function renderCardEl(c) {
+    var el = document.createElement('div');
+    el.className = 'cv-card' + (c.id === selectedId ? ' sel' : '') + (c.rej ? ' rejected' : '');
+    var badges = '';
+    if (c.burst === 'b1' && sbStacked && c.best) badges = '<div class="cv-badges"><span class="cv-b cmppill" data-open-cmp="1">Compare</span><span class="cv-b best">Best</span><span class="cv-b stk" data-unstack="1">×2</span></div>';
+    if (c.localUrl) badges += '<span class="cv-b chat" style="background:rgba(16,185,129,.92);color:#022c22">LOCAL · ' + c.sharp + '</span>';
+    else if (c.cat === 'chat') badges += '<span class="cv-b chat">CHAT</span>';
+    else if (c.cat === 'video') badges += '<span class="cv-b chat" style="background:rgba(20,184,166,.92)">MP4</span>';
+    else if (c.cat === 'blur') badges += '<span class="cv-b chat" style="background:rgba(225,29,72,.92)">BLUR</span>';
+    var imgStyle = (c.cat === 'blur' && !c.localUrl) ? ' style="filter:blur(2px) brightness(.75)"' : '';
+    el.innerHTML = '<div class="cv-thumb"><img src="' + cardImgSrc(c, 500, 320) + '" alt="' + c.name + '"' + imgStyle + ' loading="lazy" />' + badges + '</div>' +
+      '<div class="cv-card-meta"><div class="cv-fname">' + c.name + '</div><div class="cv-card-foot">' +
+      '<div class="cv-act-btns">' +
+        '<button type="button" class="cv-icon-btn' + (c.fav ? ' fav-on' : '') + '" data-act="fav" title="Favorite (F)"><svg class="si-xs"><use href="#' + (c.fav ? 'i-heart' : 'i-heart-o') + '"/></svg></button>' +
+        '<button type="button" class="cv-icon-btn' + (c.rej ? ' rej-on' : '') + '" data-act="rej" title="Reject (X)"><svg class="si-xs"><use href="#i-x"/></svg></button>' +
+      '</div><span>' + c.tags.length + 't</span></div></div>';
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-open-cmp]')) { e.stopPropagation(); sbView = 'compare'; renderAll(); return; }
+      if (e.target.closest('[data-unstack]')) { e.stopPropagation(); sbStacked = false; renderAll(); return; }
+      var btn = e.target.closest('[data-act]');
+      if (btn) { e.stopPropagation(); btn.getAttribute('data-act') === 'fav' ? toggleFav(c) : toggleRej(c); return; }
+      selectedId = c.id;
+      renderAll();
+    });
+    el.draggable = true;
+    el.addEventListener('dragstart', function (e) {
+      draggingCardId = c.id;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'copyMove';
+        e.dataTransfer.setData('text/plain', String(c.id));
+        try {
+          var g = document.createElement('div');
+          g.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:96px;height:78px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+          g.innerHTML = '<img src="' + cardImgSrc(c, 160, 120) + '" style="position:absolute;width:54px;height:54px;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,.4);transform:translateX(-12px) rotate(-10deg);opacity:.7" />' +
+                        '<img src="' + cardImgSrc(c, 160, 120) + '" style="position:relative;width:60px;height:60px;object-fit:cover;border-radius:8px;border:2px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.6)" />';
+          document.body.appendChild(g);
+          e.dataTransfer.setDragImage(g, 48, 39);
+          setTimeout(function () { g.remove(); }, 0);
+        } catch (err) {}
+      }
+    });
+    el.addEventListener('dragend', function () { draggingCardId = null; $('.drop-over', cvApp).forEach(function (x) { x.classList.remove('drop-over'); }); });
+    el.addEventListener('dblclick', function () { selectedId = c.id; sbView = 'loupe'; renderAll(); });
+    return el;
+  }
+
+  function renderAll() {
+    var vis = getVisible();
+    renderSidebarCounts();
+    $('#heroCount').textContent = String(vis.length);
+    $('#sbStackedBtn').classList.toggle('rose', sbStacked);
+    $('#sbAutoAdv').classList.toggle('rose', sbAutoAdv);
+    $('#sbViewBar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === sbView); });
+    $('.cv-sb-item[data-sb]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView !== 'dashboard' && b.getAttribute('data-sb') === sbFilter); });
+    $('.cv-sb-item[data-view="dashboard"]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView === 'dashboard'); });
+
+    sbCanvas.innerHTML = '';
+    if (sbView === 'dashboard') {
+      var act = cards.filter(function (c) { return !c.rej; });
+      var buckets = [
+        ['Camera Photos', act.filter(function (c) { return c.cat === 'camera'; }).length],
+        ['WhatsApp / Chat', act.filter(function (c) { return c.cat === 'chat'; }).length],
+        ['Videos', act.filter(function (c) { return c.cat === 'video'; }).length],
+        ['Screenshots & Docs', act.filter(function (c) { return c.cat === 'screen' || c.cat === 'doc'; }).length],
+        ['Blurry / Too Dark', act.filter(function (c) { return c.cat === 'blur'; }).length]
+      ];
+      sbCanvas.innerHTML = '<div class="sb-dash"><div class="sb-dash-kpis">' +
+        '<div class="sb-kpi"><b>' + act.length + '</b><span>Active Photos</span></div>' +
+        '<div class="sb-kpi"><b>' + act.filter(function (c) { return c.fav; }).length + '</b><span>Favorites</span></div>' +
+        '<div class="sb-kpi"><b>' + cards.filter(function (c) { return c.rej; }).length + '</b><span>Rejected</span></div>' +
+        '<div class="sb-kpi"><b>' + collections.length + '</b><span>Collections</span></div>' +
+      '</div><div class="sb-dash-bars"><b style="font-size:12px;margin-bottom:4px">Auto-Sorted Buckets Breakdown</b>' +
+      buckets.map(function (b) {
+        var pct = Math.round((b[1] / Math.max(1, act.length)) * 100);
+        return '<div class="sb-dbar"><span>' + b[0] + '</span><div class="sb-dbar-tr"><i style="width:' + pct + '%"></i></div><b>' + b[1] + '</b></div>';
+      }).join('') + '</div></div>';
+    } else if (sbView === 'loupe') {
+      var cur = vis.find(function (x) { return x.id === selectedId; }) || vis[0];
+      if (!cur) { sbCanvas.innerHTML = '<p style="color:var(--a-mut);text-align:center;padding:40px">No photos in this view.</p>'; }
+      else {
+        selectedId = cur.id;
+        sbCanvas.innerHTML = '<div class="sb-loupe"><div class="sb-loupe-img"><img src="' + cardImgSrc(cur, 900, 540) + '" alt="' + cur.name + '" /></div>' +
+          '<div class="sb-loupe-bar"><div style="display:flex;gap:6px"><button type="button" id="lpPrev">← Prev</button><button type="button" id="lpNext">Next →</button></div>' +
+          '<b>' + cur.name + ' · Sharpness ' + cur.sharp + '</b>' +
+          '<div style="display:flex;gap:6px"><button type="button" class="sb-btn' + (cur.fav ? ' rose' : '') + '" id="lpFav">♥ Favorite (F)</button><button type="button" class="sb-btn" id="lpRej">✕ Reject (X)</button></div></div></div>';
+        $('#lpPrev', sbCanvas).onclick = function () { stepLoupe(-1); };
+        $('#lpNext', sbCanvas).onclick = function () { stepLoupe(1); };
+        $('#lpFav', sbCanvas).onclick = function () { toggleFav(cur); };
+        $('#lpRej', sbCanvas).onclick = function () { toggleRej(cur); };
+      }
+    } else if (sbView === 'compare') {
+      var pair = [cards[0], cards[1]];
+      sbCanvas.innerHTML = '<div class="sb-compare">' + pair.map(function (p, idx) {
+        return '<div class="sb-cmp-card' + (p.sharp >= pair[1 - idx].sharp ? ' best' : '') + '"><img src="' + stockUrl(p.seed, 600, 380) + '" style="' + (idx ? 'transform:scale(1.06);filter:blur(.5px)' : '') + '" alt="" />' +
+          '<div class="sb-cmp-foot"><div><b>' + p.name + '</b><div style="color:var(--a-dim)">Sharpness: <b>' + p.sharp + '</b></div></div>' +
+          '<button type="button" class="sb-btn' + (p.sharp >= pair[1 - idx].sharp ? ' em' : '') + '" data-cmp-rej="' + p.id + '">' + (p.rej ? 'Restore' : p.sharp >= pair[1 - idx].sharp ? '✦ Sharpest' : 'Reject Extra') + '</button></div></div>';
+      }).join('') + '</div>';
+      $('[data-cmp-rej]', sbCanvas).forEach(function (b) {
+        b.onclick = function () { var t = cards.find(function (x) { return x.id === parseInt(b.getAttribute('data-cmp-rej'), 10); }); if (t) toggleRej(t); };
+      });
+    } else if (sbView === 'survey') {
+      var wrap = document.createElement('div'); wrap.className = 'sb-survey';
+      vis.slice(0, 4).forEach(function (c) { wrap.appendChild(renderCardEl(c)); });
+      sbCanvas.appendChild(wrap);
+    } else {
+      var years = [2024, 2023];
+      years.forEach(function (yr) {
+        var grp = vis.filter(function (c) { return c.year === yr; });
+        if (!grp.length) return;
+        var hdr = document.createElement('div'); hdr.className = 'cv-yr-row'; hdr.style.marginTop = yr === 2023 ? '12px' : '0';
+        hdr.innerHTML = '<b><svg class="si c-rose"><use href="#i-cal"/></svg>' + yr + ' <span>' + grp.length + '</span></b>';
+        sbCanvas.appendChild(hdr);
+        var g = document.createElement('div'); g.className = 'cv-photo-grid';
+        g.style.gridTemplateColumns = 'repeat(' + (6 - sbCols) + ',1fr)';
+        grp.forEach(function (c) { g.appendChild(renderCardEl(c)); });
+        sbCanvas.appendChild(g);
+      });
+      if (!vis.length) sbCanvas.innerHTML = '<p style="color:var(--a-mut);text-align:center;padding:48px 16px">No photos match this filter or search.</p>';
+    }
+    renderInspector(vis);
+  }
+
+  /* In-sandbox modal helper (Duplicates, Action History, Export) */
+  function openSbModal(title, html, bindFn) {
+    $('#sbModalTitle').textContent = title;
+    $('#sbModalBody').innerHTML = html;
+    sbModal.hidden = false;
+    if (bindFn) bindFn($('#sbModalBody'));
+  }
+  $('#sbModalClose').onclick = function () { sbModal.hidden = true; };
+  sbModal.onclick = function (e) { if (e.target === sbModal) sbModal.hidden = true; };
+
+  $('#sbDupes').onclick = function () {
+    openSbModal('Duplicate & Similar Photo Review',
+      '<div style="font-size:11.5px;color:var(--a-mut)">Found 1 near-duplicate burst group (Nordic_Fjord_01 vs 02). Reject extra copies safely into the Rejected tab.</div>' +
+      '<div class="sb-compare">' +
+        '<div class="sb-cmp-card best"><img src="' + stockUrl(0, 420, 260) + '" alt="" /><div class="sb-cmp-foot"><div><b>Nordic_Fjord_01.jpg</b><div style="color:var(--a-dim)">Sharpness 1464 · BEST</div></div></div></div>' +
+        '<div class="sb-cmp-card"><img src="' + stockUrl(0, 420, 260) + '" style="transform:scale(1.07);filter:blur(.6px)" alt="" /><div class="sb-cmp-foot"><div><b>Nordic_Fjord_02.jpg</b><div style="color:var(--a-dim)">Sharpness 1290 · EXTRA</div></div></div></div>' +
+      '</div><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="sb-btn rose" id="mRejExtra">Reject 1 Extra (X)</button></div>',
+      function (b) {
+        $('#mRejExtra', b).onclick = function () {
+          cards[1].rej = true; sbModal.hidden = true;
+          logAction('Rejected duplicate extra Nordic_Fjord_02.jpg', function () { cards[1].rej = false; });
+          showStackCard('1 Extra Marked Rejected', 'Review in Rejected tab before deleting', [0, 7], function () { undoLast(); });
+          renderAll();
+        };
+      });
+  };
+
+  $('#sbHistoryBtn').onclick = function () {
+    var rows = historyLog.length
+      ? historyLog.map(function (h, i) { return '<div class="sb-hist-row"><span>' + h.label + '</span><button type="button" class="sb-btn" data-uh="' + i + '">Undo</button></div>'; }).join('')
+      : '<p style="color:var(--a-mut);font-size:12px;margin:0">No actions yet — try favoriting, tagging, or rejecting a photo first!</p>';
+    openSbModal('Action History & Selective Undo', rows, function (b) {
+      $('[data-uh]', b).forEach(function (btn) {
+        btn.onclick = function () {
+          var idx = parseInt(btn.getAttribute('data-uh'), 10), item = historyLog.splice(idx, 1)[0];
+          if (item && item.undo) item.undo();
+          $('#sbHistBadge').textContent = String(historyLog.length);
+          sbModal.hidden = true; renderAll();
+        };
+      });
+    });
+  };
+
+  $('#sbExport').onclick = function () {
+    var favs = cards.filter(function (c) { return c.fav && !c.rej; });
+    openSbModal('Export Studio',
+      '<div style="font-size:12px;color:var(--a-mut)">Copy keepers into a share-ready folder. Originals are never modified.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="sb-btn em" id="exFavBtn">Export Favorites (' + favs.length + ')</button>' +
+        '<button type="button" class="sb-btn" id="exColBtn">Export Iceland Trip (' + collections[0].ids.length + ')</button>' +
+      '</div>',
+      function (b) {
+        $('#exFavBtn', b).onclick = function () {
+          sbModal.hidden = true;
+          showStackCard('Exported ' + favs.length + ' Favorites', 'Copied cleanly to Share · Favorites 2024', favs.map(function (x) { return x.seed; }), function () { toast('Export folder ready'); });
+        };
+        $('#exColBtn', b).onclick = function () {
+          sbModal.hidden = true;
+          showStackCard('Exported Iceland Trip', 'Copied ' + collections[0].ids.length + ' photos cleanly', [0, 13, 14], function () { toast('Export folder ready'); });
+        };
+      });
+  };
+
+  function addSelectedToCollection() {
+    var col = collections[0];
+    if (col.ids.indexOf(selectedId) === -1) {
+      col.ids.push(selectedId);
+      logAction('Added photo to ' + col.name, function () { col.ids = col.ids.filter(function (id) { return id !== selectedId; }); });
+    }
+    var seeds = col.ids.slice(-3).map(function (id) { var p = cards.find(function (x) { return x.id === id; }); return p ? p.seed : 0; });
+    showStackCard(col.name, 'Collection · ' + col.ids.length + ' photos grouped without moving', seeds);
+    renderAll();
+  }
+  $('#sbAddCol').onclick = addSelectedToCollection;
+  $('#sbNewColBtn').onclick = addSelectedToCollection;
+
+  $('#sbAutoTag').onclick = function () {
+    var untagged = cards.filter(function (c) { return !c.tags.length && !c.rej; });
+    untagged.forEach(function (c) { c.tags.push(c.cat === 'chat' ? 'Chat' : 'Auto'); });
+    logAction('Auto-Tagged ' + untagged.length + ' untagged photos', function () { untagged.forEach(function (c) { c.tags.pop(); }); });
+    showStackCard('Smart Auto-Tag', 'Tagged ' + untagged.length + ' photos by bucket rules', untagged.map(function (x) { return x.seed; }));
+    renderAll();
+  };
+
+  /* Bind controls & keyboard shortcuts */
+  $('[data-sb]', cvApp).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      sbFilter = btn.getAttribute('data-sb');
+      if (sbView === 'dashboard') sbView = 'grid';
+      renderAll();
+    });
+  });
+  $('[data-view]', cvApp).forEach(function (btn) {
+    btn.addEventListener('click', function () { sbView = btn.getAttribute('data-view'); renderAll(); });
+  });
+  $('#sbStackedBtn').onclick = function () { sbStacked = !sbStacked; renderAll(); };
+  $('#sbAutoAdv').onclick = function () { sbAutoAdv = !sbAutoAdv; renderAll(); };
+  $('#appScale').addEventListener('input', function (e) { sbCols = parseInt(e.target.value, 10); renderAll(); });
+  $('#sbReset').onclick = function () {
+    cards = makeInitialCards(); sbFilter = 'all'; activeTags = []; AVAILABLE_TAGS = ['Travel', 'Nature', 'Portrait', 'Print', 'Archive']; sbView = 'grid'; sbSearchQ = ''; sbStacked = true; historyLog = [];
+    $('#sbSearch').value = ''; $('#sbSearchClear').hidden = true; $('#sbHistBadge').textContent = '0';
+    renderAll(); toast('Sandbox reset');
+  };
+  var searchIn = $('#sbSearch'), searchClr = $('#sbSearchClear');
+  searchIn.addEventListener('input', function () { sbSearchQ = searchIn.value; searchClr.hidden = !sbSearchQ; renderAll(); });
+  searchClr.onclick = function () { searchIn.value = ''; sbSearchQ = ''; searchClr.hidden = true; renderAll(); };
+
+  cvApp.addEventListener('keydown', function (e) {
+    if (document.activeElement === searchIn) return;
+    var k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoLast(); return; }
+    var cur = cards.find(function (c) { return c.id === selectedId; });
+    if (k === 'f' && cur) { e.preventDefault(); toggleFav(cur); }
+    else if (k === 'x' && cur) { e.preventDefault(); toggleRej(cur); }
+    else if (e.key === ' ') { e.preventDefault(); sbView = sbView === 'loupe' ? 'grid' : 'loupe'; renderAll(); }
+    else if (k === 'g') { sbView = 'grid'; renderAll(); }
+    else if (k === 'e') { sbView = 'loupe'; renderAll(); }
+    else if (k === 'c') { sbView = 'compare'; renderAll(); }
+    else if (k === 'n') { sbView = 'survey'; renderAll(); }
+    else if (k === 'd') { sbView = 'dashboard'; renderAll(); }
+    else if (e.key === 'ArrowRight') { stepLoupe(1); }
+    else if (e.key === 'ArrowLeft') { stepLoupe(-1); }
+  });
+
+  renderAll();
+
+  /* ---------------- Feature Cards Below Sandbox ---------------- */
+  var dmGrid = $('#dupeModalGrid'), dmRejected = false;
+  var DM_ITEMS = [
+    { best: true,  name: 'Alpine_Peak_01.jpg', sharp: '1464', size: '590 KB', tx: 'scale(1)' },
+    { best: false, name: 'Alpine_Peak_02.jpg', sharp: '1319', size: '472 KB', tx: 'scale(1.06) translateX(-4px)' },
+    { best: false, name: 'Alpine_Peak_03.jpg', sharp: '1322', size: '487 KB', tx: 'scale(1.1) translateY(3px)' },
+    { best: false, name: 'Alpine_Peak_04.jpg', sharp: '1298', size: '457 KB', tx: 'scale(1.08) rotate(1deg)' }
+  ];
+  function renderDupeModal() {
+    dmGrid.innerHTML = '';
+    DM_ITEMS.forEach(function (it, idx) {
+      var isRej = !it.best && dmRejected;
+      var c = document.createElement('div');
+      c.className = 'dm-c ' + (it.best ? 'best' : 'extra') + (isRej ? ' is-rej' : '');
+      var st = 'transform:' + it.tx + (idx > 0 ? ';filter:blur(' + (idx * 0.3) + 'px)' : '');
+      var imgUrl = stockUrl(8, 520, 390);
+      c.innerHTML = '<div class="dm-c-img"><img src="' + imgUrl + '" alt="' + it.name + '" style="' + st + '" loading="lazy" /><span>' + (it.best ? 'BEST' : isRej ? 'REJECTED' : 'EXTRA') + '</span><div class="dm-loupe"></div></div>' +
+        '<div class="dm-c-m"><div class="cv-fname">' + it.name + '</div>Sharpness: <b>' + it.sharp + '</b> · ' + it.size + '</div>';
+      var box = $('.dm-c-img', c), lp = $('.dm-loupe', c);
+      lp.style.backgroundImage = 'url(' + imgUrl + ')';
+      lp.style.backgroundSize = '220% 220%';
+      if (idx > 0) lp.style.filter = 'blur(' + (idx * 0.65) + 'px)';
+      box.addEventListener('pointermove', function (e) {
+        var r = box.getBoundingClientRect();
+        var px = ((e.clientX - r.left) / r.width) * 100;
+        var py = ((e.clientY - r.top) / r.height) * 100;
+        lp.style.left = (e.clientX - r.left) + 'px';
+        lp.style.top = (e.clientY - r.top) + 'px';
+        lp.style.backgroundPosition = px.toFixed(1) + '% ' + py.toFixed(1) + '%';
+      }, { passive: true });
+      c.addEventListener('click', function () { DM_ITEMS.forEach(function (x, i) { x.best = i === idx; }); renderDupeModal(); });
+      dmGrid.appendChild(c);
+    });
+    $('#dmRejectBtn').textContent = dmRejected ? 'Restore Extras (3)' : 'Reject All Extras (3)';
+  }
+  renderDupeModal();
+  $('#dmRejectBtn').addEventListener('click', function () { dmRejected = !dmRejected; renderDupeModal(); });
+
+  onReveal($('.vis-buckets').parentNode, function (card) { card.querySelector('.vis-buckets').classList.add('in'); });
+
+  var loupe = $('#cullLoupe'), strip = $('#cullStrip'), stripTiles = [], i;
+  for (i = 0; i < 6; i++) { var st = tile(10 + i * 2); strip.appendChild(st); stripTiles.push(st); }
+  var ci = 0;
+  function cullStep() {
+    stripTiles.forEach(function (t, k) { t.classList.toggle('sel', k === ci % 6); });
+    loupe.innerHTML = ''; var big = tile(10 + (ci % 6) * 2, '', 640, 360); loupe.appendChild(big);
+    var fav = (ci % 3) !== 1, key = $(fav ? '.vis-cull .k-fav' : '.vis-cull .k-rej');
+    setTimeout(function () {
+      key.classList.add('pressed'); setTimeout(function () { key.classList.remove('pressed'); }, 180);
+      var s = stripTiles[ci % 6]; s.classList.remove('favd', 'rejected'); s.classList.add(fav ? 'favd' : 'rejected'); s.querySelector('.flag').innerHTML = fav ? ICON_HEART : ICON_REJ;
+      big.classList.add(fav ? 'favd' : 'rejected'); big.querySelector('.flag').innerHTML = fav ? ICON_HEART : ICON_REJ;
+      ci++; if (ci % 6 === 0) setTimeout(function () { stripTiles.forEach(function (t) { t.classList.remove('favd', 'rejected'); }); }, 900);
+    }, 650);
+  }
+  onReveal($('.vis-cull').parentNode, function () { cullStep(); setInterval(cullStep, 1600); });
+
+  var qGrid = $('#qGrid');
+  for (i = 0; i < 8; i++) qGrid.appendChild(tile(18 + i));
+  onReveal($('.vis-search').parentNode, function () {
+    var el = $('#qCount'), target = 180, start = performance.now();
+    (function f(now) { var p = Math.min(1, (now - start) / 1000); el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(start);
+  });
+
+  var drive = $('.drive');
+  onReveal($('.vis-drive').parentNode, function () { setTimeout(function () { drive.classList.add('swap'); }, 600); setInterval(function () { drive.classList.toggle('swap'); }, 3400); });
+
+  var exTiles = $('#exTiles'), exList = [];
+  for (i = 0; i < 6; i++) { var et = tile(2 + i * 3); exTiles.appendChild(et); exList.push(et); }
+  onReveal($('.vis-export').parentNode, function () {
+    var k = 0;
+    setInterval(function () { var t = exList[k % 6]; t.classList.add('fly'); setTimeout(function () { t.classList.remove('fly'); }, 1200); k++; }, 650);
+  });
+})();
+</script>
+
+<script>fetch('/api/track').then(function(r){return r.json()}).then(function(s){if(!s)return;var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();if(s.downloadsByOs){var w=document.getElementById('statWin'),m=document.getElementById('statMac'),l=document.getElementById('statLin');if(w)w.textContent=(s.downloadsByOs.windows||0).toLocaleString();if(m)m.textContent=(s.downloadsByOs.macos||0).toLocaleString();if(l)l.textContent=(s.downloadsByOs.linux||0).toLocaleString();}}).catch(function(){});</script>
+</body>
+</html>

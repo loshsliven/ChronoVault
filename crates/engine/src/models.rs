@@ -171,6 +171,8 @@ pub struct LinkedFolder {
     pub linked_at: Option<String>,
     #[serde(default = "default_true")]
     pub available: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_subfolders: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -354,6 +356,8 @@ pub struct SearchFacets {
     pub total_bytes: u64,
     pub tag_counts: Vec<TagFacetCount>,
     pub active_dates: Vec<String>,
+    #[serde(default)]
+    pub category_counts: std::collections::HashMap<String, u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

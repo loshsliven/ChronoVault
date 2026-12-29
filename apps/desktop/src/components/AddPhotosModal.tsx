@@ -31,6 +31,7 @@ interface AddPhotosModalProps {
   onCancelOperation?: () => void;
   onLinkFolders: (folderPaths: string[]) => void;
   onUnlinkFolder: (linkId: string, label: string) => void;
+  onRestoreSubfolder?: (linkId: string, subPath: string) => void;
   onOpenInExplorer: (relPath: string) => void;
   onOpenVault: (folderPath: string) => void;
   onClose: () => void;
@@ -49,6 +50,7 @@ export function AddPhotosModal({
   onCancelOperation,
   onLinkFolders,
   onUnlinkFolder,
+  onRestoreSubfolder,
   onOpenInExplorer,
   onOpenVault,
   onClose,
@@ -315,6 +317,34 @@ export function AddPhotosModal({
                         {lf.linkedAt && (
                           <div className="text-[10px] text-cv-muted mt-0.5">
                             Linked {new Date(lf.linkedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                          </div>
+                        )}
+                        {lf.excludedSubfolders && lf.excludedSubfolders.length > 0 && (
+                          <div className="mt-1.5 pt-1.5 border-t border-cv-border/60 space-y-1">
+                            <div className="text-[10px] text-cv-muted font-medium">
+                              Unlinked subfolders ({lf.excludedSubfolders.length}):
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {lf.excludedSubfolders.map((sub) => (
+                                <span
+                                  key={sub}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cv-bg border border-cv-border text-[10px] font-mono text-cv-muted"
+                                >
+                                  <span className="max-w-[180px] truncate" title={sub}>{sub}</span>
+                                  {onRestoreSubfolder && (
+                                    <button
+                                      type="button"
+                                      disabled={importing}
+                                      onClick={() => onRestoreSubfolder(lf.id, sub)}
+                                      className="text-sky-400 hover:text-sky-300 font-sans font-semibold ml-0.5 disabled:opacity-40"
+                                      title={`Re-link subfolder "${sub}"`}
+                                    >
+                                      Re-link
+                                    </button>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
                           </div>
                         )}
                       </div>

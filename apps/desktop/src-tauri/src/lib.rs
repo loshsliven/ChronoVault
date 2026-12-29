@@ -593,6 +593,20 @@ fn unlink_folder(state: State<'_, AppState>, link_id: String) -> Result<(), IpcE
 }
 
 #[tauri::command]
+fn unlink_subfolder(state: State<'_, AppState>, folder_rel_path: String) -> Result<(), IpcError> {
+    with_engine(&state, |e| e.unlink_subfolder(&folder_rel_path))
+}
+
+#[tauri::command]
+fn restore_subfolder(
+    state: State<'_, AppState>,
+    link_id: String,
+    sub_path: String,
+) -> Result<Vec<LinkedFolder>, IpcError> {
+    with_engine(&state, |e| e.restore_subfolder(&link_id, &sub_path))
+}
+
+#[tauri::command]
 fn save_rules(
     state: State<'_, AppState>,
     config: RuleConfigFile,
@@ -1189,6 +1203,8 @@ pub fn run() {
             save_rules,
             link_folders,
             unlink_folder,
+            unlink_subfolder,
+            restore_subfolder,
             open_in_file_explorer
         ])
         .run(tauri::generate_context!())

@@ -73,6 +73,7 @@ interface ContextMenuProps {
   onOpenCollection: (c: CollectionInfo) => void;
   onDeleteCollection: (id: number) => void;
   onUnlinkFolder: (linkId: string, label?: string) => void;
+  onUnlinkSubfolder?: (folderRelPath: string, label?: string) => void;
   onOpenInExplorer: (relPath?: string) => void;
   onSelectFolder: (path: string) => void;
 }
@@ -108,6 +109,7 @@ export function ContextMenu({
   onOpenCollection,
   onDeleteCollection,
   onUnlinkFolder,
+  onUnlinkSubfolder,
   onOpenInExplorer,
   onSelectFolder,
 }: ContextMenuProps) {
@@ -408,6 +410,14 @@ export function ContextMenu({
                 className="w-full px-3 py-1.5 text-left hover:bg-rose-500/15 text-rose-300 flex items-center gap-2 border-t border-cv-border/70 mt-1"
               >
                 <Unlink className="w-3.5 h-3.5" /> Unlink Folder (keeps files)
+              </button>
+            )}
+            {!readOnly && onUnlinkSubfolder && /^@link\/[^/]+\/.+$/.test(target.folderPath) && (
+              <button
+                onClick={() => act(() => onUnlinkSubfolder(target.folderPath, target.label))}
+                className="w-full px-3 py-1.5 text-left hover:bg-rose-500/15 text-rose-300 flex items-center gap-2 border-t border-cv-border/70 mt-1"
+              >
+                <Unlink className="w-3.5 h-3.5" /> Unlink Subfolder (keeps files)
               </button>
             )}
           </div>

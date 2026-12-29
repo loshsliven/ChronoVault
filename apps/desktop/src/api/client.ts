@@ -1223,6 +1223,43 @@ export const cvClient = {
     mockStore.photos = mockStore.photos.filter((p) => !p.relPath.startsWith(prefix));
   },
 
+  async unlinkSubfolder(folderRelPath: string): Promise<void> {
+    if (isTauriRuntime()) {
+      return invoke<void>('unlink_subfolder', { folderRelPath });
+    }
+    const clean = folderRelPath.replace(/\\/g, '/').replace(/\/+$/, '');
+    const rest = clean.startsWith('@link/') ? clean.slice(6) : '';
+    const slashIdx = rest.indexOf('/');
+    if (slashIdx <= 0) {
+      if (rest) return this.unlinkFolder(rest);
+      return;
+    }
+    const linkId = rest.slice(0, slashIdx);
+    const sub = rest.slice(slashIdx + 1);
+    const lf = mockStore.linkedFolders.find((l) => l.id === linkId);
+    if (lf) {
+      const prev = lf.excludedSubfolders ?? [];
+      if (!prev.some((s) => s.toLowerCase() === sub.toLowerCase())) {
+        lf.excludedSubfolders = [...prev, sub].sort();
+      }
+    }
+    const prefix = `${clean}/`;
+    mockStore.photos = mockStore.photos.filter((p) => !p.relPath.startsWith(prefix));
+  },
+
+  async restoreSubfolder(linkId: string, subPath: string): Promise<LinkedFolder[]> {
+    if (isTauriRuntime()) {
+      return invoke<LinkedFolder[]>('restore_subfolder', { linkId, subPath });
+    }
+    const lf = mockStore.linkedFolders.find((l) => l.id === linkId);
+    if (lf && lf.excludedSubfolders) {
+      lf.excludedSubfolders = lf.excludedSubfolders.filter(
+        (s) => s.toLowerCase() !== subPath.toLowerCase(),
+      );
+    }
+    return mockStore.linkedFolders;
+  },
+
   async openInFileExplorer(relPath?: string): Promise<void> {
     if (isTauriRuntime()) {
       return invoke<void>('open_in_file_explorer', { relPath: relPath ?? null });
@@ -1485,11 +1522,17 @@ export const cvClient = {
     for (const p of datePage.items) {
       if (p.takenAt && p.takenAt.length >= 10) dates.add(p.takenAt.slice(0, 10));
     }
+    const categoryCounts: Record<string, number> = {};
+    for (const p of page.items) {
+      const k = p.autoCategory || 'photo';
+      categoryCounts[k] = (categoryCounts[k] ?? 0) + 1;
+    }
     return {
       totalMatches: page.total,
       totalBytes: page.items.reduce((acc, p) => acc + p.sizeBytes, 0),
       tagCounts,
       activeDates: Array.from(dates).sort(),
+      categoryCounts,
     };
   },
 

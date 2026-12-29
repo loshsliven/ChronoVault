@@ -19,6 +19,7 @@ export interface LinkedFolder {
   relToVault?: string;
   linkedAt?: string;
   available: boolean;
+  excludedSubfolders?: string[];
 }
 
 export interface AutoBucketsSummary {
@@ -265,6 +266,7 @@ export interface SearchFacets {
   totalBytes: number;
   tagCounts: TagFacetCount[];
   activeDates: string[];
+  categoryCounts?: Record<string, number>;
 }
 
 export type ExportLayout = 'single_folder' | 'by_tag' | 'by_date' | 'by_tag_and_date';

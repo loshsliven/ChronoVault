@@ -96,13 +96,15 @@ export function LiveProgressDock({
 }: LiveProgressDockProps) {
   if (!visible) return null;
   return (
-    <div className="fixed bottom-11 left-1/2 -translate-x-1/2 z-40 w-[min(460px,calc(100vw-2rem))] rounded-2xl bg-cv-panel border border-cv-accent/60 shadow-2xl px-4 py-3 cv-modal-in">
-      <LiveProgressBar
-        progress={progress}
-        fallbackPhase={label ?? 'Processing vault...'}
-        onCancel={onCancel}
-        cancelling={cancelling}
-      />
+    <div className="fixed inset-0 z-40 flex items-center justify-center sm:items-end sm:pb-11 px-4 pointer-events-none">
+      <div className="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-cv-panel border border-cv-accent/60 shadow-2xl px-4 py-3 cv-modal-in">
+        <LiveProgressBar
+          progress={progress}
+          fallbackPhase={label ?? 'Processing vault...'}
+          onCancel={onCancel}
+          cancelling={cancelling}
+        />
+      </div>
     </div>
   );
 }

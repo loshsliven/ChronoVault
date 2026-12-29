@@ -241,11 +241,27 @@ pub fn add_linked_folders_with_mode(
             rel_to_vault,
             linked_at: Some(chrono::Utc::now().to_rfc3339()),
             available: true,
+            excluded_subfolders: Vec::new(),
         });
     }
 
     save_links(vault_root, &links)?;
     Ok(links)
+}
+
+fn escape_sql_like_prefix(prefix: &str) -> String {
+    let mut out = String::with_capacity(prefix.len() + 4);
+    for ch in prefix.chars() {
+        match ch {
+            '\\' | '%' | '_' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            _ => out.push(ch),
+        }
+    }
+    out.push('%');
+    out
 }
 
 pub fn remove_linked_folder(
@@ -263,10 +279,92 @@ pub fn remove_linked_folder(
     links.retain(|l| l.id != link_id);
     save_links(vault_root, &links)?;
 
-    let prefix = format!("{LINK_PREFIX}{link_id}/%");
-    conn.execute("DELETE FROM photos WHERE rel_path LIKE ?1", params![prefix])?;
+    let prefix = escape_sql_like_prefix(&format!("{LINK_PREFIX}{link_id}/"));
+    conn.execute(
+        "DELETE FROM photos WHERE rel_path LIKE ?1 ESCAPE '\\'",
+        params![prefix],
+    )?;
     rebuild_fts_index(conn)?;
     Ok(())
+}
+
+/// Unlinks (excludes) an individual nested subfolder inside a linked root (`@link/<id>/sub/path`)
+/// without unlinking the parent root and without touching any files on disk.
+pub fn exclude_linked_subfolder(
+    conn: &Connection,
+    vault_root: &Path,
+    folder_rel_path: &str,
+    read_only: bool,
+) -> EngineResult<()> {
+    if read_only {
+        return Err(IpcError::read_only(
+            "Cannot unlink subfolders on a read-only vault mount.",
+        ));
+    }
+    let trimmed = folder_rel_path.trim().replace('\\', "/");
+    let trimmed = trimmed.trim_end_matches('/');
+    let Some(rest) = trimmed.strip_prefix(LINK_PREFIX) else {
+        return Err(IpcError::invalid_rule(format!(
+            "Only linked folders or their subfolders can be unlinked: {folder_rel_path}"
+        )));
+    };
+    let Some((link_id, sub_raw)) = rest.split_once('/') else {
+        // Root linked folder -> unlink the entire root
+        return remove_linked_folder(conn, vault_root, rest, read_only);
+    };
+    let sub = sub_raw.trim_matches('/').to_string();
+    if sub.is_empty() {
+        return remove_linked_folder(conn, vault_root, link_id, read_only);
+    }
+
+    let mut links = load_links(vault_root);
+    let Some(link) = links.iter_mut().find(|l| l.id == link_id) else {
+        return Err(IpcError::missing_file(
+            format!("Linked folder '{link_id}' is not registered."),
+            Some(folder_rel_path.to_string()),
+        ));
+    };
+
+    if !link
+        .excluded_subfolders
+        .iter()
+        .any(|existing| existing.eq_ignore_ascii_case(&sub))
+    {
+        link.excluded_subfolders.push(sub.clone());
+        link.excluded_subfolders.sort();
+    }
+    save_links(vault_root, &links)?;
+
+    let prefix = escape_sql_like_prefix(&format!("{LINK_PREFIX}{link_id}/{sub}/"));
+    conn.execute(
+        "DELETE FROM photos WHERE rel_path LIKE ?1 ESCAPE '\\'",
+        params![prefix],
+    )?;
+    rebuild_fts_index(conn)?;
+    Ok(())
+}
+
+/// Re-includes a previously unlinked subfolder inside a linked root so the next scan indexes it again.
+pub fn restore_linked_subfolder(
+    vault_root: &Path,
+    link_id: &str,
+    sub_path: &str,
+    read_only: bool,
+) -> EngineResult<Vec<LinkedFolder>> {
+    if read_only {
+        return Err(IpcError::read_only(
+            "Cannot restore subfolders on a read-only vault mount.",
+        ));
+    }
+    let clean_sub = sub_path.trim().replace('\\', "/");
+    let clean_sub = clean_sub.trim_matches('/');
+    let mut links = load_links(vault_root);
+    if let Some(link) = links.iter_mut().find(|l| l.id == link_id) {
+        link.excluded_subfolders
+            .retain(|s| !s.eq_ignore_ascii_case(clean_sub));
+    }
+    save_links(vault_root, &links)?;
+    Ok(links)
 }
 
 /// Resolves either a standard vault-relative path (`Photos/...`) or a linked folder path

@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.0 Complete (100%) — Split Duplicates/Similar Modal, Stacking Removed, Scalable Tags UX (Inspector/Sidebar/Popovers), Android Background Foreground Service & 4-OS CI/CD",
+  "phase": "v2.10.1 Complete (100%) — Folder Scope & SQL Category Pills, Subfolder Unlink/Restore, Centered Android Progress Banner, Duplicates/Similar Split, Stacking Removed & Scalable Tags UX",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -57,7 +57,7 @@
       "category": "Google Drive",
       "label": "Google Drive Release & Media Folder",
       "url": "https://drive.google.com/drive/folders/1ilKqVeadNpRnqJZyfbP3mW7NwMuXjj25",
-      "note": "Stores ChronoVault-Portable-v2.10.0-win-x64.zip, 60s launch film, favicon, and the Analytics Sheet."
+      "note": "Stores ChronoVault-Portable-v2.10.1-win-x64.zip, 60s launch film, favicon, and the Analytics Sheet."
     }
   ],
   "approach": {
@@ -74,7 +74,7 @@
       "cargo test --workspace",
       "bash scripts/verify-no-editing.sh",
       "npm run build",
-      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.10.0"
+      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.10.1"
     ],
     "anchorFiles": [
       "AGENTS.md",

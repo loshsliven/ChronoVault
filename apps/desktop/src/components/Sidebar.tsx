@@ -88,6 +88,7 @@ interface SidebarProps {
   onCreateTag: (name: string) => void;
   onOpenTagManager?: () => void;
   onUnlinkFolder: (linkId: string, label: string) => void;
+  onUnlinkSubfolder?: (folderRelPath: string, label: string) => void;
   onEmptyRejected?: () => void;
   onOpenAddPhotos: () => void;
   onOpenDashboard: () => void;
@@ -182,6 +183,7 @@ export function Sidebar({
   onCreateTag,
   onOpenTagManager,
   onUnlinkFolder,
+  onUnlinkSubfolder,
   onEmptyRejected,
   onOpenAddPhotos,
   onOpenDashboard,
@@ -687,7 +689,10 @@ export function Sidebar({
             const isExpanded = Boolean(q) || expandedFolders.has(node.path);
             const active = nav.kind === 'folder' && nav.path === node.path;
             const iconKey = folderIcons[node.path];
-            const confirming = Boolean(node.isLinkedRoot && node.linkId && confirmUnlinkId === node.linkId);
+            const canUnlink =
+              (node.isLinkedRoot && Boolean(node.linkId)) ||
+              (node.path.startsWith('@link/') && Boolean(onUnlinkSubfolder));
+            const confirming = canUnlink && confirmUnlinkId === node.path;
             const clampedDepth = Math.min(node.depth, 5);
             const tooltip = node.absPath
               ? `${node.absPath}${node.linkedAt ? `\nLinked: ${new Date(node.linkedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}` : ''}${node.relToVault ? `\nPortable path: ${node.relToVault}` : ''}${node.available === false ? ' (offline / disconnected)' : ''}`
@@ -758,13 +763,17 @@ export function Sidebar({
                     >
                       <FolderOpen className="w-3 h-3" />
                     </button>
-                    {node.isLinkedRoot && node.linkId && (
+                    {canUnlink && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setConfirmUnlinkId(confirming ? null : node.linkId!);
+                          setConfirmUnlinkId(confirming ? null : node.path);
                         }}
-                        title="Unlink folder (never deletes files)"
+                        title={
+                          node.isLinkedRoot
+                            ? 'Unlink folder (never deletes files)'
+                            : 'Unlink this subfolder from index (never deletes files)'
+                        }
                         className="opacity-65 group-hover:opacity-100 p-0.5 hover:text-rose-400 transition"
                       >
                         <Unlink className="w-3 h-3" />
@@ -772,7 +781,7 @@ export function Sidebar({
                     )}
                   </span>
                 </div>
-                {confirming && node.linkId && (
+                {confirming && (
                   <div className="mx-1 px-2 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/35 flex items-center justify-between gap-1 text-[10px]">
                     <span className="text-rose-200 truncate">Unlink &ldquo;{node.name}&rdquo;?</span>
                     <span className="flex items-center gap-1 shrink-0">
@@ -780,7 +789,11 @@ export function Sidebar({
                         onClick={(e) => {
                           e.stopPropagation();
                           setConfirmUnlinkId(null);
-                          onUnlinkFolder(node.linkId!, node.name);
+                          if (node.isLinkedRoot && node.linkId) {
+                            onUnlinkFolder(node.linkId, node.name);
+                          } else if (onUnlinkSubfolder) {
+                            onUnlinkSubfolder(node.path, node.name);
+                          }
                         }}
                         className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-semibold hover:brightness-110"
                       >

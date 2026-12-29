@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -21,6 +23,20 @@ import androidx.core.content.ContextCompat
 class IndexingForegroundService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
   private var lastUpdateMs: Long = 0L
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private val autoStopRunnable = Runnable { stopSelfCleanly() }
+
+  private fun stopSelfCleanly() {
+    mainHandler.removeCallbacks(autoStopRunnable)
+    releaseWakeLock()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+      stopForeground(STOP_FOREGROUND_REMOVE)
+    } else {
+      @Suppress("DEPRECATION")
+      stopForeground(true)
+    }
+    stopSelf()
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -29,33 +45,36 @@ class IndexingForegroundService : Service() {
     createNotificationChannel()
   }
 
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    stopSelfCleanly()
+    super.onTaskRemoved(rootIntent)
+  }
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_STOP -> {
-        releaseWakeLock()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-          stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-          @Suppress("DEPRECATION")
-          stopForeground(true)
-        }
-        stopSelf()
+        stopSelfCleanly()
         return START_NOT_STICKY
       }
       ACTION_UPDATE -> {
+        mainHandler.removeCallbacks(autoStopRunnable)
+        val current = intent.getIntExtra(EXTRA_CURRENT, 0)
+        val total = intent.getIntExtra(EXTRA_TOTAL, 0)
         val now = System.currentTimeMillis()
-        if (now - lastUpdateMs >= 450L) {
+        if (now - lastUpdateMs >= 450L || (total > 0 && current >= total)) {
           lastUpdateMs = now
           val title = intent.getStringExtra(EXTRA_TITLE) ?: "ChronoVault Indexing"
           val detail = intent.getStringExtra(EXTRA_DETAIL) ?: "Analyzing photos in background…"
-          val current = intent.getIntExtra(EXTRA_CURRENT, 0)
-          val total = intent.getIntExtra(EXTRA_TOTAL, 0)
           val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
           nm.notify(NOTIFICATION_ID, buildNotification(title, detail, current, total))
+        }
+        if (total > 0 && current >= total) {
+          mainHandler.postDelayed(autoStopRunnable, 2000L)
         }
         return START_STICKY
       }
       else -> {
+        mainHandler.removeCallbacks(autoStopRunnable)
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "ChronoVault Indexing"
         val detail = intent?.getStringExtra(EXTRA_DETAIL) ?: "Analyzing & indexing photos in background…"
         acquireWakeLock()
@@ -79,6 +98,7 @@ class IndexingForegroundService : Service() {
   }
 
   override fun onDestroy() {
+    mainHandler.removeCallbacks(autoStopRunnable)
     releaseWakeLock()
     super.onDestroy()
   }

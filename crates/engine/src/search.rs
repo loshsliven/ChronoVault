@@ -555,7 +555,7 @@ pub fn get_search_facets(conn: &Connection, query: &SearchQuery) -> EngineResult
     );
     let mut tag_stmt = conn.prepare(&tag_sql)?;
     let tag_counts = tag_stmt
-        .query_map(params_from_iter(sql_params), |r| {
+        .query_map(params_from_iter(sql_params.clone()), |r| {
             Ok(TagFacetCount {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -564,6 +564,19 @@ pub fn get_search_facets(conn: &Connection, query: &SearchQuery) -> EngineResult
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
+
+    let cat_sql = format!(
+        "SELECT COALESCE(p.auto_category, 'photo'), COUNT(*) FROM photos p {where_sql} GROUP BY COALESCE(p.auto_category, 'photo')"
+    );
+    let mut cat_stmt = conn.prepare(&cat_sql)?;
+    let mut category_counts = std::collections::HashMap::new();
+    let cat_rows = cat_stmt.query_map(params_from_iter(sql_params), |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?.max(0) as u64))
+    })?;
+    for row in cat_rows {
+        let (k, v) = row?;
+        category_counts.insert(k, v);
+    }
 
     let (date_where_sql, date_params) = build_search_where(conn, query, false);
     let date_filter = if date_where_sql.is_empty() {
@@ -584,6 +597,7 @@ pub fn get_search_facets(conn: &Connection, query: &SearchQuery) -> EngineResult
         total_bytes,
         tag_counts,
         active_dates,
+        category_counts,
     })
 }
 

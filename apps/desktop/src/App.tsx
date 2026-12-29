@@ -20,7 +20,7 @@ import type {
   VaultStatus,
 } from '@chronovault/contracts';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { AlertTriangle, BarChart3, Columns2, Download, Film, FolderMinus, Grid3X3, Heart, LayoutGrid, Link2, LogOut, Maximize, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BarChart3, Camera, Columns2, Download, FileText, Film, FolderMinus, FolderOpen, Grid3X3, Heart, LayoutGrid, Link2, LogOut, Maximize, MessageSquare, Monitor, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cvClient, initMediaServerBase, isTauriRuntime, isVideoPhoto, listenProgress, resolvePhotoThumbUrl } from './api/client';
 import { ASSETS } from './assets/assetMap';
@@ -202,6 +202,11 @@ export function App() {
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [colorFilters, setColorFilters] = useState<ColorLabel[]>([]);
   const [mediaTypeFilters, setMediaTypeFilters] = useState<AutoCategory[]>([]);
+  const [folderCategoryCounts, setFolderCategoryCounts] = useState<{
+    path: string;
+    total: number;
+    counts: Record<AutoCategory, number>;
+  } | null>(null);
   const [yearFilter, setYearFilter] = useState<number | null>(null);
   const [dateFrom, setDateFrom] = useState<string | null>(null);
   const [dateTo, setDateTo] = useState<string | null>(null);
@@ -1055,6 +1060,46 @@ export function App() {
     [maybePromptFastThumbs, pushHistory, refreshCatalog, refreshStatus, showToast, status],
   );
 
+  // Fetch exact unpaginated SQL category counts for the active folder (accurate even with >500 items or active filters)
+  useEffect(() => {
+    if (nav.kind !== 'folder' || !status?.vaultRoot) {
+      setFolderCategoryCounts(null);
+      return;
+    }
+    let cancelled = false;
+    const targetPath = nav.path;
+    void cvClient
+      .getSearchFacets({
+        includeTags: [],
+        excludeTags: [],
+        folderPrefix: targetPath,
+        status: 'active',
+        offset: 0,
+        limit: 1,
+      })
+      .then((facets) => {
+        if (cancelled) return;
+        const cc = facets.categoryCounts ?? {};
+        setFolderCategoryCounts({
+          path: targetPath,
+          total: facets.totalMatches,
+          counts: {
+            photo: cc.photo ?? 0,
+            video: cc.video ?? 0,
+            screenshot: cc.screenshot ?? 0,
+            messaging: cc.messaging ?? 0,
+            document: cc.document ?? 0,
+          },
+        });
+      })
+      .catch(() => {
+        // ignore transient facet lookup failures
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [nav, status?.vaultRoot, status?.totalPhotos]);
+
   const handleUnlinkFolder = useCallback(
     async (linkId: string, label?: string) => {
       if (!status) return;
@@ -1089,6 +1134,70 @@ export function App() {
       }
     },
     [nav, pushHistory, refreshCatalog, refreshStatus, showToast, status],
+  );
+
+  const handleUnlinkSubfolder = useCallback(
+    async (folderRelPath: string, label?: string) => {
+      if (!status) return;
+      try {
+        await cvClient.unlinkSubfolder(folderRelPath);
+        if (
+          nav.kind === 'folder' &&
+          (nav.path === folderRelPath || nav.path.startsWith(`${folderRelPath}/`))
+        ) {
+          setNav({ kind: 'all' });
+        }
+        setSelectedIds(new Set());
+        await refreshCatalog();
+        await refreshStatus();
+        pushHistory({
+          id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: formatDateTimeNow(),
+          isoDate: new Date().toISOString(),
+          category: 'folder',
+          label: `Unlinked subfolder "${label ?? folderRelPath}"`,
+          detail: 'Original files remain untouched on disk · Re-link anytime in Link Folders',
+          undone: false,
+          reversible: false,
+          kind: 'folder_unlink',
+          folderName: label ?? folderRelPath,
+        });
+        showToast(
+          `Unlinked subfolder "${label ?? folderRelPath}" — original files remain untouched on disk.`,
+          'info',
+        );
+      } catch (err) {
+        const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+        showToast(`Unlink subfolder failed: ${msg}`, 'error');
+      }
+    },
+    [nav, pushHistory, refreshCatalog, refreshStatus, showToast, status],
+  );
+
+  const handleRestoreSubfolder = useCallback(
+    async (linkId: string, subPath: string) => {
+      if (!status) return;
+      setImporting(true);
+      setScanning(true);
+      try {
+        await cvClient.restoreSubfolder(linkId, subPath);
+        const sum = await cvClient.scanVault(status.vaultRoot, true);
+        await refreshCatalog();
+        await refreshStatus();
+        showToast(
+          `Re-linked subfolder "${subPath}" (${sum.added} item(s) indexed).`,
+          'success',
+        );
+      } catch (err) {
+        const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+        showToast(`Re-link subfolder failed: ${msg}`, 'error');
+      } finally {
+        setImporting(false);
+        setScanning(false);
+        setActiveProgress(null);
+      }
+    },
+    [refreshCatalog, refreshStatus, showToast, status],
   );
 
   const handleScan = useCallback(async () => {
@@ -2481,6 +2590,7 @@ export function App() {
           }
           onOpenTagManager={() => setTagModal({ mode: 'manage', tag: null })}
           onUnlinkFolder={(linkId, label) => void handleUnlinkFolder(linkId, label)}
+          onUnlinkSubfolder={(folderRelPath, label) => void handleUnlinkSubfolder(folderRelPath, label)}
           onEmptyRejected={() => setDeleteRejectedTarget('all')}
           onOpenAddPhotos={() => {
             setDroppedPaths([]);
@@ -2968,6 +3078,101 @@ export function App() {
                       </button>
                     </div>
                   </div>
+                ) : nav.kind === 'folder' ? (
+                  (() => {
+                    const folderLabel = formatFolderDisplayPath(nav.path, status?.linkedFolders ?? []);
+                    const totalLib = status?.totalPhotos ?? photos.length;
+                    const folderTotal =
+                      folderCategoryCounts?.path === nav.path
+                        ? folderCategoryCounts.total
+                        : totalMatches || photos.length;
+                    const catCounts =
+                      folderCategoryCounts?.path === nav.path ? folderCategoryCounts.counts : null;
+                    const catItems: Array<{ value: AutoCategory; label: string; icon: typeof Camera }> = [
+                      { value: 'photo', label: 'Photos', icon: Camera },
+                      { value: 'video', label: 'Videos', icon: Film },
+                      { value: 'screenshot', label: 'Screens', icon: Monitor },
+                      { value: 'messaging', label: 'Chat', icon: MessageSquare },
+                      { value: 'document', label: 'Docs', icon: FileText },
+                    ];
+                    return (
+                      <div className="mb-2.5 px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/35 space-y-2 text-[11px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FolderOpen className="w-4 h-4 text-sky-400 shrink-0" />
+                            <div className="min-w-0">
+                              <span className="text-cv-muted">Viewing single folder: </span>
+                              <strong className="text-cv-text break-all">{folderLabel}</strong>
+                              <span className="ml-2 text-[10px] font-mono text-sky-300">
+                                ({totalMatches || photos.length} shown · {totalLib.toLocaleString()} total in library)
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNav({ kind: 'all' });
+                              setMediaTypeFilters([]);
+                              setLoupeDateScope(null);
+                            }}
+                            title="Exit single-folder view and show your entire photo library"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-panel border border-sky-500/45 hover:border-cv-accent text-cv-text font-semibold shrink-0 transition"
+                          >
+                            <ArrowLeft className="w-3 h-3 text-sky-400" />
+                            All Media ({totalLib.toLocaleString()})
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sky-500/20">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-cv-muted mr-1">
+                            In this folder:
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setMediaTypeFilters([])}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium transition ${
+                              mediaTypeFilters.length === 0
+                                ? 'bg-cv-accent text-white border-cv-accent font-semibold'
+                                : 'bg-cv-panel border-cv-border text-cv-muted hover:text-cv-text'
+                            }`}
+                          >
+                            <span>All</span>
+                            <span className="font-mono opacity-80">{folderTotal}</span>
+                          </button>
+                          {catItems.map((ci) => {
+                            const Icon = ci.icon;
+                            const active = mediaTypeFilters.includes(ci.value);
+                            const cnt = catCounts ? catCounts[ci.value] : null;
+                            return (
+                              <button
+                                key={ci.value}
+                                type="button"
+                                onClick={() =>
+                                  setMediaTypeFilters((prev) =>
+                                    prev.includes(ci.value)
+                                      ? prev.filter((x) => x !== ci.value)
+                                      : [...prev, ci.value],
+                                  )
+                                }
+                                title={`Filter ${ci.label} inside "${folderLabel}" (click multiple to combine)`}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium transition ${
+                                  active
+                                    ? 'bg-cv-accent text-white border-cv-accent font-semibold'
+                                    : cnt === 0
+                                      ? 'bg-cv-panel/50 border-cv-border/60 text-cv-muted/60 hover:text-cv-text'
+                                      : 'bg-cv-panel border-cv-border text-cv-text hover:border-cv-accent'
+                                }`}
+                              >
+                                <Icon className="w-3 h-3" />
+                                <span>{ci.label}</span>
+                                {cnt !== null && <span className="font-mono opacity-75">{cnt}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()
                 ) : null
               }
               onStartPhotoDrag={(ids) => setDraggingPhotoIds(ids)}
@@ -3331,6 +3536,7 @@ export function App() {
             })
           }
           onUnlinkFolder={(linkId, label) => void handleUnlinkFolder(linkId, label)}
+          onUnlinkSubfolder={(folderRelPath, label) => void handleUnlinkSubfolder(folderRelPath, label)}
           onOpenInExplorer={(relPath) => void handleOpenInExplorer(relPath)}
           onSelectFolder={(path) => setNav({ kind: 'folder', path })}
         />
@@ -3351,6 +3557,7 @@ export function App() {
         onCancelOperation={() => void handleCancelOperation()}
         onLinkFolders={(paths) => void handleLinkFolders(paths)}
         onUnlinkFolder={(linkId, label) => void handleUnlinkFolder(linkId, label)}
+        onRestoreSubfolder={(linkId, subPath) => void handleRestoreSubfolder(linkId, subPath)}
         onOpenInExplorer={(relPath) => void handleOpenInExplorer(relPath)}
         onOpenVault={(folder) => {
           setAddModalOpen(false);

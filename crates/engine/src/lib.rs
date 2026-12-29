@@ -336,6 +336,23 @@ impl VaultEngine {
         links::remove_linked_folder(&self.db.conn, &self.vault_root, link_id, self.db.read_only)
     }
 
+    pub fn unlink_subfolder(&self, folder_rel_path: &str) -> EngineResult<()> {
+        links::exclude_linked_subfolder(
+            &self.db.conn,
+            &self.vault_root,
+            folder_rel_path,
+            self.db.read_only,
+        )
+    }
+
+    pub fn restore_subfolder(
+        &self,
+        link_id: &str,
+        sub_path: &str,
+    ) -> EngineResult<Vec<LinkedFolder>> {
+        links::restore_linked_subfolder(&self.vault_root, link_id, sub_path, self.db.read_only)
+    }
+
     pub fn set_photo_tags(
         &self,
         photo_ids: &[i64],

@@ -257,16 +257,22 @@ where
     // Phase 1: fast directory walk across vault root (unless link_only) + linked external folders
     let links = load_links(vault_root);
     let mut linked_canons: HashSet<PathBuf> = HashSet::new();
-    let mut scan_roots: Vec<(PathBuf, Option<String>)> = Vec::new();
+    let mut scan_roots: Vec<(PathBuf, Option<String>, Vec<String>)> = Vec::new();
     if !link_only {
-        scan_roots.push((vault_root.to_path_buf(), None));
+        scan_roots.push((vault_root.to_path_buf(), None, Vec::new()));
     }
     for link in &links {
         let lp = PathBuf::from(&link.abs_path);
         if lp.exists() && lp.is_dir() {
             let canon = fs::canonicalize(&lp).unwrap_or_else(|_| lp.clone());
             linked_canons.insert(canon);
-            scan_roots.push((lp, Some(format!("{LINK_PREFIX}{}", link.id))));
+            let excluded_norm: Vec<String> = link
+                .excluded_subfolders
+                .iter()
+                .map(|s| s.replace('\\', "/").trim_matches('/').to_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect();
+            scan_roots.push((lp, Some(format!("{LINK_PREFIX}{}", link.id)), excluded_norm));
         } else {
             warnings.push(ScanWarning {
                 rel_path: format!("{LINK_PREFIX}{}", link.id),
@@ -286,7 +292,7 @@ where
     .filter_map(|p| fs::canonicalize(&p).ok().or(Some(p)))
     .collect();
 
-    for (root_dir, link_prefix) in scan_roots {
+    for (root_dir, link_prefix, excluded_subfolders) in scan_roots {
         let root_ref = root_dir.as_path();
         let is_linked = link_prefix.is_some();
         let walker = if is_linked {
@@ -310,6 +316,21 @@ where
                     return false;
                 }
                 if e.depth() > 0 {
+                    if !excluded_subfolders.is_empty() {
+                        if let Ok(rel) = e.path().strip_prefix(root_ref) {
+                            let rel_norm = rel
+                                .to_string_lossy()
+                                .replace('\\', "/")
+                                .trim_matches('/')
+                                .to_lowercase();
+                            if excluded_subfolders
+                                .iter()
+                                .any(|ex| rel_norm == *ex || rel_norm.starts_with(&format!("{ex}/")))
+                            {
+                                return false;
+                            }
+                        }
+                    }
                     let canon = fs::canonicalize(e.path()).unwrap_or_else(|_| e.path().to_path_buf());
                     if internal_canons.contains(&canon) || linked_canons.contains(&canon) {
                         return false;

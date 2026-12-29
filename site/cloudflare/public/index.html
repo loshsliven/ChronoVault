@@ -1207,7 +1207,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   var CV = window.CV || {};
   var R = CV.release || {};
   var $ = function (s, el) { return (el || document).querySelector(s); };
-  var $ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
   /* ---------------- Real free stock photos (curated Unsplash via Picsum CDN) ---------------- */
   var STOCK_IDS = [10, 11, 13, 14, 15, 16, 17, 28, 29, 43, 49, 54, 57, 65, 74, 82, 103, 110, 122, 128, 137, 164, 177, 184, 193, 218, 235, 249, 256, 274];
@@ -1256,7 +1256,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       GH = Math.max(120, Math.round(H * SCALE));
       cvG.width = GW; cvG.height = GH;
       cvL.width = W;  cvL.height = H;
-      seams = $('main > section').map(function (sec) {
+      seams = $$('main > section').map(function (sec) {
         return sec.getBoundingClientRect().top + (window.scrollY || 0);
       });
     }
@@ -1370,7 +1370,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     linux: { os: 'linux', label: 'Linux', arch: 'x86_64 · AppImage', format: 'Portable .AppImage', available: false, url: '' }
   };
   var APP_VERSION = CV.version || R.version || '2.9.0';
-  $('[data-cv="version-label"]').forEach(function (el) { el.textContent = 'v' + APP_VERSION; });
+  $$('[data-cv="version-label"]').forEach(function (el) { el.textContent = 'v' + APP_VERSION; });
   $('#year').textContent = new Date().getFullYear();
 
   /* Privacy-friendly client context (zero cookies, zero IPs stored) */
@@ -1514,8 +1514,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 
   function selectGuideOs(osKey) {
     activeGuideOs = osKey;
-    $('.os-card').forEach(function (c) { c.classList.toggle('selected', c.getAttribute('data-os') === osKey); });
-    $('.dg-tab').forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-guide-os') === osKey); });
+    $$('.os-card').forEach(function (c) { c.classList.toggle('selected', c.getAttribute('data-os') === osKey); });
+    $$('.dg-tab').forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-guide-os') === osKey); });
     var g = OS_GUIDES[osKey] || OS_GUIDES.windows;
     var body = $('#dlGuideBody');
     if (body) {
@@ -1614,7 +1614,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     }
   });
 
-  $('.dg-tab').forEach(function (t) {
+  $$('.dg-tab').forEach(function (t) {
     t.addEventListener('click', function () { selectGuideOs(t.getAttribute('data-guide-os')); });
   });
   selectGuideOs(activeGuideOs);
@@ -1653,7 +1653,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   if (clModal) clModal.addEventListener('click', function (e) { if (e.target === clModal) closeCl(); });
 
   /* Fixed in-page scroll (handles Back to top properly even with sticky nav!) */
-  $('[data-scroll]').forEach(function (a) {
+  $$('[data-scroll]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       var sel = a.getAttribute('data-scroll');
       e.preventDefault();
@@ -1667,7 +1667,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-  var nav = $('.nav'), navProg = $('#navProgress'), navLinks = $('.nav-links a[data-scroll]');
+  var nav = $('.nav'), navProg = $('#navProgress'), navLinks = $$('.nav-links a[data-scroll]');
   var navTargets = navLinks.map(function (a) { return { a: a, el: $(a.getAttribute('data-scroll')) }; }).filter(function (x) { return x.el; });
   function updateScrollChrome() {
     var y = window.scrollY || 0;
@@ -1684,7 +1684,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   updateScrollChrome();
 
   /* 1px Glass Specular Border Tracking on Cards */
-  $('.card, .step, .os-card, .metric-card').forEach(function (el) {
+  $$('.card, .step, .os-card, .metric-card').forEach(function (el) {
     el.addEventListener('pointermove', function (e) {
       var r = el.getBoundingClientRect();
       el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
@@ -1711,7 +1711,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       io.unobserve(en.target);
     });
   }, { threshold: .15, rootMargin: '0px 0px -30px 0px' });
-  $('.reveal').forEach(function (el) { io.observe(el); });
+  $$('.reveal').forEach(function (el) { io.observe(el); });
 
   /* ============================================================================
      FULL 6-FEATURE INTERACTIVE CHRONOVAULT SANDBOX
@@ -1756,10 +1756,10 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 
   function setAppTheme(mode) {
     cvApp.setAttribute('data-theme', mode);
-    $('[data-app-theme]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-app-theme') === mode); });
+    $$('[data-app-theme]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-app-theme') === mode); });
     $('#appThemeQuick').innerHTML = mode === 'dark' ? '<svg><use href="#i-sun"/></svg>' : '<svg><use href="#i-moon"/></svg>';
   }
-  $('[data-app-theme]').forEach(function (b) { b.addEventListener('click', function () { setAppTheme(b.getAttribute('data-app-theme')); }); });
+  $$('[data-app-theme]').forEach(function (b) { b.addEventListener('click', function () { setAppTheme(b.getAttribute('data-app-theme')); }); });
   $('#appThemeQuick').addEventListener('click', function () { setAppTheme(cvApp.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); });
 
   function logAction(label, undoFn) {
@@ -1898,7 +1898,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     });
 
     // Make Favorites & Rejected sidebar items real drag-drop targets too!
-    $('.cv-sb-item[data-sb="fav"], .cv-sb-item[data-sb="rejected"]', cvApp).forEach(function (b) {
+    $$('.cv-sb-item[data-sb="fav"], .cv-sb-item[data-sb="rejected"]', cvApp).forEach(function (b) {
       if (b._dropBound) return; b._dropBound = true;
       var target = b.getAttribute('data-sb');
       b.addEventListener('dragover', function (e) { if (draggingCardId) { e.preventDefault(); b.classList.add('drop-over'); } });
@@ -2037,7 +2037,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         '<button type="button" class="sb-btn' + (sel.fav ? ' rose' : '') + '" id="inspFav"><svg class="si-xs"><use href="#' + (sel.fav ? 'i-heart' : 'i-heart-o') + '"/></svg>' + (sel.fav ? 'Fav' : 'Fav (F)') + '</button>' +
         '<button type="button" class="sb-btn" id="inspRej"><svg class="si-xs"><use href="#i-x"/></svg>' + (sel.rej ? 'Restore' : 'Reject (X)') + '</button>' +
       '</div>';
-    $('[data-tag]', sbInsp).forEach(function (tb) {
+    $$('[data-tag]', sbInsp).forEach(function (tb) {
       tb.addEventListener('click', function () {
         var t = tb.getAttribute('data-tag'), had = sel.tags.indexOf(t) !== -1;
         if (had) sel.tags = sel.tags.filter(function (x) { return x !== t; }); else sel.tags.push(t);
@@ -2099,7 +2099,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         } catch (err) {}
       }
     });
-    el.addEventListener('dragend', function () { draggingCardId = null; $('.drop-over', cvApp).forEach(function (x) { x.classList.remove('drop-over'); }); });
+    el.addEventListener('dragend', function () { draggingCardId = null; $$('.drop-over', cvApp).forEach(function (x) { x.classList.remove('drop-over'); }); });
     el.addEventListener('dblclick', function () { selectedId = c.id; sbView = 'loupe'; renderAll(); });
     return el;
   }
@@ -2110,9 +2110,9 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     $('#heroCount').textContent = String(vis.length);
     $('#sbStackedBtn').classList.toggle('rose', sbStacked);
     $('#sbAutoAdv').classList.toggle('rose', sbAutoAdv);
-    $('#sbViewBar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === sbView); });
-    $('.cv-sb-item[data-sb]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView !== 'dashboard' && b.getAttribute('data-sb') === sbFilter); });
-    $('.cv-sb-item[data-view="dashboard"]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView === 'dashboard'); });
+    $$('#sbViewBar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === sbView); });
+    $$('.cv-sb-item[data-sb]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView !== 'dashboard' && b.getAttribute('data-sb') === sbFilter); });
+    $$('.cv-sb-item[data-view="dashboard"]', cvApp).forEach(function (b) { b.classList.toggle('active', sbView === 'dashboard'); });
 
     sbCanvas.innerHTML = '';
     if (sbView === 'dashboard') {
@@ -2155,7 +2155,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
           '<div class="sb-cmp-foot"><div><b>' + p.name + '</b><div style="color:var(--a-dim)">Sharpness: <b>' + p.sharp + '</b></div></div>' +
           '<button type="button" class="sb-btn' + (p.sharp >= pair[1 - idx].sharp ? ' em' : '') + '" data-cmp-rej="' + p.id + '">' + (p.rej ? 'Restore' : p.sharp >= pair[1 - idx].sharp ? '✦ Sharpest' : 'Reject Extra') + '</button></div></div>';
       }).join('') + '</div>';
-      $('[data-cmp-rej]', sbCanvas).forEach(function (b) {
+      $$('[data-cmp-rej]', sbCanvas).forEach(function (b) {
         b.onclick = function () { var t = cards.find(function (x) { return x.id === parseInt(b.getAttribute('data-cmp-rej'), 10); }); if (t) toggleRej(t); };
       });
     } else if (sbView === 'survey') {
@@ -2212,7 +2212,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       ? historyLog.map(function (h, i) { return '<div class="sb-hist-row"><span>' + h.label + '</span><button type="button" class="sb-btn" data-uh="' + i + '">Undo</button></div>'; }).join('')
       : '<p style="color:var(--a-mut);font-size:12px;margin:0">No actions yet — try favoriting, tagging, or rejecting a photo first!</p>';
     openSbModal('Action History & Selective Undo', rows, function (b) {
-      $('[data-uh]', b).forEach(function (btn) {
+      $$('[data-uh]', b).forEach(function (btn) {
         btn.onclick = function () {
           var idx = parseInt(btn.getAttribute('data-uh'), 10), item = historyLog.splice(idx, 1)[0];
           if (item && item.undo) item.undo();
@@ -2265,14 +2265,14 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
   };
 
   /* Bind controls & keyboard shortcuts */
-  $('[data-sb]', cvApp).forEach(function (btn) {
+  $$('[data-sb]', cvApp).forEach(function (btn) {
     btn.addEventListener('click', function () {
       sbFilter = btn.getAttribute('data-sb');
       if (sbView === 'dashboard') sbView = 'grid';
       renderAll();
     });
   });
-  $('[data-view]', cvApp).forEach(function (btn) {
+  $$('[data-view]', cvApp).forEach(function (btn) {
     btn.addEventListener('click', function () { sbView = btn.getAttribute('data-view'); renderAll(); });
   });
   $('#sbStackedBtn').onclick = function () { sbStacked = !sbStacked; renderAll(); };

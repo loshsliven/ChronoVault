@@ -68,9 +68,9 @@ const cvData = {
 };
 
 let html = indexHtml
-  .replace("<?!= include('Styles') ?>", stylesHtml)
-  .replace("<?!= include('Script') ?>", scriptHtml)
-  .replace("<?!= dataJson ?>", JSON.stringify(cvData).replace(/</g, '\\u003c'));
+  .replace("<?!= include('Styles') ?>", () => stylesHtml)
+  .replace("<?!= include('Script') ?>", () => scriptHtml)
+  .replace("<?!= dataJson ?>", () => JSON.stringify(cvData).replace(/</g, '\\u003c'));
 
 // Add live initial stats hydration from /api/track on Cloudflare Pages
 const hydrateSnippet = `<script>fetch('/api/track').then(function(r){return r.json()}).then(function(s){if(!s)return;var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();if(s.downloadsByOs){var w=document.getElementById('statWin'),m=document.getElementById('statMac'),l=document.getElementById('statLin');if(w)w.textContent=(s.downloadsByOs.windows||0).toLocaleString();if(m)m.textContent=(s.downloadsByOs.macos||0).toLocaleString();if(l)l.textContent=(s.downloadsByOs.linux||0).toLocaleString();}}).catch(function(){});</script>`;

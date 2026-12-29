@@ -232,11 +232,6 @@
     var v = $('#statVisits'), d = $('#statDownloads');
     if (v && typeof st.visits === 'number') v.textContent = st.visits.toLocaleString();
     if (d && typeof st.downloads === 'number') d.textContent = st.downloads.toLocaleString();
-    if (st.downloadsByOs) {
-      if ($('#statWin')) $('#statWin').textContent = (st.downloadsByOs.windows || 0).toLocaleString();
-      if ($('#statMac')) $('#statMac').textContent = (st.downloadsByOs.macos || 0).toLocaleString();
-      if ($('#statLin')) $('#statLin').textContent = (st.downloadsByOs.linux || 0).toLocaleString();
-    }
   }
 
   function sendAnalytics(eventName, extra) {
@@ -1474,6 +1469,11 @@
     else if (e.key === 'ArrowRight') { stepLoupe(1); }
     else if (e.key === 'ArrowLeft') { stepLoupe(-1); }
   });
+
+  /* Guided "Try This" Pills above Sandbox */
+  if ($('#tryStepCompare')) $('#tryStepCompare').onclick = function () { sbView = 'compare'; renderAll(); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Compare View: sharpest burst shot is highlighted'); };
+  if ($('#tryStepHotkeys')) $('#tryStepHotkeys').onclick = function () { openSettingsModal(true); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  if ($('#tryStepPalette')) $('#tryStepPalette').onclick = function () { openPalette(); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
   renderAll();
 

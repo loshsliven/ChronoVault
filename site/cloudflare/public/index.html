@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChronoVault — Your photo library, finally in order</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e11d48'/%3E%3Cstop offset='1' stop-color='%239f1239'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='url(%23g)' stroke='%23fb7185' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='none' stroke='%23fecdd3' stroke-width='4.2'/%3E%3Ccircle cx='32' cy='32' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
   <meta name="description" content="ChronoVault — a portable, offline photo organizer for Windows, macOS, and Linux. Link folders in place, auto-sort buckets, review duplicates by sharpness, and export cleanly. No imports, no copies, no editing.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ChronoVault — Your photo library, finally in order">
+  <meta property="og:description" content="Index, tag, deduplicate, and export photos right where they live on Windows, macOS & Linux. 100% offline, portable USB-ready, zero photo editing.">
+  <meta property="og:url" content="https://chronovault.loshkotel.workers.dev/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ChronoVault — Portable Offline Photo Organizer">
+  <meta name="twitter:description" content="Link folders in place, auto-sort buckets, review burst duplicates by sharpness, and carry your vault on any drive. Free for Windows, macOS & Linux.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -563,6 +572,20 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 .sb-hk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;background:var(--a-bg);border:1px solid var(--a-bd);font-size:11.5px}
 .sb-hk-btn{min-width:64px;padding:4px 8px;border-radius:7px;border:1px solid var(--a-bd);background:var(--a-el);color:var(--a-txt);font:600 11px "JetBrains Mono",monospace;cursor:pointer}
 .sb-hk-btn.rec{border-color:#f43f5e;color:#fda4af;background:rgba(225,29,72,.2)}
+.sb-try-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.sb-try-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--muted);font:600 12px Inter,sans-serif;cursor:pointer;transition:all .18s}
+.sb-try-pill span{width:17px;height:17px;border-radius:999px;background:rgba(225,29,72,.2);border:1px solid rgba(251,113,133,.4);color:#fda4af;display:grid;place-items:center;font:700 10px "JetBrains Mono",monospace}
+.sb-try-pill:hover{background:rgba(225,29,72,.14);border-color:rgba(251,113,133,.45);color:#fff;transform:translateY(-1px)}
+.faq-sec{padding-top:20px}
+.faq-list{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.faq-item{border-radius:16px;border:1px solid var(--glass-bd);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden;transition:border-color .2s}
+.faq-item[open]{border-color:rgba(251,113,133,.35)}
+.faq-item summary{list-style:none;cursor:pointer;padding:18px 22px;font:600 15.5px Inter,sans-serif;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";font:600 20px Inter,sans-serif;color:var(--accent2);transition:transform .2s}
+.faq-item[open] summary::after{transform:rotate(45deg)}
+.faq-item p{margin:0;padding:0 22px 18px;color:var(--muted);font-size:14.5px;line-height:1.6}
+.faq-item code{font-size:12.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.08);color:#e2e8f0}
 /* Live Visual Counter Cards */
 .stats-bar{padding:12px 0 56px}
 .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,360px));justify-content:center;gap:20px}
@@ -808,6 +831,11 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
           <div class="theme-switch" role="group" aria-label="Preview app theme">
             <button type="button" class="ts-btn active" data-app-theme="dark"><svg class="ico"><use href="#i-moon"/></svg>Obsidian Dark</button>
             <button type="button" class="ts-btn" data-app-theme="light"><svg class="ico"><use href="#i-sun"/></svg>Gallery Paper</button>
+          </div>
+          <div class="sb-try-pills" aria-label="Quick interactive demos">
+            <button type="button" class="sb-try-pill" id="tryStepCompare"><span>1</span>Compare Burst Sharpness</button>
+            <button type="button" class="sb-try-pill" id="tryStepHotkeys"><span>2</span>Rebind a Custom Hotkey</button>
+            <button type="button" class="sb-try-pill" id="tryStepPalette"><span>3</span>Open Command Palette (⌘K)</button>
           </div>
         </div>
 
@@ -1264,13 +1292,36 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             <div class="mc-body">
               <div class="mc-num mono" id="statDownloads">—</div>
               <div class="mc-lbl"><i class="mc-dot"></i>Total Downloads</div>
-              <div class="mc-os-pills mono" id="statOsPills" aria-label="Downloads by operating system">
-                <span><svg><use href="#i-win"/></svg><b id="statWin">0</b></span>
-                <span><svg><use href="#i-apple"/></svg><b id="statMac">0</b></span>
-                <span><svg><use href="#i-linux"/></svg><b id="statLin">0</b></span>
-              </div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TRUST & QUICK FAQ ===================== -->
+    <section class="section faq-sec" id="faq">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Questions &amp; Trust</span>
+          <h2>Quick answers before you download.</h2>
+        </div>
+        <div class="faq-list reveal d1">
+          <details class="faq-item">
+            <summary>Why does Windows SmartScreen or macOS Gatekeeper show a warning?</summary>
+            <p>ChronoVault is free, independent software built without a paid corporate code-signing certificate. On Windows, click <em>More info → Run anyway</em>. On macOS, right-click <code>ChronoVault.app → Open</code> (or run <code>xattr -cr /Applications/ChronoVault.app</code>). Every release includes a public SHA-256 checksum and open build logs on GitHub.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does ChronoVault ever copy, modify, or upload my photos?</summary>
+            <p>Never. ChronoVault is 100% offline with zero telemetry and zero photo-editing code. Linking a folder only indexes metadata and thumbnails into a tiny local SQLite catalog — your original files stay untouched right where they live.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I carry one vault on a USB drive across Windows, macOS, and Linux?</summary>
+            <p>Yes. ChronoVault stores drive-letter-independent relative paths (never <code>C:\</code> or <code>D:\</code>) and uses the same SQLite catalog format across all three platforms. Always click <em>Flush &amp; Safe Eject</em> before unplugging your drive.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do I uninstall ChronoVault?</summary>
+            <p>Simply delete the ChronoVault folder or app bundle. There is no installer, no Windows registry clutter, and no background services left behind.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -1541,11 +1592,6 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     var v = $('#statVisits'), d = $('#statDownloads');
     if (v && typeof st.visits === 'number') v.textContent = st.visits.toLocaleString();
     if (d && typeof st.downloads === 'number') d.textContent = st.downloads.toLocaleString();
-    if (st.downloadsByOs) {
-      if ($('#statWin')) $('#statWin').textContent = (st.downloadsByOs.windows || 0).toLocaleString();
-      if ($('#statMac')) $('#statMac').textContent = (st.downloadsByOs.macos || 0).toLocaleString();
-      if ($('#statLin')) $('#statLin').textContent = (st.downloadsByOs.linux || 0).toLocaleString();
-    }
   }
 
   function sendAnalytics(eventName, extra) {
@@ -2784,6 +2830,11 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     else if (e.key === 'ArrowLeft') { stepLoupe(-1); }
   });
 
+  /* Guided "Try This" Pills above Sandbox */
+  if ($('#tryStepCompare')) $('#tryStepCompare').onclick = function () { sbView = 'compare'; renderAll(); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Compare View: sharpest burst shot is highlighted'); };
+  if ($('#tryStepHotkeys')) $('#tryStepHotkeys').onclick = function () { openSettingsModal(true); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  if ($('#tryStepPalette')) $('#tryStepPalette').onclick = function () { openPalette(); cvApp.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
   renderAll();
 
   /* ---------------- Feature Cards Below Sandbox ---------------- */
@@ -2861,6 +2912,25 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 })();
 </script>
 
-<script>fetch('/api/track').then(function(r){return r.json()}).then(function(s){if(!s)return;var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();if(s.downloadsByOs){var w=document.getElementById('statWin'),m=document.getElementById('statMac'),l=document.getElementById('statLin');if(w)w.textContent=(s.downloadsByOs.windows||0).toLocaleString();if(m)m.textContent=(s.downloadsByOs.macos||0).toLocaleString();if(l)l.textContent=(s.downloadsByOs.linux||0).toLocaleString();}}).catch(function(){});</script>
+<script>
+fetch('/api/track').then(function(r){return r.json()}).then(function(s){
+  if(!s)return;
+  var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');
+  if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();
+  if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();
+}).catch(function(){});
+fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
+  if(!rel||!rel.available)return;
+  function fmtB(b){if(!b)return'';var m=b/1048576;return(m>=10?Math.round(m):m.toFixed(1))+' MB';}
+  if(rel.version)document.querySelectorAll('[data-cv="version-label"]').forEach(function(el){el.textContent='v'+rel.version;});
+  ['windows','macos','linux'].forEach(function(k){
+    var item=rel[k]; if(!item)return;
+    var sz=document.querySelector('[data-os-size="'+k+'"]');
+    var btn=document.querySelector('[data-os-dl="'+k+'"]');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.9.0');
+    if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
+  });
+}).catch(function(){});
+</script>
 </body>
 </html>

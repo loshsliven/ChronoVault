@@ -72,8 +72,27 @@ let html = indexHtml
   .replace("<?!= include('Script') ?>", () => scriptHtml)
   .replace("<?!= dataJson ?>", () => JSON.stringify(cvData).replace(/</g, '\\u003c'));
 
-// Add live initial stats hydration from /api/track on Cloudflare Pages
-const hydrateSnippet = `<script>fetch('/api/track').then(function(r){return r.json()}).then(function(s){if(!s)return;var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();if(s.downloadsByOs){var w=document.getElementById('statWin'),m=document.getElementById('statMac'),l=document.getElementById('statLin');if(w)w.textContent=(s.downloadsByOs.windows||0).toLocaleString();if(m)m.textContent=(s.downloadsByOs.macos||0).toLocaleString();if(l)l.textContent=(s.downloadsByOs.linux||0).toLocaleString();}}).catch(function(){});</script>`;
+// Add live initial stats + GitHub Releases auto-sync hydration from /api/track and /api/release
+const hydrateSnippet = `<script>
+fetch('/api/track').then(function(r){return r.json()}).then(function(s){
+  if(!s)return;
+  var v=document.getElementById('statVisits'),d=document.getElementById('statDownloads');
+  if(v&&typeof s.visits==='number')v.textContent=s.visits.toLocaleString();
+  if(d&&typeof s.downloads==='number')d.textContent=s.downloads.toLocaleString();
+}).catch(function(){});
+fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
+  if(!rel||!rel.available)return;
+  function fmtB(b){if(!b)return'';var m=b/1048576;return(m>=10?Math.round(m):m.toFixed(1))+' MB';}
+  if(rel.version)document.querySelectorAll('[data-cv="version-label"]').forEach(function(el){el.textContent='v'+rel.version;});
+  ['windows','macos','linux'].forEach(function(k){
+    var item=rel[k]; if(!item)return;
+    var sz=document.querySelector('[data-os-size="'+k+'"]');
+    var btn=document.querySelector('[data-os-dl="'+k+'"]');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.9.0');
+    if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
+  });
+}).catch(function(){});
+</script>`;
 html = html.replace('</body>', hydrateSnippet + '\n</body>');
 
 fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');

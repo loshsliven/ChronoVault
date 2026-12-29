@@ -433,11 +433,32 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 .dl-logo{width:64px;height:64px;margin-bottom:16px;filter:drop-shadow(0 12px 30px rgba(225,29,72,.45))}
 .dl-hub-head h2{margin:6px 0 8px}.dl-sub{color:var(--muted);margin:0}
 .os-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:26px}
-.os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
+.os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:42px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
 .os-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.22);background:rgba(18,21,30,.82);box-shadow:0 22px 44px -18px rgba(0,0,0,.75)}
 .os-card.selected{border-color:rgba(251,113,133,.5);box-shadow:0 0 0 1px rgba(251,113,133,.25),0 24px 48px -20px rgba(225,29,72,.35)}
 .os-card.recommended .os-rec-badge{display:inline-flex}
-.os-rec-badge{position:absolute;top:12px;right:12px;padding:3px 9px;border-radius:999px;background:rgba(225,29,72,.18);border:1px solid rgba(251,113,133,.4);color:#fda4af;font:700 10px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.os-rec-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;background:rgba(225,29,72,.2);border:1px solid rgba(251,113,133,.45);color:#fda4af;font:700 10px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+/* Unified Hero CTA Dock */
+.hero-cta-dock{display:inline-flex;align-items:stretch;gap:8px;padding:6px;border-radius:18px;background:rgba(14,16,23,.72);border:1px solid var(--glass-bd);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);box-shadow:0 20px 50px -18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08)}
+.hero-cta-main{display:inline-flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:13px;background:linear-gradient(135deg,#f43f5e,#e11d48 55%,#be123c);border:1px solid rgba(253,164,175,.42);color:#fff;text-decoration:none;box-shadow:0 12px 28px -10px rgba(225,29,72,.8),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .22s var(--ease),filter .22s,box-shadow .22s}
+.hero-cta-main:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 16px 34px -10px rgba(244,63,94,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.hero-cta-main:active{transform:scale(.98)}
+.hcm-ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.hcm-ico svg{width:20px;height:20px}
+.hcm-copy{display:flex;flex-direction:column;text-align:left;line-height:1.15}
+.hcm-copy b{font:700 14.5px Inter,sans-serif;letter-spacing:-.01em}
+.hcm-copy small{font:500 11px Inter,sans-serif;color:rgba(255,241,242,.82);margin-top:2px}
+.hcm-arr{width:24px;height:24px;border-radius:999px;background:rgba(0,0,0,.18);display:grid;place-items:center;margin-left:4px;transition:transform .25s var(--ease)}
+.hcm-arr svg{width:14px;height:14px}
+.hero-cta-main:hover .hcm-arr{transform:translateY(2px)}
+.hero-cta-alt{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text);text-decoration:none;font:600 13px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
+.hero-cta-alt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+.hca-icons{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+.hca-icons svg{width:14px;height:14px;opacity:.85}
+.hero-cta-alt:hover .hca-icons{color:#fff}
+.hca-chev{width:14px;height:14px;color:var(--muted);transition:transform .2s}
+.hero-cta-alt:hover .hca-chev{transform:translateY(2px);color:#fff}
+@media(max-width:560px){.hero-cta-dock{flex-direction:column;width:100%}.hero-cta-main,.hero-cta-alt{justify-content:center}}
 .os-logo-wrap{position:relative;width:78px;height:78px;border-radius:22px;display:grid;place-items:center;margin-bottom:16px;transition:transform .35s var(--ease),box-shadow .35s}
 .os-win{background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.22),rgba(14,165,233,.06));border:1px solid rgba(56,189,248,.32);color:#7dd3fc}
 .os-mac{background:radial-gradient(circle at 30% 25%,rgba(226,232,240,.22),rgba(148,163,184,.06));border:1px solid rgba(226,232,240,.3);color:#f1f5f9}

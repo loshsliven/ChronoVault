@@ -442,11 +442,32 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 .dl-logo{width:64px;height:64px;margin-bottom:16px;filter:drop-shadow(0 12px 30px rgba(225,29,72,.45))}
 .dl-hub-head h2{margin:6px 0 8px}.dl-sub{color:var(--muted);margin:0}
 .os-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:26px}
-.os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
+.os-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:42px 22px 24px;border-radius:22px;border:1px solid var(--line2);background:rgba(12,14,20,.65);transition:transform .32s var(--ease),border-color .3s,box-shadow .32s,background .3s;cursor:pointer;overflow:hidden}
 .os-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.22);background:rgba(18,21,30,.82);box-shadow:0 22px 44px -18px rgba(0,0,0,.75)}
 .os-card.selected{border-color:rgba(251,113,133,.5);box-shadow:0 0 0 1px rgba(251,113,133,.25),0 24px 48px -20px rgba(225,29,72,.35)}
 .os-card.recommended .os-rec-badge{display:inline-flex}
-.os-rec-badge{position:absolute;top:12px;right:12px;padding:3px 9px;border-radius:999px;background:rgba(225,29,72,.18);border:1px solid rgba(251,113,133,.4);color:#fda4af;font:700 10px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.os-rec-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;background:rgba(225,29,72,.2);border:1px solid rgba(251,113,133,.45);color:#fda4af;font:700 10px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+/* Unified Hero CTA Dock */
+.hero-cta-dock{display:inline-flex;align-items:stretch;gap:8px;padding:6px;border-radius:18px;background:rgba(14,16,23,.72);border:1px solid var(--glass-bd);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);box-shadow:0 20px 50px -18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08)}
+.hero-cta-main{display:inline-flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:13px;background:linear-gradient(135deg,#f43f5e,#e11d48 55%,#be123c);border:1px solid rgba(253,164,175,.42);color:#fff;text-decoration:none;box-shadow:0 12px 28px -10px rgba(225,29,72,.8),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .22s var(--ease),filter .22s,box-shadow .22s}
+.hero-cta-main:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 16px 34px -10px rgba(244,63,94,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.hero-cta-main:active{transform:scale(.98)}
+.hcm-ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.hcm-ico svg{width:20px;height:20px}
+.hcm-copy{display:flex;flex-direction:column;text-align:left;line-height:1.15}
+.hcm-copy b{font:700 14.5px Inter,sans-serif;letter-spacing:-.01em}
+.hcm-copy small{font:500 11px Inter,sans-serif;color:rgba(255,241,242,.82);margin-top:2px}
+.hcm-arr{width:24px;height:24px;border-radius:999px;background:rgba(0,0,0,.18);display:grid;place-items:center;margin-left:4px;transition:transform .25s var(--ease)}
+.hcm-arr svg{width:14px;height:14px}
+.hero-cta-main:hover .hcm-arr{transform:translateY(2px)}
+.hero-cta-alt{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text);text-decoration:none;font:600 13px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
+.hero-cta-alt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+.hca-icons{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+.hca-icons svg{width:14px;height:14px;opacity:.85}
+.hero-cta-alt:hover .hca-icons{color:#fff}
+.hca-chev{width:14px;height:14px;color:var(--muted);transition:transform .2s}
+.hero-cta-alt:hover .hca-chev{transform:translateY(2px);color:#fff}
+@media(max-width:560px){.hero-cta-dock{flex-direction:column;width:100%}.hero-cta-main,.hero-cta-alt{justify-content:center}}
 .os-logo-wrap{position:relative;width:78px;height:78px;border-radius:22px;display:grid;place-items:center;margin-bottom:16px;transition:transform .35s var(--ease),box-shadow .35s}
 .os-win{background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.22),rgba(14,165,233,.06));border:1px solid rgba(56,189,248,.32);color:#7dd3fc}
 .os-mac{background:radial-gradient(circle at 30% 25%,rgba(226,232,240,.22),rgba(148,163,184,.06));border:1px solid rgba(226,232,240,.3);color:#f1f5f9}
@@ -604,7 +625,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       </symbol>
       <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
       <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.36 12.7c-.03-2.16 1.76-3.2 1.84-3.25-1.01-1.47-2.57-1.67-3.13-1.7-1.32-.14-2.6.79-3.27.79-.68 0-1.72-.77-2.83-.75-1.45.02-2.79.85-3.54 2.15-1.52 2.63-.39 6.53 1.08 8.66.72 1.05 1.58 2.22 2.71 2.18 1.09-.04 1.5-.7 2.82-.7 1.31 0 1.68.7 2.83.68 1.17-.02 1.91-1.06 2.62-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.25-.86-2.28-3.5zM14.2 6.32c.6-.73 1-1.74.89-2.75-.86.04-1.91.57-2.53 1.3-.55.64-1.03 1.67-.9 2.66.96.07 1.94-.49 2.54-1.21z"/></symbol>
-      <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2c-2.3 0-3.8 1.8-3.8 4.4 0 1 .2 1.9.1 2.8-.2 1.1-1.5 2.4-2.4 4.2-.8 1.6-.8 3.2-.2 4.3-.9.3-1.7.9-1.7 1.8 0 1 1 1.6 2.5 1.6 1.3 0 2.3-.4 2.8-1 .8.3 1.7.5 2.7.5s1.9-.2 2.7-.5c.5.6 1.5 1 2.8 1 1.5 0 2.5-.6 2.5-1.6 0-.9-.8-1.5-1.7-1.8.6-1.1.6-2.7-.2-4.3-.9-1.8-2.2-3.1-2.4-4.2-.1-.9.1-1.8.1-2.8 0-2.6-1.5-4.4-3.8-4.4zm-1.4 3.4a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm2.8 0a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7zm-1.4 2.1c1 0 2 .5 2 1.1 0 .5-1 1.2-2 1.2s-2-.7-2-1.2c0-.6 1-1.1 2-1.1zm0 3.3c2.1 0 3.7 2.2 3.7 4.9 0 1.8-.9 3.1-2.3 3.4-.4-.6-1-.8-1.4-.8s-1 .2-1.4.8c-1.4-.3-2.3-1.6-2.3-3.4 0-2.7 1.6-4.9 3.7-4.9z"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 0 0-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 0 1-.004-.021l-.004-.024a1.807 1.807 0 0 1-.15.706.953.953 0 0 1-.213.335.71.71 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 0 0-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 0 0-.061-.4c-.045-.134-.105-.2-.183-.333-.069-.066-.148-.132-.222-.135h-.026c-.09 0-.165.066-.24.135-.075.067-.135.2-.195.333a1.482 1.482 0 0 0-.045.4v.02c.006.135.03.27.075.4.045.067.105.134.165.199a.756.756 0 0 0-.24.066c-.09.067-.18.088-.27.133a.83.83 0 0 0-.075.042.99.99 0 0 1-.225-.335 1.855 1.855 0 0 1-.15-.706v-.024-.021-.045c.008-.265.06-.465.166-.724.106-.2.248-.398.438-.533a.926.926 0 0 1 .57-.198zm-2.487.065h.015c.21 0 .39.066.555.2.165.135.285.334.375.535.09.267.135.534.135.802 0 .267-.045.534-.135.8-.09.2-.21.4-.375.534a.937.937 0 0 1-.555.2.937.937 0 0 1-.555-.2c-.165-.135-.285-.334-.375-.534-.09-.266-.135-.533-.135-.8 0-.268.045-.535.135-.802.09-.2.21-.4.375-.535a.937.937 0 0 1 .54-.2zm.015.468a.442.442 0 0 0-.255.134c-.075.067-.135.2-.18.334-.045.134-.06.334-.06.534 0 .2.015.4.06.534.045.134.105.267.18.334a.442.442 0 0 0 .255.134.442.442 0 0 0 .255-.134c.075-.067.135-.2.18-.334.045-.134.06-.334.06-.534 0-.2-.015-.4-.06-.534-.045-.134-.105-.267-.18-.334a.442.442 0 0 0-.255-.134zm1.455 1.87c.345 0 .69.134.99.268.3.134.555.334.72.534.165.2.21.4.12.6-.09.2-.3.4-.6.534-.3.134-.705.268-1.23.268-.525 0-.93-.134-1.23-.268-.3-.134-.51-.334-.6-.534-.09-.2-.045-.4.12-.6.165-.2.42-.4.72-.534.3-.134.645-.268.99-.268zm.285 3.14c1.38.048 2.456.868 3.218 2.273.68 1.254.99 2.912.677 4.41-.223 1.064-.836 2.028-1.695 2.55-.84.51-1.91.617-2.967.503-1.084-.116-2.164-.46-2.938-1.213-.79-.77-1.158-1.936-1.085-3.135.083-1.353.694-2.773 1.545-3.83.822-1.022 1.935-1.602 3.245-1.558z"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7 7 17"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -687,8 +708,25 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         </div>
         <p class="lead reveal d1">Index, tag, browse, and export every photo right where it already lives — on your PC, USB stick, or external drive. <strong>0 files copied or moved. No editing. Ever.</strong></p>
         <div class="cta-row reveal d2">
-          <a class="btn btn-lg btn-primary" id="heroDlBtn" data-cv="hero-download" data-placement="hero" href="#download"><svg class="ico" id="heroDlIcon"><use href="#i-win"/></svg><span id="heroDlLabel">Download for Windows</span></a>
-          <a class="btn btn-lg btn-ghost" data-scroll="#download" href="#download">All Platforms (Win · Mac · Linux)</a>
+          <div class="hero-cta-dock">
+            <a class="hero-cta-main" id="heroDlBtn" data-cv="hero-download" data-placement="hero" href="#download">
+              <span class="hcm-ico"><svg id="heroDlIcon"><use href="#i-win"/></svg></span>
+              <span class="hcm-copy">
+                <b id="heroDlLabel">Download for Windows</b>
+                <small id="heroDlSub">Free · Portable · Zero Install</small>
+              </span>
+              <span class="hcm-arr"><svg><use href="#i-down"/></svg></span>
+            </a>
+            <a class="hero-cta-alt" data-scroll="#download" href="#download" title="See Windows, macOS & Linux downloads">
+              <span class="hca-icons" aria-hidden="true">
+                <svg><use href="#i-win"/></svg>
+                <svg><use href="#i-apple"/></svg>
+                <svg><use href="#i-linux"/></svg>
+              </span>
+              <span>All OS</span>
+              <svg class="hca-chev"><use href="#i-chev-d"/></svg>
+            </a>
+          </div>
         </div>
         <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.9.0</span> · Windows · macOS · Linux · Free · 100% Offline</p>
       </div>
@@ -1626,6 +1664,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     var heroIcon = $('#heroDlIcon use');
     if (heroIcon) heroIcon.setAttribute('href', OS_ICONS[activeGuideOs] || '#i-win');
     if ($('#heroDlLabel')) $('#heroDlLabel').textContent = 'Download for ' + (OS_LABELS[activeGuideOs] || 'Windows');
+    if ($('#heroDlSub')) $('#heroDlSub').textContent = (heroRel.format || 'Portable') + ' · v' + APP_VERSION + ' · Free';
     if (heroRel.url) {
       heroBtn.href = heroRel.url;
       heroBtn.setAttribute('target', '_blank');

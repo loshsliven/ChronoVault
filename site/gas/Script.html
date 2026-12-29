@@ -423,6 +423,7 @@
     var heroIcon = $('#heroDlIcon use');
     if (heroIcon) heroIcon.setAttribute('href', OS_ICONS[activeGuideOs] || '#i-win');
     if ($('#heroDlLabel')) $('#heroDlLabel').textContent = 'Download for ' + (OS_LABELS[activeGuideOs] || 'Windows');
+    if ($('#heroDlSub')) $('#heroDlSub').textContent = (heroRel.format || 'Portable') + ' · v' + APP_VERSION + ' · Free';
     if (heroRel.url) {
       heroBtn.href = heroRel.url;
       heroBtn.setAttribute('target', '_blank');

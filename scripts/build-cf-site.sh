@@ -67,8 +67,8 @@ const cvData = {
       version,
       fileName: `ChronoVault-v${version}-android-arm64.apk`,
       url: `${base}/ChronoVault-v${version}-android-arm64.apk`,
-      sha256: 'dcf153911d7fba17345f9425b3dffd4a33c5b3d8204182c69339f0faec5be0ef',
-      sizeBytes: 44571822,
+      sha256: '87eeec239323a60a9249dfd3fc31bd4210ec743f43036a6ddeb42100cf25d75c',
+      sizeBytes: 44505498,
       available: true
     }
   },

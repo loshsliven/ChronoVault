@@ -17,8 +17,8 @@ const CONFIG = {
       format: 'Portable .zip',
       driveId: '102wzaQ-bkA1pr8miWP2YcGOu-9P4hyPP',
       directUrl: '',
-      sha256: 'e90686d0fdae0054aba0c310173e57b35aa6516bb55b7da57f78810ba6c43873',
-      sizeBytes: 39580110,
+      sha256: '24bcabf4de6079b5dc01db2e5ac83fc18e472b9c255fdf705b4ecfe36b9657fa',
+      sizeBytes: 39994302,
       fileName: 'ChronoVault-Portable-v2.10.0-win-x64.zip'
     },
     macos: {
@@ -37,8 +37,8 @@ const CONFIG = {
       format: 'Portable .AppImage',
       driveId: '',
       directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-linux-x64.AppImage',
-      sha256: '',
-      sizeBytes: 0,
+      sha256: '6e0d0cc51dd42325c55b64de6956325aab88d5718d546f90cff60fb43f7e9e22',
+      sizeBytes: 115042808,
       fileName: 'ChronoVault-v2.10.0-linux-x64.AppImage'
     },
     android: {
@@ -47,8 +47,8 @@ const CONFIG = {
       format: 'Signed .apk',
       driveId: '',
       directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.0/ChronoVault-v2.10.0-android-arm64.apk',
-      sha256: 'dcf153911d7fba17345f9425b3dffd4a33c5b3d8204182c69339f0faec5be0ef',
-      sizeBytes: 44571822,
+      sha256: '87eeec239323a60a9249dfd3fc31bd4210ec743f43036a6ddeb42100cf25d75c',
+      sizeBytes: 44505498,
       fileName: 'ChronoVault-v2.10.0-android-arm64.apk'
     }
   },

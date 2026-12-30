@@ -1,4 +1,5 @@
 mod media_server;
+mod updater;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -1118,6 +1119,71 @@ fn open_in_file_explorer(
     })
 }
 
+#[tauri::command]
+async fn install_update_from_path(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    source_path: String,
+) -> Result<updater::UpdateApplyResult, IpcError> {
+    let engine_arc = Arc::clone(&state.engine);
+    let vault_root_lock = Arc::clone(&state.vault_root);
+    let current_exe = effective_exe_path();
+    let src = PathBuf::from(source_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        updater::apply_update_from_local_path(
+            &app,
+            &engine_arc,
+            &vault_root_lock,
+            current_exe,
+            &src,
+            |e, vr| {
+                let _ = flush_and_drop_state(e, vr);
+                Ok(())
+            },
+        )
+    })
+    .await
+    .map_err(|e| IpcError::io_conflict(format!("Updater task failed: {e}"), None))?
+}
+
+#[tauri::command]
+async fn download_and_install_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+    file_name: Option<String>,
+) -> Result<updater::UpdateApplyResult, IpcError> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = (app, state, url, file_name);
+        return Err(IpcError::invalid_rule(
+            "On Android, download the .apk in your browser and tap it to update in place (do not uninstall first).",
+        ));
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let engine_arc = Arc::clone(&state.engine);
+        let vault_root_lock = Arc::clone(&state.vault_root);
+        let current_exe = effective_exe_path();
+        tauri::async_runtime::spawn_blocking(move || {
+            let downloaded = updater::download_update_to_temp(&app, &url, file_name.as_deref())?;
+            updater::apply_update_from_local_path(
+                &app,
+                &engine_arc,
+                &vault_root_lock,
+                current_exe,
+                &downloaded,
+                |e, vr| {
+                    let _ = flush_and_drop_state(e, vr);
+                    Ok(())
+                },
+            )
+        })
+        .await
+        .map_err(|e| IpcError::io_conflict(format!("Updater task failed: {e}"), None))?
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let engine_arc: Arc<Mutex<Option<VaultEngine>>> = Arc::new(Mutex::new(None));
@@ -1236,7 +1302,9 @@ pub fn run() {
             unlink_folder,
             unlink_subfolder,
             restore_subfolder,
-            open_in_file_explorer
+            open_in_file_explorer,
+            install_update_from_path,
+            download_and_install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running ChronoVault");

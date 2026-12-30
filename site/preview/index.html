@@ -812,7 +812,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             </a>
           </div>
         </div>
-        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.10.3</span> · Windows · macOS · Linux · Android · Free · 100% Offline</p>
+        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.10.4</span> · Windows · macOS · Linux · Android · Free · 100% Offline</p>
         <div class="hero-scroll-wrap reveal d3" id="heroScrollCue">
           <a class="hero-scroll-cue" data-scroll="#film" href="#film" aria-label="Scroll down to watch the 1-minute film and try the interactive demo">
             <span class="hsc-mouse" aria-hidden="true"><i class="hsc-wheel"></i></span>
@@ -1218,7 +1218,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             <svg class="dl-logo"><use href="#cv-logo"/></svg>
             <span class="eyebrow">Download ChronoVault</span>
             <h2>Pick your operating system.</h2>
-            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.10.3</span> · 100% offline · zero telemetry · free for personal use</p>
+            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.10.4</span> · 100% offline · zero telemetry · free for personal use</p>
           </div>
 
           <div class="os-grid" id="osGrid">
@@ -1366,6 +1366,13 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             <p>Yes. ChronoVault stores drive-letter-independent relative paths (never <code>C:\</code> or <code>D:\</code>) and uses the same SQLite catalog format across all three platforms. Always click <em>Flush &amp; Safe Eject</em> before unplugging your drive.</p>
           </details>
           <details class="faq-item">
+            <summary>How do I update ChronoVault without losing my saved tags and linked folders?</summary>
+            <p>All of your tags, favorites, collections, linked folders, and thumbnails live in <code>vault/catalog.sqlite</code> (never inside the release archive). You have three safe ways to update:<br>
+            <strong>1. Automatic (Windows, macOS, Linux):</strong> Click <em>Download &amp; Install Now</em> in the in-app update popup — ChronoVault replaces only the app binary and relaunches automatically.<br>
+            <strong>2. Portable drive / offline ("Download now, update later"):</strong> Download the regular release file from this page, open ChronoVault from your PC or portable drive, and go to <em>Settings → Install Update from File…</em> to point straight at the <code>.zip</code>, <code>.AppImage</code>, or <code>.dmg</code>.<br>
+            <strong>3. Manual:</strong> Close ChronoVault and replace only <code>ChronoVault.exe</code> (+ <code>runtime/chronovault-cli.exe</code>) on Windows, <code>ChronoVault.app</code> on macOS, or the <code>.AppImage</code> on Linux — <strong>never delete your existing <code>vault/</code> folder</strong>. On Android, tap the new <code>.apk</code> to install directly over the existing app without uninstalling first. Check the version badge in the sidebar footer or <em>Settings</em> to verify your update succeeded.</p>
+          </details>
+          <details class="faq-item">
             <summary>How do I uninstall ChronoVault?</summary>
             <p>Simply delete the ChronoVault folder or app bundle. There is no installer, no Windows registry clutter, and no background services left behind.</p>
           </details>
@@ -1378,7 +1385,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     <div class="wrap foot-inner">
       <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></div>
       <div class="foot-links">
-        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.10.3</span> · © <span id="year">2026</span></span>
+        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.10.4</span> · © <span id="year">2026</span></span>
         <button type="button" class="foot-cl" id="openChangelogFoot">Release Notes</button>
       </div>
       <a class="btn btn-sm btn-ghost" data-scroll="#top" href="#top">Back to top ↑</a>
@@ -1393,7 +1400,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         <button type="button" class="cl-x" id="closeChangelog" aria-label="Close"><svg class="si"><use href="#i-x"/></svg></button>
       </div>
       <div class="cl-body">
-        <div class="cl-rel"><div class="cl-ver"><b>v2.10.3</b><span>Current · Dec 2026</span></div><ul><li>Fixed instant catalog loading on startup: your indexed library now appears immediately on launch instead of waiting behind an initial background scan (fixing the temporary &ldquo;Not mounted / 0 files&rdquo; screen on large Android libraries).</li><li>Added automatic Android vault re-mount when returning from the All Files Access permission screen.</li><li>Fixed Android status bar &amp; bottom navigation bar overlap by applying native system-bar and display-cutout insets.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.10.4</b><span>Current · Dec 2026</span></div><ul><li>Added a built-in <strong>Self-Updater</strong>: click <em>Download &amp; Install Now</em> in the update popup for 1-click automatic updates, or use <em>Settings → Install Update from File…</em> (accepts <code>.zip</code>, <code>.exe</code>, extracted folders, <code>.AppImage</code>, or <code>.dmg</code>) to safely update a PC or portable drive offline without ever touching your <code>vault/</code> folder.</li><li>Added permanent <strong>App Version Badges</strong> in the sidebar footer, Settings → Updates, and Vault Info, plus a post-update confirmation toast verifying your library &amp; tags stayed intact.</li><li>Added cross-OS <strong>Updating Without Losing Tags</strong> guides and FAQ across Windows, macOS, Linux, and Android.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.10.3</b><span>Dec 2026</span></div><ul><li>Fixed instant catalog loading on startup: your indexed library now appears immediately on launch instead of waiting behind an initial background scan (fixing the temporary &ldquo;Not mounted / 0 files&rdquo; screen on large Android libraries).</li><li>Added automatic Android vault re-mount when returning from the All Files Access permission screen.</li><li>Fixed Android status bar &amp; bottom navigation bar overlap by applying native system-bar and display-cutout insets.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.2</b><span>Dec 2026</span></div><ul><li>Added a privacy-first <strong>In-App Update Notification</strong> popup showing What&apos;s New and a 1-click OS-matched download button (with Skip Version, Later, and Settings toggle + manual Check Now).</li><li>Configured persistent Android release keystore signing in CI so all future Android APK updates install cleanly in place without uninstalling.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.1</b><span>Dec 2026</span></div><ul><li>Added a reassuring <strong>Folder Scope Banner</strong> showing exact library totals, a 1-click <strong>All Media</strong> return button, and exact SQL per-folder category pills (Photos, Videos, Screens, Chat, Docs).</li><li>Added individual <strong>subfolder unlinking &amp; re-linking</strong> using the exact same Unlink icon and right-click menu as main folders (with SQL wildcard-safe matching).</li><li>Fixed Android's floating loading/indexing banner so it renders dead-center on mobile screens with zero clipping, plus automatic Foreground Service notification cleanup.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.0</b><span>Dec 2026</span></div><ul><li>Split the Duplicates modal into dedicated <strong>Duplicates (Exact)</strong> and <strong>Similar Shots</strong> tabs with clearer, distinct action buttons, tooltips, and automatic hiding of already-rejected items.</li><li>Removed photo stacking so every photo (including Rejected items) is always visible individually and bulk tagging/selection never skips hidden items.</li><li>Scalable Tags UX: pinned Add Tag input &amp; split common/partial tags in Inspector, searchable/sortable/grouped (<code>Group/Tag</code>) Sidebar Tags with a dedicated Manage Tags cleanup modal, and live tag filtering in popovers.</li><li>Android: added a native Foreground Service with persistent progress notification &amp; wake lock so folder linking, indexing, and thumbnail generation continue smoothly in the background when minimized.</li></ul></div>
@@ -1712,7 +1720,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       steps: [
         ['Unblock & unzip anywhere', 'Tip: Right-click the <code>.zip</code> → <em>Properties</em> → check <b>Unblock</b> → <em>Apply</em> before extracting so Windows opens it with zero warning. Extract to Desktop, USB stick, or SSD.'],
         ['Run ChronoVault.exe', 'If Windows SmartScreen appears on first launch, click <em>More info → Run anyway</em> (normal for unsigned indie builds; SHA-256 checksum below).'],
-        ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.']
+        ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> in the update popup, or open <em>Settings → Install Update from File…</em> and point at the new <code>.zip</code> (great for updating a portable drive offline). Manual method: close ChronoVault and replace only <code>ChronoVault.exe</code> (+ <code>runtime/chronovault-cli.exe</code>) — never delete your <code>vault/</code> folder.']
       ],
       req: '100% offline · zero telemetry · requires Windows 10/11 64-bit with Edge WebView2 (pre-installed).'
     },
@@ -1720,7 +1729,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       steps: [
         ['Open the Universal .dmg', 'Drag <b>ChronoVault.app</b> to Applications — or onto an external SSD for portable mode.'],
         ['First launch (unsigned build)', 'Right-click <b>ChronoVault.app → Open</b>, or run <code>xattr -cr /Applications/ChronoVault.app</code> in Terminal.'],
-        ['Link your photo folders', 'Click <em>Link Folders</em>. Native ⌘ shortcuts and traffic lights included.']
+        ['Link your photo folders', 'Click <em>Link Folders</em>. Native ⌘ shortcuts and traffic lights included.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> or <em>Settings → Install Update from File…</em> with the new <code>.dmg</code>, or quit ChronoVault and drag the new <b>ChronoVault.app</b> to Replace the old one. Your vault in <code>~/Library/Application Support/ChronoVault</code> (or portable <code>vault/</code> folder) stays untouched.']
       ],
       req: '100% offline · zero telemetry · Universal binary for Apple Silicon (M1–M4) & Intel Macs (macOS 12+).'
     },
@@ -1728,15 +1738,17 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
       steps: [
         ['Make executable', 'Right-click <b>ChronoVault.AppImage → Properties → Allow executing</b>, or run <code>chmod +x ChronoVault*.AppImage</code>.'],
         ['Run anywhere', 'Double-click or launch from terminal. Portable vault saves right next to the AppImage.'],
-        ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.']
+        ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> or <em>Settings → Install Update from File…</em> and select the new <code>.AppImage</code> — or quit and replace the old AppImage file in place. Your <code>vault/</code> folder (or <code>~/.local/share/ChronoVault</code>) stays intact.']
       ],
       req: '100% offline · zero telemetry · x86_64 AppImage with native FreeDesktop file-manager reveal.'
     },
     android: {
       steps: [
-        ['Download & tap the .apk', 'Open <b>ChronoVault-v2.9.0-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
+        ['Download & tap the .apk', 'Open the downloaded <b>ChronoVault-*-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
         ['Confirm Play Protect (first install)', 'Signed with ChronoVault\'s release key. Because it is installed outside Google Play, tap <em>Scan app</em> or <em>More details → Install anyway</em> if Play Protect prompts.'],
-        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.']
+        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.'],
+        ['Updating (keeps all tags)', 'Download the new <code>.apk</code> and tap it to <b>install directly over</b> the existing app — do <em>not</em> uninstall first. Android upgrades in place and preserves all tags, collections, and linked folders.']
       ],
       req: '100% offline · zero telemetry · Android 7.0+ (arm64-v8a) · signed release APK with SHA-256 checksum.'
     }

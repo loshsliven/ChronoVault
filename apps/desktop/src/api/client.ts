@@ -2104,4 +2104,35 @@ export const cvClient = {
     }
     return [];
   },
+
+  async installUpdateFromPath(sourcePath: string): Promise<{
+    restarting: boolean;
+    targetPath: string;
+    message: string;
+  }> {
+    if (isTauriRuntime()) {
+      return invoke<{ restarting: boolean; targetPath: string; message: string }>(
+        'install_update_from_path',
+        { sourcePath },
+      );
+    }
+    throw new Error('Self-update is only available in the desktop app.');
+  },
+
+  async downloadAndInstallUpdate(
+    url: string,
+    fileName?: string,
+  ): Promise<{
+    restarting: boolean;
+    targetPath: string;
+    message: string;
+  }> {
+    if (isTauriRuntime()) {
+      return invoke<{ restarting: boolean; targetPath: string; message: string }>(
+        'download_and_install_update',
+        { url, fileName: fileName ?? null },
+      );
+    }
+    throw new Error('Automatic update is only available in the desktop app.');
+  },
 };

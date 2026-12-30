@@ -2,10 +2,36 @@ import { getVersion } from '@tauri-apps/api/app';
 import { isTauriRuntime } from '../api/client';
 import { isAndroidPlatform, isMacPlatform } from './hotkeys';
 
-export const APP_FALLBACK_VERSION = '2.10.3';
+export const APP_FALLBACK_VERSION = '2.10.4';
 const UPDATE_ENDPOINT = 'https://chronovault.loshkotel.workers.dev/api/release';
 const LAST_CHECK_KEY = 'chronovault_last_update_check_v1';
+const LAST_SEEN_VERSION_KEY = 'chronovault_last_seen_version_v1';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+export interface UpdateProgressPayload {
+  phase: string;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  message: string;
+}
+
+/**
+ * Checks whether the running version is newer than the last version seen on this device.
+ * Updates the stored version and returns the previous version if an upgrade just happened.
+ */
+export function detectJustUpdatedFrom(currentVersion: string): string | null {
+  try {
+    const prev = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+    localStorage.setItem(LAST_SEEN_VERSION_KEY, currentVersion);
+    if (prev && prev !== currentVersion && isNewerVersion(currentVersion, prev)) {
+      return prev;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
 
 export type ReleasePlatformKey = 'windows' | 'macos' | 'linux' | 'android';
 

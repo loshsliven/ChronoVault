@@ -1,9 +1,13 @@
-import { Download, ExternalLink, ShieldCheck, Sparkles, X } from 'lucide-react';
-import type { UpdateCheckResult } from '../utils/updater';
+import { Download, ExternalLink, FolderOpen, Loader2, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react';
+import type { UpdateCheckResult, UpdateProgressPayload } from '../utils/updater';
 import { formatBytesCompact } from './DashboardView';
 
 interface UpdateModalProps {
   update: UpdateCheckResult;
+  updating?: boolean;
+  progress?: UpdateProgressPayload | null;
+  onAutoInstall?: (update: UpdateCheckResult) => void;
+  onInstallFromFile?: () => void;
   onDownload: (url: string) => void;
   onSkipVersion: (version: string) => void;
   onClose: () => void;
@@ -11,14 +15,22 @@ interface UpdateModalProps {
 
 export function UpdateModal({
   update,
+  updating = false,
+  progress = null,
+  onAutoInstall,
+  onInstallFromFile,
   onDownload,
   onSkipVersion,
   onClose,
 }: UpdateModalProps) {
+  const isAndroid = update.platformKey === 'android';
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/60 cv-backdrop-fade flex items-center justify-center p-4"
-      onClick={onClose}
+      onClick={() => {
+        if (!updating) onClose();
+      }}
     >
       <div
         className="w-full max-w-md bg-cv-panel border border-cv-accent/50 rounded-2xl cv-surface-sheen cv-float-studio-in overflow-hidden"
@@ -39,13 +51,15 @@ export function UpdateModal({
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-cv-muted hover:text-cv-text hover:bg-cv-elevated"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!updating && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-lg text-cv-muted hover:text-cv-text hover:bg-cv-elevated"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="p-5 space-y-4 text-xs">
@@ -72,48 +86,125 @@ export function UpdateModal({
           <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-cv-text">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <span>
-              Your indexed library, tags, and linked folders stay intact when you update.
+              Your indexed library, tags, collections, linked folders, and custom rules stay 100% intact when you update.
             </span>
           </div>
 
-          <div className="space-y-2 pt-1">
-            <button
-              type="button"
-              onClick={() => onDownload(update.downloadUrl)}
-              className="w-full py-2.5 px-4 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-sm transition"
-            >
-              <Download className="w-4 h-4" />
-              <span>
-                Download for {update.platformLabel}
-                {update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}
-              </span>
-            </button>
-
-            <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => onSkipVersion(update.latestVersion)}
-                className="text-cv-muted hover:text-cv-text hover:underline"
-              >
-                Skip v{update.latestVersion}
-              </button>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onDownload(update.releaseUrl)}
-                  className="inline-flex items-center gap-1 text-cv-muted hover:text-cv-accent"
-                >
-                  Release Page <ExternalLink className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-3 py-1 rounded-lg bg-cv-elevated border border-cv-border text-cv-text hover:border-cv-accent font-medium"
-                >
-                  Later
-                </button>
+          {updating && (
+            <div className="p-3 rounded-xl bg-cv-bg border border-cv-accent/40 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-cv-text">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-cv-accent" />
+                  {progress?.message || 'Preparing update…'}
+                </span>
+                {progress && progress.totalBytes > 0 && (
+                  <span className="font-mono text-cv-muted">
+                    {progress.percent}%
+                  </span>
+                )}
+              </div>
+              <div className="h-1.5 rounded-full bg-cv-elevated overflow-hidden">
+                <div
+                  className="h-full bg-cv-accent transition-all duration-200"
+                  style={{ width: `${Math.max(8, progress?.percent ?? 15)}%` }}
+                />
               </div>
             </div>
+          )}
+
+          <div className="space-y-2 pt-1">
+            {!isAndroid && onAutoInstall ? (
+              <>
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() => onAutoInstall(update)}
+                  className="w-full py-2.5 px-4 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-60"
+                >
+                  {updating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                  <span>
+                    {updating
+                      ? 'Updating ChronoVault…'
+                      : `Download & Install Now${update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}`}
+                  </span>
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={updating}
+                    onClick={() => onDownload(update.downloadUrl)}
+                    title="Save the release file to update manually or update a portable drive later"
+                    className="py-2 px-3 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-medium inline-flex items-center justify-center gap-1.5 text-[11px] transition disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download File Only</span>
+                  </button>
+                  {onInstallFromFile && (
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={onInstallFromFile}
+                      title="Already downloaded the .zip / .AppImage / .dmg? Point ChronoVault at it to update in place"
+                      className="py-2 px-3 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-medium inline-flex items-center justify-center gap-1.5 text-[11px] transition disabled:opacity-50"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      <span>Install from File…</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onDownload(update.downloadUrl)}
+                  className="w-full py-2.5 px-4 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-sm transition"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>
+                    Download for {update.platformLabel}
+                    {update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}
+                  </span>
+                </button>
+                {isAndroid && (
+                  <p className="text-[10.5px] text-cv-muted text-center leading-relaxed">
+                    Tap the downloaded <code className="text-cv-text">.apk</code> to update in place — do not uninstall first.
+                  </p>
+                )}
+              </>
+            )}
+
+            {!updating && (
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => onSkipVersion(update.latestVersion)}
+                  className="text-cv-muted hover:text-cv-text hover:underline"
+                >
+                  Skip v{update.latestVersion}
+                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onDownload(update.releaseUrl)}
+                    className="inline-flex items-center gap-1 text-cv-muted hover:text-cv-accent"
+                  >
+                    Release Page <ExternalLink className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-3 py-1 rounded-lg bg-cv-elevated border border-cv-border text-cv-text hover:border-cv-accent font-medium"
+                  >
+                    Later
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

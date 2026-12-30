@@ -19,7 +19,9 @@ import type {
   VaultAnalytics,
   VaultStatus,
 } from '@chronovault/contracts';
+import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { AlertTriangle, ArrowLeft, BarChart3, Camera, Columns2, Download, FileText, Film, FolderMinus, FolderOpen, Grid3X3, Heart, LayoutGrid, Link2, LogOut, Maximize, MessageSquare, Monitor, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cvClient, initMediaServerBase, isTauriRuntime, isVideoPhoto, listenProgress, resolvePhotoThumbUrl } from './api/client';
@@ -49,7 +51,15 @@ import { SurveyView } from './components/SurveyView';
 import { TagInput } from './components/TagInput';
 import { TagManageModal } from './components/TagManageModal';
 import { UpdateModal } from './components/UpdateModal';
-import { checkForAppUpdate, type UpdateCheckResult } from './utils/updater';
+import {
+  APP_FALLBACK_VERSION,
+  checkForAppUpdate,
+  detectJustUpdatedFrom,
+  detectReleasePlatform,
+  getCurrentAppVersion,
+  type UpdateCheckResult,
+  type UpdateProgressPayload,
+} from './utils/updater';
 import { ThumbPromptModal } from './components/ThumbPromptModal';
 import { TitleBar } from './components/TitleBar';
 import { TopBar, type QuickFilterKind } from './components/TopBar';
@@ -288,6 +298,9 @@ export function App() {
   const [buildingThumbs, setBuildingThumbs] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
+  const [appVersion, setAppVersion] = useState<string>(APP_FALLBACK_VERSION);
+  const [updatingApp, setUpdatingApp] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgressPayload | null>(null);
   const [tagModal, setTagModal] = useState<
     { mode: 'rename' | 'merge'; tag: TagInfo } | { mode: 'manage'; tag: null } | null
   >(null);
@@ -1177,6 +1190,124 @@ export function App() {
       }
     },
     [checkingUpdate, settings.skippedUpdateVersion, showToast],
+  );
+
+  // Load running app version & celebrate first launch after an update
+  useEffect(() => {
+    let cancelled = false;
+    void getCurrentAppVersion().then((ver) => {
+      if (cancelled) return;
+      setAppVersion(ver);
+      const prev = detectJustUpdatedFrom(ver);
+      if (prev) {
+        window.setTimeout(() => {
+          showToast(
+            `Updated ChronoVault from v${prev} to v${ver} — your library & tags are intact.`,
+            'success',
+          );
+        }, 900);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showToast]);
+
+  // Listen to backend self-updater download/apply progress
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let unlisten: (() => void) | null = null;
+    void listen<UpdateProgressPayload>('update-progress', (ev) => {
+      setUpdateProgress(ev.payload);
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  const handleAutoInstallUpdate = useCallback(
+    async (upd: UpdateCheckResult) => {
+      if (updatingApp) return;
+      if (!isTauriRuntime() || upd.platformKey === 'android') {
+        void cvClient.openExternalUrl(upd.downloadUrl).catch(() => {
+          showToast('Could not open browser for download.', 'error');
+        });
+        setAvailableUpdate(null);
+        return;
+      }
+      setUpdatingApp(true);
+      setUpdateProgress({
+        phase: 'downloading',
+        downloadedBytes: 0,
+        totalBytes: upd.sizeBytes || 0,
+        percent: 5,
+        message: 'Downloading update…',
+      });
+      try {
+        const res = await cvClient.downloadAndInstallUpdate(upd.downloadUrl, upd.fileName);
+        showToast(res.message, 'success');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showToast(`Auto-update failed: ${msg}`, 'error');
+        setUpdatingApp(false);
+        setUpdateProgress(null);
+      }
+    },
+    [updatingApp, showToast],
+  );
+
+  const handleInstallUpdateFromLocal = useCallback(
+    async (pickFolder = false) => {
+      if (updatingApp) return;
+      if (!isTauriRuntime()) {
+        showToast('Local-file update is only available in the desktop app.', 'info');
+        return;
+      }
+      const plat = detectReleasePlatform().key;
+      if (plat === 'android') {
+        showToast(
+          'On Android, tap the downloaded .apk in Downloads to update in place (do not uninstall first).',
+          'info',
+        );
+        return;
+      }
+      try {
+        const filters =
+          plat === 'windows'
+            ? [{ name: 'ChronoVault Windows Update', extensions: ['zip', 'exe'] }]
+            : plat === 'macos'
+              ? [{ name: 'ChronoVault macOS Update', extensions: ['dmg', 'app'] }]
+              : [{ name: 'ChronoVault Linux AppImage', extensions: ['AppImage', 'appimage'] }];
+        const selected = await openDialog({
+          directory: pickFolder,
+          multiple: false,
+          title: pickFolder
+            ? 'Select Extracted ChronoVault Portable Folder'
+            : 'Select ChronoVault Update File (.zip, .exe, .AppImage, or .dmg)',
+          filters: pickFolder ? undefined : filters,
+        });
+        if (!selected || typeof selected !== 'string') return;
+
+        setUpdatingApp(true);
+        setUpdateProgress({
+          phase: 'staging',
+          downloadedBytes: 0,
+          totalBytes: 100,
+          percent: 35,
+          message: 'Verifying update file…',
+        });
+        const res = await cvClient.installUpdateFromPath(selected);
+        showToast(res.message, 'success');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showToast(`Update failed: ${msg}`, 'error');
+        setUpdatingApp(false);
+        setUpdateProgress(null);
+      }
+    },
+    [updatingApp, showToast],
   );
 
   // Silent 24h privacy-first update check on startup
@@ -2599,6 +2730,11 @@ export function App() {
           }}
           isDashboardActive={viewMode === 'dashboard'}
           onOpenDashboard={() => setViewMode('dashboard')}
+          appVersion={appVersion}
+          onOpenUpdates={() => {
+            setSettingsInitialTab('prefs');
+            setSettingsOpen(true);
+          }}
           status={status}
           folders={folders}
           linkedFolders={status?.linkedFolders ?? []}
@@ -3691,6 +3827,11 @@ export function App() {
         onOpenSync={() => setSyncOpen(true)}
         onCheckForUpdates={() => void handleCheckForUpdates(true)}
         checkingUpdate={checkingUpdate}
+        appVersion={appVersion}
+        updatingApp={updatingApp}
+        updateProgress={updateProgress}
+        onInstallUpdateFromFile={() => void handleInstallUpdateFromLocal(false)}
+        onInstallUpdateFromFolder={() => void handleInstallUpdateFromLocal(true)}
         onReplayWalkthrough={() => {
           setSettingsOpen(false);
           setWalkthroughOpen(true);
@@ -3818,6 +3959,10 @@ export function App() {
       {availableUpdate && (
         <UpdateModal
           update={availableUpdate}
+          updating={updatingApp}
+          progress={updateProgress}
+          onAutoInstall={(upd) => void handleAutoInstallUpdate(upd)}
+          onInstallFromFile={() => void handleInstallUpdateFromLocal(false)}
           onDownload={(url) => {
             void cvClient.openExternalUrl(url).catch(() => {
               showToast('Could not open browser for download.', 'error');

@@ -301,7 +301,8 @@
       steps: [
         ['Unblock & unzip anywhere', 'Tip: Right-click the <code>.zip</code> → <em>Properties</em> → check <b>Unblock</b> → <em>Apply</em> before extracting so Windows opens it with zero warning. Extract to Desktop, USB stick, or SSD.'],
         ['Run ChronoVault.exe', 'If Windows SmartScreen appears on first launch, click <em>More info → Run anyway</em> (normal for unsigned indie builds; SHA-256 checksum below).'],
-        ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.']
+        ['Link your photo folders', 'Click <em>Link Folders</em> and pick your main photo folder. Zero copies made.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> in the update popup, or open <em>Settings → Install Update from File…</em> and point at the new <code>.zip</code> (great for updating a portable drive offline). Manual method: close ChronoVault and replace only <code>ChronoVault.exe</code> (+ <code>runtime/chronovault-cli.exe</code>) — never delete your <code>vault/</code> folder.']
       ],
       req: '100% offline · zero telemetry · requires Windows 10/11 64-bit with Edge WebView2 (pre-installed).'
     },
@@ -309,7 +310,8 @@
       steps: [
         ['Open the Universal .dmg', 'Drag <b>ChronoVault.app</b> to Applications — or onto an external SSD for portable mode.'],
         ['First launch (unsigned build)', 'Right-click <b>ChronoVault.app → Open</b>, or run <code>xattr -cr /Applications/ChronoVault.app</code> in Terminal.'],
-        ['Link your photo folders', 'Click <em>Link Folders</em>. Native ⌘ shortcuts and traffic lights included.']
+        ['Link your photo folders', 'Click <em>Link Folders</em>. Native ⌘ shortcuts and traffic lights included.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> or <em>Settings → Install Update from File…</em> with the new <code>.dmg</code>, or quit ChronoVault and drag the new <b>ChronoVault.app</b> to Replace the old one. Your vault in <code>~/Library/Application Support/ChronoVault</code> (or portable <code>vault/</code> folder) stays untouched.']
       ],
       req: '100% offline · zero telemetry · Universal binary for Apple Silicon (M1–M4) & Intel Macs (macOS 12+).'
     },
@@ -317,15 +319,17 @@
       steps: [
         ['Make executable', 'Right-click <b>ChronoVault.AppImage → Properties → Allow executing</b>, or run <code>chmod +x ChronoVault*.AppImage</code>.'],
         ['Run anywhere', 'Double-click or launch from terminal. Portable vault saves right next to the AppImage.'],
-        ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.']
+        ['Link your photo folders', 'Works on Ubuntu, Mint, Fedora, Arch. On Ubuntu 24.04 without libfuse2, pass <code>--appimage-extract-and-run</code>.'],
+        ['Updating (keeps all tags)', 'Use <b>Download &amp; Install Now</b> or <em>Settings → Install Update from File…</em> and select the new <code>.AppImage</code> — or quit and replace the old AppImage file in place. Your <code>vault/</code> folder (or <code>~/.local/share/ChronoVault</code>) stays intact.']
       ],
       req: '100% offline · zero telemetry · x86_64 AppImage with native FreeDesktop file-manager reveal.'
     },
     android: {
       steps: [
-        ['Download & tap the .apk', 'Open <b>ChronoVault-v2.9.0-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
+        ['Download & tap the .apk', 'Open the downloaded <b>ChronoVault-*-android-arm64.apk</b> from your Downloads folder. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.'],
         ['Confirm Play Protect (first install)', 'Signed with ChronoVault\'s release key. Because it is installed outside Google Play, tap <em>Scan app</em> or <em>More details → Install anyway</em> if Play Protect prompts.'],
-        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.']
+        ['Grant storage & link folders', 'On first launch, toggle <em>Allow access to manage all files</em>, then tap <em>Link Folders</em> to select Camera (DCIM), Pictures, Downloads, or an SD/USB-C drive.'],
+        ['Updating (keeps all tags)', 'Download the new <code>.apk</code> and tap it to <b>install directly over</b> the existing app — do <em>not</em> uninstall first. Android upgrades in place and preserves all tags, collections, and linked folders.']
       ],
       req: '100% offline · zero telemetry · Android 7.0+ (arm64-v8a) · signed release APK with SHA-256 checksum.'
     }

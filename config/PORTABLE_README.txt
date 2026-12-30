@@ -30,3 +30,11 @@ Safety Notes:
   - Requires Microsoft Edge WebView2 Runtime (pre-installed on Windows 10/11).
   - Read-only media (SD lock switch / network share) automatically enters browse-only mode.
   - Always click "Flush & Safe Eject" before unplugging USB drives (closing with X also flushes journals cleanly).
+
+Updating ChronoVault (Preserves All Tags, Collections & Linked Folders):
+  - All your saved tags, favorites, collections, linked folders, and thumbnails live inside vault/.
+  - Automatic update (online): Click "Download & Install Now" in the in-app update popup.
+  - Offline / portable drive update: Open ChronoVault from your PC or portable drive, go to
+    Settings -> Updates -> "Install Update from File...", and pick the downloaded .zip (or .exe / folder).
+  - Manual update: Close ChronoVault first, then copy ONLY ChronoVault.exe (and runtime/chronovault-cli.exe)
+    into this folder. Never delete your existing vault/ folder.

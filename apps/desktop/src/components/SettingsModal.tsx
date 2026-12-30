@@ -1,5 +1,5 @@
 import type { VaultStatus } from '@chronovault/contracts';
-import { ArrowLeftRight, BookOpen, HardDrive, Keyboard, Link2, Moon, RotateCcw, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { COLOR_LABEL_META } from '../utils/curationMeta';
 import {
@@ -9,9 +9,11 @@ import {
   eventToBinding,
   formatHotkeyLabel,
   formatHotkeyParts,
+  isAndroidPlatform,
   isMacPlatform,
   type HotkeyActionId,
 } from '../utils/hotkeys';
+import type { UpdateProgressPayload } from '../utils/updater';
 import {
   ACCENT_PRESETS,
   DEFAULT_SETTINGS,
@@ -35,6 +37,11 @@ interface SettingsModalProps {
   onOpenSync?: () => void;
   onCheckForUpdates?: () => void;
   checkingUpdate?: boolean;
+  appVersion?: string;
+  updatingApp?: boolean;
+  updateProgress?: UpdateProgressPayload | null;
+  onInstallUpdateFromFile?: () => void;
+  onInstallUpdateFromFolder?: () => void;
   onReplayWalkthrough?: () => void;
   initialTab?: Tab;
   onClose: () => void;
@@ -54,6 +61,11 @@ export function SettingsModal({
   onOpenSync,
   onCheckForUpdates,
   checkingUpdate = false,
+  appVersion,
+  updatingApp = false,
+  updateProgress = null,
+  onInstallUpdateFromFile,
+  onInstallUpdateFromFolder,
   onReplayWalkthrough,
   initialTab,
   onClose,
@@ -434,18 +446,80 @@ export function SettingsModal({
                   key={item.key}
                   className="flex items-start justify-between gap-4 p-3 rounded-xl bg-cv-bg border border-cv-border hover:border-cv-muted/60 transition"
                 >
-                  <div>
-                    <div className="font-semibold text-cv-text">{item.title}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-cv-text flex items-center gap-2 flex-wrap">
+                      <span>{item.title}</span>
+                      {item.key === 'checkForUpdates' && appVersion && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-cv-elevated border border-cv-border font-mono text-[10px] font-semibold text-cv-accent">
+                          v{appVersion}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-cv-muted mt-0.5">{item.desc}</div>
-                    {item.key === 'checkForUpdates' && onCheckForUpdates && (
-                      <button
-                        type="button"
-                        disabled={checkingUpdate}
-                        onClick={onCheckForUpdates}
-                        className="mt-2 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
-                      >
-                        {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
-                      </button>
+                    {item.key === 'checkForUpdates' && (
+                      <div className="mt-2.5 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {onCheckForUpdates && (
+                            <button
+                              type="button"
+                              disabled={checkingUpdate || updatingApp}
+                              onClick={onCheckForUpdates}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
+                            >
+                              <RefreshCw className={`w-3 h-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                              {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
+                            </button>
+                          )}
+                          {onInstallUpdateFromFile && !isAndroidPlatform() && (
+                            <button
+                              type="button"
+                              disabled={updatingApp}
+                              onClick={onInstallUpdateFromFile}
+                              title="Pick a downloaded ChronoVault .zip, .exe, .AppImage, or .dmg to update in place without touching your vault"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-accent/15 border border-cv-accent/40 hover:bg-cv-accent/25 text-[11px] font-semibold text-cv-accent disabled:opacity-50 transition"
+                            >
+                              {updatingApp ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <FolderOpen className="w-3 h-3" />
+                              )}
+                              {updatingApp ? 'Updating…' : 'Install Update from File…'}
+                            </button>
+                          )}
+                          {onInstallUpdateFromFolder && !isAndroidPlatform() && !mac && (
+                            <button
+                              type="button"
+                              disabled={updatingApp}
+                              onClick={onInstallUpdateFromFolder}
+                              title="Pick an extracted ChronoVault Portable folder to update in place"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-muted hover:text-cv-text disabled:opacity-50 transition"
+                            >
+                              From Folder…
+                            </button>
+                          )}
+                        </div>
+                        {updatingApp && (
+                          <div className="p-2 rounded-lg bg-cv-panel border border-cv-accent/35 space-y-1.5">
+                            <div className="flex items-center justify-between text-[10.5px]">
+                              <span className="text-cv-text font-medium">
+                                {updateProgress?.message || 'Applying update…'}
+                              </span>
+                              {updateProgress && updateProgress.totalBytes > 0 && (
+                                <span className="font-mono text-cv-muted">{updateProgress.percent}%</span>
+                              )}
+                            </div>
+                            <div className="h-1 rounded-full bg-cv-elevated overflow-hidden">
+                              <div
+                                className="h-full bg-cv-accent transition-all duration-200"
+                                style={{ width: `${Math.max(10, updateProgress?.percent ?? 20)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        <div className="text-[10px] text-cv-muted leading-relaxed">
+                          Safe offline &amp; portable update: replaces only the app binary and never touches your <code className="text-cv-text">vault/</code> folder (tags, collections, linked folders &amp; rules).
+                        </div>
+                      </div>
                     )}
                   </div>
                   <div className="pt-0.5">
@@ -534,6 +608,9 @@ export function SettingsModal({
           {tab === 'vault' && (
             <div className="space-y-3">
               <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border space-y-1.5 font-mono text-[11px]">
+                {appVersion && (
+                  <div><span className="text-cv-muted">App Version: </span><span className="text-cv-accent font-semibold">v{appVersion}</span></div>
+                )}
                 <div><span className="text-cv-muted">Vault Root: </span>{status?.vaultRoot ?? '—'}</div>
                 <div><span className="text-cv-muted">Catalog DB: </span>{status?.catalogPath ?? '—'}</div>
                 <div><span className="text-cv-muted">Portable Mode: </span>{status?.portable ? 'Yes (drive-letter independent)' : 'Local'}</div>

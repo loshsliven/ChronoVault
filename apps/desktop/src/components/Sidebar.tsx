@@ -101,6 +101,8 @@ interface SidebarProps {
   onFolderContextMenu?: (e: React.MouseEvent, folderPath: string, label: string) => void;
   onCollectionContextMenu?: (e: React.MouseEvent, collection: CollectionInfo) => void;
   onLinkContextMenu?: (e: React.MouseEvent, linkId: string, label: string) => void;
+  appVersion?: string;
+  onOpenUpdates?: () => void;
 }
 
 function readDraggedIds(e: React.DragEvent, fallback: number[]): number[] {
@@ -196,6 +198,8 @@ export function Sidebar({
   onFolderContextMenu,
   onCollectionContextMenu,
   onLinkContextMenu,
+  appVersion,
+  onOpenUpdates,
 }: SidebarProps) {
   const [newColName, setNewColName] = useState('');
   const [addingCol, setAddingCol] = useState(false);
@@ -1305,6 +1309,21 @@ export function Sidebar({
             <FolderOpen className="w-4 h-4" />
           </button>
         </div>
+        {appVersion && (
+          <div className="flex items-center justify-between px-1.5 pt-0.5 text-[10px] text-cv-muted">
+            <span className="font-mono">ChronoVault v{appVersion}</span>
+            {onOpenUpdates && (
+              <button
+                type="button"
+                onClick={onOpenUpdates}
+                className="hover:text-cv-accent transition"
+                title="Check for updates or install from a local file"
+              >
+                Updates
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </aside>
   );

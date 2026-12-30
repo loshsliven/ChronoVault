@@ -2815,6 +2815,8 @@ export function App() {
           nav={nav}
           onSelectNav={(nextNav) => {
             setNav(nextNav);
+            setSelectedIds(new Set());
+            lastSelectedRef.current = null;
             setLoupeDateScope(null);
             setExplicitComparePhotos(null);
             if (viewMode === 'dashboard') setViewMode('grid');
@@ -3283,10 +3285,24 @@ export function App() {
               enableAnimations={settings.enableAnimations}
               animFeedback={animFeedback}
               activePhotoId={activePhoto?.id ?? null}
+              scrollResetKey={JSON.stringify([
+                nav,
+                favoriteOnly,
+                flagFilter,
+                mediaTypeFilters,
+                includeTags,
+                excludeTags,
+                yearFilter,
+                dateFrom,
+                dateTo,
+                debouncedQueryText,
+              ])}
               onColCountChange={setGridColCount}
               activeFolderPath={nav.kind === 'folder' ? nav.path : null}
               onNavigateFolder={(path) => {
                 setNav(path ? { kind: 'folder', path } : { kind: 'all' });
+                setSelectedIds(new Set());
+                lastSelectedRef.current = null;
                 setLoupeDateScope(null);
               }}
               bannerSlot={

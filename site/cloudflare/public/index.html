@@ -812,7 +812,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             </a>
           </div>
         </div>
-        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.10.6</span> · Windows · macOS · Linux · Android · Free · 100% Offline</p>
+        <p class="meta reveal d3" id="heroMeta"><span data-cv="version-label">v2.10.7</span> · Windows · macOS · Linux · Android · Free · 100% Offline</p>
         <div class="hero-scroll-wrap reveal d3" id="heroScrollCue">
           <a class="hero-scroll-cue" data-scroll="#film" href="#film" aria-label="Scroll down to watch the 1-minute film and try the interactive demo">
             <span class="hsc-mouse" aria-hidden="true"><i class="hsc-wheel"></i></span>
@@ -1218,7 +1218,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
             <svg class="dl-logo"><use href="#cv-logo"/></svg>
             <span class="eyebrow">Download ChronoVault</span>
             <h2>Pick your operating system.</h2>
-            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.10.6</span> · 100% offline · zero telemetry · free for personal use</p>
+            <p class="dl-sub">Portable Edition <span data-cv="version-label">v2.10.7</span> · 100% offline · zero telemetry · free for personal use</p>
           </div>
 
           <div class="os-grid" id="osGrid">
@@ -1385,7 +1385,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
     <div class="wrap foot-inner">
       <div class="brand"><svg class="brand-logo"><use href="#cv-logo"/></svg><span>ChronoVault</span></div>
       <div class="foot-links">
-        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.10.6</span> · © <span id="year">2026</span></span>
+        <span>Independent Cross-Platform Software · <span data-cv="version-label">v2.10.7</span> · © <span id="year">2026</span></span>
         <button type="button" class="foot-cl" id="openChangelogFoot">Release Notes</button>
       </div>
       <a class="btn btn-sm btn-ghost" data-scroll="#top" href="#top">Back to top ↑</a>
@@ -1400,7 +1400,8 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
         <button type="button" class="cl-x" id="closeChangelog" aria-label="Close"><svg class="si"><use href="#i-x"/></svg></button>
       </div>
       <div class="cl-body">
-        <div class="cl-rel"><div class="cl-ver"><b>v2.10.6</b><span>Current · Dec 2026</span></div><ul><li>Added a dedicated <strong>Updates</strong> tab in Settings: clicking <em>Updates</em> in the bottom-left sidebar now opens directly to your installed version badge, <strong>Check for Updates Now</strong>, <strong>Open Download Page</strong>, and <strong>Install Update from File / Extracted Folder</strong> with zero scrolling.</li><li>Reduced release API edge-cache TTL from 10 minutes to 2 minutes so newly published releases appear almost immediately in-app.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.10.7</b><span>Current · Dec 2026</span></div><ul><li>Fixed grid scroll position when switching sidebar panels (All Media, Camera Photos, Favorites, Collections, Linked Folders, or filters): views now always start cleanly at the <strong>top</strong> of the grid instead of jumping to the bottom.</li></ul></div>
+        <div class="cl-rel"><div class="cl-ver"><b>v2.10.6</b><span>Dec 2026</span></div><ul><li>Added a dedicated <strong>Updates</strong> tab in Settings: clicking <em>Updates</em> in the bottom-left sidebar now opens directly to your installed version badge, <strong>Check for Updates Now</strong>, <strong>Open Download Page</strong>, and <strong>Install Update from File / Extracted Folder</strong> with zero scrolling.</li><li>Reduced release API edge-cache TTL from 10 minutes to 2 minutes so newly published releases appear almost immediately in-app.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.5</b><span>Dec 2026</span></div><ul><li>Added an always-visible <strong>Original Location</strong> bar in the right-hand Inspector for both single and multi-select (in Collections, Buckets, Groups, Search, or Folders) so you can instantly reveal any file or open any source folder in 1 click.</li><li>Fixed redundant collection membership buttons: photos already in a collection now show active collection chips with 1-click remove instead of redundant <code>+ Collection</code> buttons, in both the Inspector and right-click menu.</li><li>Eliminated redundant no-op writes and bogus Undo entries when adding already-applied collections, tags, or Favorite/Reject states, and hid already-assigned tags &amp; irrelevant Delete Rejected items in the right-click menu.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.4</b><span>Dec 2026</span></div><ul><li>Added a built-in <strong>Self-Updater</strong>: click <em>Download &amp; Install Now</em> in the update popup for 1-click automatic updates, or use <em>Settings → Install Update from File…</em> (accepts <code>.zip</code>, <code>.exe</code>, extracted folders, <code>.AppImage</code>, or <code>.dmg</code>) to safely update a PC or portable drive offline without ever touching your <code>vault/</code> folder.</li><li>Added permanent <strong>App Version Badges</strong> in the sidebar footer, Settings → Updates, and Vault Info, plus a post-update confirmation toast verifying your library &amp; tags stayed intact.</li><li>Added cross-OS <strong>Updating Without Losing Tags</strong> guides and FAQ across Windows, macOS, Linux, and Android.</li></ul></div>
         <div class="cl-rel"><div class="cl-ver"><b>v2.10.3</b><span>Dec 2026</span></div><ul><li>Fixed instant catalog loading on startup: your indexed library now appears immediately on launch instead of waiting behind an initial background scan (fixing the temporary &ldquo;Not mounted / 0 files&rdquo; screen on large Android libraries).</li><li>Added automatic Android vault re-mount when returning from the All Files Access permission screen.</li><li>Fixed Android status bar &amp; bottom navigation bar overlap by applying native system-bar and display-cutout insets.</li></ul></div>
@@ -1418,7 +1419,7 @@ kbd.pressed{transform:translateY(2px);box-shadow:none}
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.CV = {"version":"2.10.6","released":"2026-12-30","trackEndpoint":"/api/track","releases":{"windows":{"os":"windows","label":"Windows","arch":"Windows 10/11 · x64","format":"Portable .zip","version":"2.10.6","fileName":"ChronoVault-Portable-v2.10.6-win-x64.zip","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-Portable-v2.10.6-win-x64.zip","available":true},"macos":{"os":"macos","label":"macOS","arch":"Apple Silicon & Intel","format":"Universal .dmg","version":"2.10.6","fileName":"ChronoVault-v2.10.6-macos-universal.dmg","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-macos-universal.dmg","available":true},"linux":{"os":"linux","label":"Linux","arch":"x86_64 · AppImage","format":"Portable .AppImage","version":"2.10.6","fileName":"ChronoVault-v2.10.6-linux-x64.AppImage","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-linux-x64.AppImage","available":true},"android":{"os":"android","label":"Android","arch":"Android 7+ · arm64 & armv7","format":"Signed .apk","version":"2.10.6","fileName":"ChronoVault-v2.10.6-android-arm64.apk","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-android-arm64.apk","sha256":"87eeec239323a60a9249dfd3fc31bd4210ec743f43036a6ddeb42100cf25d75c","sizeBytes":44505498,"available":true}},"film":{"youtubeId":"","driveId":"1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU"},"stats":{"visits":0,"downloads":0,"downloadsByOs":{"windows":0,"macos":0,"linux":0,"android":0}}};</script>
+  <script>window.CV = {"version":"2.10.7","released":"2026-12-30","trackEndpoint":"/api/track","releases":{"windows":{"os":"windows","label":"Windows","arch":"Windows 10/11 · x64","format":"Portable .zip","version":"2.10.7","fileName":"ChronoVault-Portable-v2.10.7-win-x64.zip","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.7/ChronoVault-Portable-v2.10.7-win-x64.zip","available":true},"macos":{"os":"macos","label":"macOS","arch":"Apple Silicon & Intel","format":"Universal .dmg","version":"2.10.7","fileName":"ChronoVault-v2.10.7-macos-universal.dmg","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.7/ChronoVault-v2.10.7-macos-universal.dmg","available":true},"linux":{"os":"linux","label":"Linux","arch":"x86_64 · AppImage","format":"Portable .AppImage","version":"2.10.7","fileName":"ChronoVault-v2.10.7-linux-x64.AppImage","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.7/ChronoVault-v2.10.7-linux-x64.AppImage","available":true},"android":{"os":"android","label":"Android","arch":"Android 7+ · arm64 & armv7","format":"Signed .apk","version":"2.10.7","fileName":"ChronoVault-v2.10.7-android-arm64.apk","url":"https://github.com/loshsliven/ChronoVault/releases/download/v2.10.7/ChronoVault-v2.10.7-android-arm64.apk","sha256":"87eeec239323a60a9249dfd3fc31bd4210ec743f43036a6ddeb42100cf25d75c","sizeBytes":44505498,"available":true}},"film":{"youtubeId":"","driveId":"1nFxOwXr-qDaXXWrwp3UlH9A-vM944iHU"},"stats":{"visits":0,"downloads":0,"downloadsByOs":{"windows":0,"macos":0,"linux":0,"android":0}}};</script>
   <script>
 (function () {
   'use strict';
@@ -3021,7 +3022,7 @@ fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
     var item=rel[k]; if(!item)return;
     var sz=document.querySelector('[data-os-size="'+k+'"]');
     var btn=document.querySelector('[data-os-dl="'+k+'"]');
-    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.6');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.7');
     if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
   });
 }).catch(function(){});

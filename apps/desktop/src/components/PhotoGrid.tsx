@@ -55,6 +55,7 @@ interface PhotoGridProps {
   enableAnimations: boolean;
   animFeedback: Record<number, AnimFeedbackItem>;
   activePhotoId?: number | null;
+  scrollResetKey?: string;
   onColCountChange?: (cols: number) => void;
   activeFolderPath?: string | null;
   onNavigateFolder?: (path: string | null) => void;
@@ -185,6 +186,7 @@ export function PhotoGrid({
   enableAnimations,
   animFeedback,
   activePhotoId,
+  scrollResetKey,
   onColCountChange,
   activeFolderPath,
   onNavigateFolder,
@@ -451,8 +453,29 @@ export function PhotoGrid({
     rowVirtualizer.measure();
   }, [cardHeight, colCount, groupMode, favoritesSpotlight, rowVirtualizer]);
 
-  // Keep active keyboard-selected photo scrolled into view (e.g. ↑/↓/←/→ or exiting Loupe)
+  // Always scroll to the top of the grid when switching sidebar panels, folders, collections, or filters
+  const prevActivePhotoIdRef = useRef<number | null | undefined>(activePhotoId);
   useEffect(() => {
+    if (scrollResetKey === undefined) return;
+    prevActivePhotoIdRef.current = activePhotoId;
+    rowVirtualizer.scrollToOffset(0);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+    const raf = window.requestAnimationFrame(() => {
+      rowVirtualizer.scrollToOffset(0);
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = 0;
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrollResetKey]);
+
+  // Keep active keyboard-selected photo scrolled into view (e.g. ↑/↓/←/→) — only when activePhotoId itself changes
+  useEffect(() => {
+    if (activePhotoId === prevActivePhotoIdRef.current) return;
+    prevActivePhotoIdRef.current = activePhotoId;
     if (!activePhotoId || marqueeRef.current) return;
     const rowIdx = photoRowIndexMap.get(activePhotoId);
     if (rowIdx === undefined) return;

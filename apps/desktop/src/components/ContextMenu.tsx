@@ -45,6 +45,7 @@ interface ContextMenuProps {
   x: number;
   y: number;
   target: ContextMenuTarget;
+  selectedPhotos?: PhotoRecord[];
   allTags: TagInfo[];
   collections: CollectionInfo[];
   readOnly: boolean;
@@ -82,6 +83,7 @@ export function ContextMenu({
   x,
   y,
   target,
+  selectedPhotos = [],
   allTags,
   collections,
   readOnly,
@@ -148,7 +150,27 @@ export function ContextMenu({
         onContextMenu={(e) => e.preventDefault()}
         className="fixed w-64 bg-cv-panel border border-cv-border rounded-xl shadow-2xl ring-1 ring-black/25 py-1.5 text-xs text-cv-text overflow-hidden"
       >
-        {target.kind === 'photo' && (
+        {target.kind === 'photo' && (() => {
+          const targetIdSet = new Set(target.photoIds);
+          const targetPhotos = selectedPhotos.filter((p) => targetIdSet.has(p.id));
+          const hasTargetRecords = targetPhotos.length > 0;
+          const hasRejected = hasTargetRecords
+            ? targetPhotos.some((p) => p.flag === 'reject')
+            : true;
+          const availableQuickTags = allTags
+            .filter((t) => {
+              if (!hasTargetRecords) return true;
+              const lower = t.name.toLowerCase();
+              return targetPhotos.some((p) => !p.tags.some((pt) => pt.toLowerCase() === lower));
+            })
+            .slice(0, 8);
+          const availableCollections = collections.filter((c) => {
+            if (activeCollection && c.id === activeCollection.id) return false;
+            if (!hasTargetRecords) return true;
+            return targetPhotos.some((p) => !(p.collectionIds ?? []).includes(c.id));
+          });
+          const revealPath = target.relPath || targetPhotos[0]?.relPath;
+          return (
           <>
             <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-cv-muted border-b border-cv-border flex items-center justify-between">
               <span>{target.photoIds.length === 1 ? '1 Photo Selected' : `${target.photoIds.length} Photos Selected`}</span>
@@ -201,9 +223,9 @@ export function ContextMenu({
                       onSubmit={(tag) => act(() => onAddTag(target.photoIds, tag))}
                     />
                   </div>
-                  {allTags.length > 0 && (
+                  {availableQuickTags.length > 0 && (
                     <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
-                      {allTags.slice(0, 8).map((t) => (
+                      {availableQuickTags.map((t) => (
                         <button
                           key={t.id}
                           onClick={() => act(() => onAddTag(target.photoIds, t.name))}
@@ -217,7 +239,7 @@ export function ContextMenu({
                 </div>
 
                 {/* Collections quick add / remove */}
-                {(collections.length > 0 || activeCollection) && (
+                {(availableCollections.length > 0 || (activeCollection && onRemoveFromCollection)) && (
                   <div className="py-1 border-b border-cv-border/60">
                     {activeCollection && onRemoveFromCollection && (
                       <button
@@ -227,12 +249,12 @@ export function ContextMenu({
                         Remove from &ldquo;{activeCollection.name}&rdquo;
                       </button>
                     )}
-                    {collections.length > 0 && (
+                    {availableCollections.length > 0 && (
                       <>
                         <div className="px-3 py-0.5 text-[10px] text-cv-muted flex items-center gap-1">
                           <Layers className="w-3 h-3" /> Add to Collection
                         </div>
-                        {collections.slice(0, 4).map((c) => (
+                        {availableCollections.slice(0, 6).map((c) => (
                           <button
                             key={c.id}
                             onClick={() => act(() => onAddToCollection(c.id, target.photoIds))}
@@ -246,7 +268,7 @@ export function ContextMenu({
                   </div>
                 )}
 
-                {onDeleteRejectedSelected && (
+                {onDeleteRejectedSelected && hasRejected && (
                   <div className="py-1 border-b border-cv-border/60">
                     <button
                       onClick={() => act(() => onDeleteRejectedSelected(target.photoIds))}
@@ -267,12 +289,12 @@ export function ContextMenu({
               >
                 <Maximize className="w-3.5 h-3.5 text-cv-muted" /> Open in Loupe (E)
               </button>
-              {target.relPath && (
+              {revealPath && (
                 <button
-                  onClick={() => act(() => onOpenInExplorer(target.relPath))}
+                  onClick={() => act(() => onOpenInExplorer(revealPath))}
                   className="w-full px-3 py-1.5 text-left hover:bg-cv-elevated flex items-center gap-2"
                 >
-                  <FolderOpen className="w-3.5 h-3.5 text-cv-muted" /> Open in File Explorer
+                  <FolderOpen className="w-3.5 h-3.5 text-cv-muted" /> Reveal in Original Folder
                 </button>
               )}
               {target.photoIds.length >= 2 && (
@@ -299,7 +321,8 @@ export function ContextMenu({
               </button>
             </div>
           </>
-        )}
+          );
+        })()}
 
         {target.kind === 'canvas' && (
           <div className="py-1">

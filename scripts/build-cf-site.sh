@@ -9,7 +9,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${1:-YOUR_GITHUB_USER/chronovault}"
-VERSION="${2:-2.10.4}"
+VERSION="${2:-2.10.5}"
 OUT="$ROOT/site/cloudflare/public"
 mkdir -p "$OUT"
 
@@ -100,7 +100,7 @@ fetch('/api/release').then(function(r){return r.json()}).then(function(rel){
     var item=rel[k]; if(!item)return;
     var sz=document.querySelector('[data-os-size="'+k+'"]');
     var btn=document.querySelector('[data-os-dl="'+k+'"]');
-    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.4');
+    if(sz&&item.sizeBytes)sz.textContent=fmtB(item.sizeBytes)+' · v'+(rel.version||'2.10.5');
     if(btn&&item.url){btn.href=item.url;btn.setAttribute('download',item.fileName||'');btn.classList.remove('soon');}
   });
 }).catch(function(){});

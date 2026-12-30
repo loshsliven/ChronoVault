@@ -237,6 +237,8 @@ pub struct PhotoRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brightness: Option<f64>,
     pub tags: Vec<String>,
+    #[serde(default)]
+    pub collection_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -62,8 +62,58 @@ fn load_tags_for_photo_ids(
     Ok(map)
 }
 
+fn load_collections_by_photo(conn: &Connection) -> EngineResult<HashMap<i64, Vec<i64>>> {
+    let mut stmt = conn.prepare(
+        "SELECT photo_id, collection_id
+         FROM collection_photos
+         ORDER BY collection_id ASC",
+    )?;
+    let mut map: HashMap<i64, Vec<i64>> = HashMap::new();
+    let rows = stmt.query_map([], |row| {
+        Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+    })?;
+    for r in rows {
+        let (pid, cid) = r?;
+        map.entry(pid).or_default().push(cid);
+    }
+    Ok(map)
+}
+
+fn load_collections_for_photo_ids(
+    conn: &Connection,
+    ids: &[i64],
+) -> EngineResult<HashMap<i64, Vec<i64>>> {
+    let mut map: HashMap<i64, Vec<i64>> = HashMap::new();
+    if ids.is_empty() {
+        return Ok(map);
+    }
+    for chunk in ids.chunks(500) {
+        let placeholders = std::iter::repeat("?")
+            .take(chunk.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "SELECT photo_id, collection_id
+             FROM collection_photos
+             WHERE photo_id IN ({placeholders})
+             ORDER BY collection_id ASC"
+        );
+        let params: Vec<Value> = chunk.iter().copied().map(Value::Integer).collect();
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(params_from_iter(params), |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        for r in rows {
+            let (pid, cid) = r?;
+            map.entry(pid).or_default().push(cid);
+        }
+    }
+    Ok(map)
+}
+
 pub fn load_all_photos(conn: &Connection) -> EngineResult<Vec<PhotoRecord>> {
     let tag_map = load_tags_by_photo(conn)?;
+    let col_map = load_collections_by_photo(conn)?;
     let mut stmt = conn.prepare(
         "SELECT id, sha256, phash, rel_path, file_name, ext, size_bytes, taken_at, width, height, status,
                 flag, rating, color_label, auto_category, is_blurry, is_dark, sharpness, brightness
@@ -100,6 +150,7 @@ pub fn load_all_photos(conn: &Connection) -> EngineResult<Vec<PhotoRecord>> {
             sharpness: row.get(17)?,
             brightness: row.get(18)?,
             tags: tag_map.get(&id).cloned().unwrap_or_default(),
+            collection_ids: col_map.get(&id).cloned().unwrap_or_default(),
         })
     })?;
     let out = rows.collect::<Result<Vec<_>, _>>()?;
@@ -510,17 +561,22 @@ pub fn search_photos(conn: &Connection, query: &SearchQuery) -> EngineResult<Pag
             sharpness: row.get(17)?,
             brightness: row.get(18)?,
             tags: Vec::new(),
+            collection_ids: Vec::new(),
         })
     })?;
     let mut items: Vec<PhotoRecord> = rows.collect::<Result<Vec<_>, _>>()?;
     drop(stmt);
 
-    // Hydrate tags ONLY for the returned page's IDs
+    // Hydrate tags & collection memberships ONLY for the returned page's IDs
     let page_ids: Vec<i64> = items.iter().map(|p| p.id).collect();
     let tag_map = load_tags_for_photo_ids(conn, &page_ids)?;
+    let col_map = load_collections_for_photo_ids(conn, &page_ids)?;
     for p in &mut items {
         if let Some(t) = tag_map.get(&p.id) {
             p.tags = t.clone();
+        }
+        if let Some(c) = col_map.get(&p.id) {
+            p.collection_ids = c.clone();
         }
     }
 

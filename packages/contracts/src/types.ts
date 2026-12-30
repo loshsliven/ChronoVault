@@ -78,6 +78,7 @@ export interface PhotoRecord {
   sharpness?: number;
   brightness?: number;
   tags: string[];
+  collectionIds?: number[];
 }
 
 export interface VaultStatus {

@@ -7,6 +7,7 @@ import type {
   TagInfo,
 } from '@chronovault/contracts';
 import {
+  Check,
   Columns2,
   Download,
   FolderMinus,
@@ -84,9 +85,11 @@ export function Inspector({
 }: InspectorProps) {
   const resizingRef = useRef<{ startX: number; startW: number } | null>(null);
   const [showAllPartialTags, setShowAllPartialTags] = useState(false);
+  const [showAllSourceFolders, setShowAllSourceFolders] = useState(false);
 
   useEffect(() => {
     setShowAllPartialTags(false);
+    setShowAllSourceFolders(false);
   }, [selectedPhotos.length]);
 
   useEffect(() => {
@@ -169,6 +172,64 @@ export function Inspector({
 
   const commonTags = useMemo(() => sharedTags.filter((t) => t.all), [sharedTags]);
   const partialTags = useMemo(() => sharedTags.filter((t) => !t.all), [sharedTags]);
+
+  // Collection membership across selected photos (prevents redundant "+ Collection" actions)
+  const collectionMembership = useMemo(() => {
+    if (selectedPhotos.length === 0) {
+      return {
+        inAll: [] as CollectionInfo[],
+        inSome: [] as Array<{ col: CollectionInfo; count: number }>,
+        availableToAdd: [] as CollectionInfo[],
+      };
+    }
+    const counts = new Map<number, number>();
+    for (const p of selectedPhotos) {
+      const cids = new Set<number>(p.collectionIds ?? []);
+      if (activeCollection) cids.add(activeCollection.id);
+      for (const cid of cids) {
+        counts.set(cid, (counts.get(cid) ?? 0) + 1);
+      }
+    }
+    const inAll: CollectionInfo[] = [];
+    const inSome: Array<{ col: CollectionInfo; count: number }> = [];
+    const availableToAdd: CollectionInfo[] = [];
+    for (const c of collections) {
+      const cnt = counts.get(c.id) ?? 0;
+      if (cnt === selectedPhotos.length) {
+        inAll.push(c);
+      } else if (cnt > 0) {
+        inSome.push({ col: c, count: cnt });
+      } else {
+        availableToAdd.push(c);
+      }
+    }
+    return { inAll, inSome, availableToAdd };
+  }, [collections, selectedPhotos, activeCollection]);
+
+  // Unique original source folders across selected photos (so Reveal / Open Original Location always works)
+  const sourceFolders = useMemo(() => {
+    const map = new Map<string, { folderRelPath: string; sampleRelPath: string; display: string; count: number }>();
+    for (const p of selectedPhotos) {
+      const idx = p.relPath.lastIndexOf('/');
+      const folderRel = idx > 0 ? p.relPath.slice(0, idx) : '.';
+      const existing = map.get(folderRel);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        const display =
+          folderRel === '.'
+            ? 'Vault Root'
+            : formatFolderDisplayPath(folderRel, linkedFolders);
+        map.set(folderRel, {
+          folderRelPath: folderRel,
+          sampleRelPath: p.relPath,
+          display,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.display.localeCompare(b.display));
+  }, [selectedPhotos, linkedFolders]);
 
   const suggestions = useMemo(() => {
     const existing = new Set(commonTags.map((t) => t.name.toLowerCase()));
@@ -300,6 +361,71 @@ export function Inspector({
           <span>{allRejected ? 'Unreject' : 'Reject'}</span>
         </button>
       </div>
+
+      {/* Original Location — ALWAYS available for both single & multi-select in every view */}
+      {selectedPhotos.length > 0 && (
+        <div className="space-y-1.5 pb-3 border-b border-cv-border">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold text-cv-text">
+              <FolderOpen className="w-3.5 h-3.5 text-cv-accent" />
+              Original Location
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenInExplorer(single ? single.relPath : selectedPhotos[0].relPath)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cv-panel border border-cv-border hover:border-cv-accent text-[10px] font-semibold text-cv-text transition shrink-0"
+              title={
+                single
+                  ? 'Reveal this file in its original folder'
+                  : sourceFolders.length === 1
+                    ? 'Open the original folder containing these selected files'
+                    : 'Reveal the first selected file in its original folder'
+              }
+            >
+              <FolderOpen className="w-3 h-3 text-cv-accent" />
+              {single ? 'Reveal File' : sourceFolders.length === 1 ? 'Open Folder' : 'Reveal First'}
+            </button>
+          </div>
+
+          {sourceFolders.length === 1 ? (
+            <div
+              className="text-[10px] font-mono text-cv-muted truncate px-2 py-1 rounded-lg bg-cv-bg border border-cv-border/80"
+              title={sourceFolders[0].display}
+            >
+              {sourceFolders[0].display}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-cv-muted">
+                <span>Across {sourceFolders.length} folders — click to open:</span>
+                {sourceFolders.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSourceFolders((v) => !v)}
+                    className="text-cv-accent hover:underline font-medium"
+                  >
+                    {showAllSourceFolders ? 'Less' : `+${sourceFolders.length - 3} more`}
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1 max-h-28 overflow-y-auto pr-0.5">
+                {(showAllSourceFolders ? sourceFolders : sourceFolders.slice(0, 3)).map((sf) => (
+                  <button
+                    key={sf.folderRelPath}
+                    type="button"
+                    onClick={() => onOpenInExplorer(sf.sampleRelPath)}
+                    title={`Open ${sf.display}`}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-cv-bg border border-cv-border/80 hover:border-cv-accent text-left transition"
+                  >
+                    <span className="text-[10px] font-mono text-cv-text truncate">{sf.display}</span>
+                    <span className="text-[9.5px] font-mono text-cv-muted shrink-0">({sf.count})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Color-Coded Tags Editor */}
       <div className="space-y-2.5">
@@ -452,10 +578,16 @@ export function Inspector({
 
       {/* Collections Section */}
       {!readOnly && (collections.length > 0 || activeCollection) && (
-        <div className="space-y-1.5 border-t border-cv-border pt-3">
-          <div className="flex items-center gap-1.5 font-semibold text-cv-text">
-            <Layers className="w-3.5 h-3.5 text-sky-400" /> Collections
+        <div className="space-y-2 border-t border-cv-border pt-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 font-semibold text-cv-text">
+              <Layers className="w-3.5 h-3.5 text-sky-400" /> Collections
+            </span>
+            <span className="text-[10px] font-mono text-cv-muted">
+              {collectionMembership.inAll.length + collectionMembership.inSome.length}
+            </span>
           </div>
+
           {activeCollection && onRemoveFromCollection && (
             <button
               type="button"
@@ -466,9 +598,73 @@ export function Inspector({
               Remove from &ldquo;{activeCollection.name}&rdquo;
             </button>
           )}
-          {collections.length > 0 && (
+
+          {/* Collections that ALL selected photos already belong to */}
+          {collectionMembership.inAll.filter((c) => c.id !== activeCollection?.id).length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {collectionMembership.inAll
+                .filter((c) => c.id !== activeCollection?.id)
+                .map((c) => (
+                  <span
+                    key={c.id}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] bg-sky-500/15 border border-sky-500/40 text-cv-text"
+                  >
+                    <Check className="w-3 h-3 text-sky-400 shrink-0" />
+                    <span className="font-medium">{c.name}</span>
+                    {onRemoveFromCollection && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveFromCollection(c.id, selectedIds)}
+                        className="text-cv-muted hover:text-rose-400"
+                        title={`Remove selected from "${c.name}"`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+            </div>
+          )}
+
+          {/* Collections that SOME selected photos belong to (multi-select) */}
+          {collectionMembership.inSome.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {collectionMembership.inSome.map(({ col: c, count }) => (
+                <span
+                  key={c.id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] bg-sky-500/10 border border-dashed border-sky-500/45 text-cv-text"
+                >
+                  <span className="font-medium">{c.name}</span>
+                  <span className="text-[9px] font-mono text-cv-muted">
+                    {count}/{selectedPhotos.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onAddToCollection(c.id, selectedIds)}
+                    className="text-sky-400 hover:text-emerald-400"
+                    title={`Add remaining selected to "${c.name}"`}
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                  {onRemoveFromCollection && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveFromCollection(c.id, selectedIds)}
+                      className="text-cv-muted hover:text-rose-400"
+                      title={`Remove all selected from "${c.name}"`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Collections that NONE of the selected photos belong to yet */}
+          {collectionMembership.availableToAdd.length > 0 && (
             <div className="flex flex-wrap gap-1">
-              {collections.map((c) => (
+              {collectionMembership.availableToAdd.map((c) => (
                 <button
                   key={c.id}
                   type="button"

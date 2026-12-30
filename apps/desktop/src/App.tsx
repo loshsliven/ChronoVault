@@ -917,10 +917,23 @@ export function App() {
       recordUndo = true,
     ) => {
       if (!status || status.readOnly || photoIds.length === 0) return;
-      const idSet = new Set(photoIds);
-      const snapshots = photos
-        .filter((p) => idSet.has(p.id))
-        .map((p) => ({ id: p.id, flag: p.flag, rating: p.rating, colorLabel: p.colorLabel }));
+      const idSetRaw = new Set(photoIds);
+      const changedPhotos = photos.filter((p) => {
+        if (!idSetRaw.has(p.id)) return false;
+        const flagDiff = patch.flag !== undefined && patch.flag !== p.flag;
+        const ratingDiff = patch.rating !== undefined && patch.rating !== p.rating;
+        const colorDiff = patch.colorLabel !== undefined && patch.colorLabel !== p.colorLabel;
+        return flagDiff || ratingDiff || colorDiff;
+      });
+      if (changedPhotos.length === 0) return;
+      const changedIds = changedPhotos.map((p) => p.id);
+      const idSet = new Set(changedIds);
+      const snapshots = changedPhotos.map((p) => ({
+        id: p.id,
+        flag: p.flag,
+        rating: p.rating,
+        colorLabel: p.colorLabel,
+      }));
 
       // Optimistic 0ms UI update so weak PCs feel instant
       setPhotos((prev) =>
@@ -934,13 +947,13 @@ export function App() {
           };
         }),
       );
-      if (patch.flag === 'pick') triggerAnim(photoIds, 'pick', '✓ KEEP');
-      else if (patch.flag === 'reject') triggerAnim(photoIds, 'reject', '✕ REJECT');
-      else if (patch.rating !== undefined) triggerAnim(photoIds, 'rate', patch.rating > 0 ? '❤️ FAVORITE' : 'Unfavorited');
-      else if (patch.colorLabel !== undefined) triggerAnim(photoIds, 'color', patch.colorLabel === 'none' ? 'Cleared' : patch.colorLabel.toUpperCase());
+      if (patch.flag === 'pick') triggerAnim(changedIds, 'pick', '✓ KEEP');
+      else if (patch.flag === 'reject') triggerAnim(changedIds, 'reject', '✕ REJECT');
+      else if (patch.rating !== undefined) triggerAnim(changedIds, 'rate', patch.rating > 0 ? '❤️ FAVORITE' : 'Unfavorited');
+      else if (patch.colorLabel !== undefined) triggerAnim(changedIds, 'color', patch.colorLabel === 'none' ? 'Cleared' : patch.colorLabel.toUpperCase());
 
       try {
-        await cvClient.setPhotoCuration(photoIds, patch.flag, patch.rating, patch.colorLabel);
+        await cvClient.setPhotoCuration(changedIds, patch.flag, patch.rating, patch.colorLabel);
         if (recordUndo && snapshots.length > 0) {
           let label = `Updated ${snapshots.length} item(s)`;
           let category: ActionHistoryCategory = 'rule';
@@ -1446,7 +1459,17 @@ export function App() {
     async (photoIds: number[], tag: string, syncXmp: boolean, recordUndo = true) => {
       const clean = tag.trim();
       if (!clean || photoIds.length === 0) return;
-      const idSet = new Set(photoIds);
+      const lowerClean = clean.toLowerCase();
+      // Filter out photos that already have this tag so we never perform redundant writes or push bogus undo entries
+      const targetIds = photoIds.filter((id) => {
+        const p = photos.find((item) => item.id === id);
+        return !p || !p.tags.some((t) => t.toLowerCase() === lowerClean);
+      });
+      if (targetIds.length === 0) {
+        showToast(`Already tagged "${clean}".`, 'info');
+        return;
+      }
+      const idSet = new Set(targetIds);
       const prevTagsById = new Map<number, string[]>();
       for (const p of photos) {
         if (idSet.has(p.id)) prevTagsById.set(p.id, p.tags);
@@ -1455,13 +1478,13 @@ export function App() {
       setPhotos((prev) =>
         prev.map((p) => {
           if (!idSet.has(p.id)) return p;
-          if (p.tags.some((t) => t.toLowerCase() === clean.toLowerCase())) return p;
+          if (p.tags.some((t) => t.toLowerCase() === lowerClean)) return p;
           return { ...p, tags: [...p.tags, clean] };
         }),
       );
-      triggerAnim(photoIds, 'tag', `+ ${clean}`);
+      triggerAnim(targetIds, 'tag', `+ ${clean}`);
       setRecentTags((prev) => {
-        const next = [clean, ...prev.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 15);
+        const next = [clean, ...prev.filter((t) => t.toLowerCase() !== lowerClean)].slice(0, 15);
         try {
           localStorage.setItem('chronovault_recent_tags_v1', JSON.stringify(next));
         } catch {
@@ -1470,16 +1493,16 @@ export function App() {
         return next;
       });
       try {
-        const res = await cvClient.setPhotoTags(photoIds, [clean], [], syncXmp);
-        if (recordUndo && photoIds.length > 0) {
-          const tagHex = tags.find((t) => t.name.toLowerCase() === clean.toLowerCase())?.colorHex;
+        const res = await cvClient.setPhotoTags(targetIds, [clean], [], syncXmp);
+        if (recordUndo && targetIds.length > 0) {
+          const tagHex = tags.find((t) => t.name.toLowerCase() === lowerClean)?.colorHex;
           pushUndo({
             kind: 'tag_add',
-            label: `Added tag "${clean}" to ${photoIds.length} item${photoIds.length === 1 ? '' : 's'}`,
+            label: `Added tag "${clean}" to ${targetIds.length} item${targetIds.length === 1 ? '' : 's'}`,
             tagColorHex: tagHex,
-            items: buildHistoryItems(photoIds, () => ({ after: `+ ${clean}` })),
-            totalAffected: photoIds.length,
-            photoIds,
+            items: buildHistoryItems(targetIds, () => ({ after: `+ ${clean}` })),
+            totalAffected: targetIds.length,
+            photoIds: targetIds,
             tag: clean,
             syncXmp,
           });
@@ -1500,9 +1523,9 @@ export function App() {
           { label: 'Undo', onClick: () => void handleUndo() },
           undefined,
           {
-            thumbs: buildStackThumbs(photoIds),
-            count: res.updatedPhotos,
-            subtitle: `Tag applied to ${res.updatedPhotos} item${res.updatedPhotos === 1 ? '' : 's'}${res.xmpWritten ? ' (+XMP)' : ''}`,
+            thumbs: buildStackThumbs(targetIds),
+            count: targetIds.length,
+            subtitle: `Tag applied to ${targetIds.length} item${targetIds.length === 1 ? '' : 's'}${res.xmpWritten ? ' (+XMP)' : ''}`,
             accent: 'tag',
           },
         );
@@ -1820,6 +1843,65 @@ export function App() {
     }
   }, [deleteRejectedTarget, deletingRejected, photos, pushHistory, refreshCatalog, refreshStatus, showToast, status]);
 
+  const handleAddToCollection = useCallback(
+    async (collectionId: number, photoIds: number[]) => {
+      if (!photoIds.length || !status || status.readOnly) return;
+      const colName = collections.find((c) => c.id === collectionId)?.name ?? 'Collection';
+      const activeColId = nav.kind === 'collection' ? nav.collection.id : null;
+      const missingIds = photoIds.filter((id) => {
+        if (activeColId === collectionId) return false;
+        const p = photos.find((item) => item.id === id);
+        return !p || !(p.collectionIds ?? []).includes(collectionId);
+      });
+      if (missingIds.length === 0) {
+        showToast(`Already in "${colName}".`, 'info');
+        return;
+      }
+      const idSet = new Set(missingIds);
+      // Optimistic collectionIds update so Inspector & ContextMenu update instantly
+      setPhotos((prev) =>
+        prev.map((p) => {
+          if (!idSet.has(p.id)) return p;
+          const existing = p.collectionIds ?? [];
+          if (existing.includes(collectionId)) return p;
+          return { ...p, collectionIds: [...existing, collectionId] };
+        }),
+      );
+      const items = buildHistoryItems(missingIds, () => ({ after: colName }));
+      try {
+        await cvClient.setCollectionPhotos(collectionId, missingIds, true);
+        pushUndo({
+          kind: 'collection_add',
+          label: `Added ${missingIds.length} item${missingIds.length === 1 ? '' : 's'} to "${colName}"`,
+          items,
+          totalAffected: missingIds.length,
+          collectionId,
+          collectionName: colName,
+          photoIds: missingIds,
+        });
+        showToast(
+          colName,
+          'success',
+          undefined,
+          { label: 'Undo', onClick: () => void handleUndo() },
+          undefined,
+          {
+            thumbs: buildStackThumbs(missingIds),
+            count: missingIds.length,
+            subtitle: `Collection · ${missingIds.length} photo${missingIds.length === 1 ? '' : 's'} added`,
+            accent: 'collection',
+          },
+        );
+        await refreshCatalog();
+      } catch (err) {
+        const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+        showToast('Add to collection failed', 'error', undefined, undefined, msg);
+        await refreshCatalog();
+      }
+    },
+    [buildHistoryItems, buildStackThumbs, collections, handleUndo, nav, photos, pushUndo, refreshCatalog, showToast, status],
+  );
+
   const handleRemoveFromCollection = useCallback(
     async (collectionId: number, photoIds: number[]) => {
       if (!photoIds.length || !status || status.readOnly) return;
@@ -1832,6 +1914,16 @@ export function App() {
       );
       try {
         await cvClient.setCollectionPhotos(collectionId, photoIds, false);
+        const idSet = new Set(photoIds);
+        setPhotos((prev) =>
+          prev.map((p) => {
+            if (!idSet.has(p.id)) return p;
+            return {
+              ...p,
+              collectionIds: (p.collectionIds ?? []).filter((cid) => cid !== collectionId),
+            };
+          }),
+        );
         pushUndo({
           kind: 'collection_remove',
           label: `Removed ${photoIds.length} item${photoIds.length === 1 ? '' : 's'} from "${colName}"`,
@@ -2754,38 +2846,7 @@ export function App() {
           onHideSection={handleHideSidebarSection}
           onShowAllSections={handleShowAllSidebarSections}
           onDropPhotosOnTag={(ids, tagName) => void handleAddTag(ids, tagName, settings.defaultSyncXmp)}
-          onDropPhotosOnCollection={(ids, cid, colName) => {
-            showToast(`Adding ${ids.length} photo(s) to "${colName}"…`, 'working');
-            const items = buildHistoryItems(ids, () => ({ after: colName }));
-            void cvClient.setCollectionPhotos(cid, ids, true).then(() => {
-              pushUndo({
-                kind: 'collection_add',
-                label: `Added ${ids.length} item${ids.length === 1 ? '' : 's'} to "${colName}"`,
-                items,
-                totalAffected: ids.length,
-                collectionId: cid,
-                collectionName: colName,
-                photoIds: ids,
-              });
-              showToast(
-                colName,
-                'success',
-                undefined,
-                { label: 'Undo', onClick: () => void handleUndo() },
-                undefined,
-                {
-                  thumbs: buildStackThumbs(ids),
-                  count: ids.length,
-                  subtitle: `Collection · ${ids.length} photo${ids.length === 1 ? '' : 's'} added`,
-                  accent: 'collection',
-                },
-              );
-              return refreshCatalog();
-            }).catch((err) => {
-              const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
-              showToast('Add to collection failed', 'error', undefined, undefined, msg);
-            });
-          }}
+          onDropPhotosOnCollection={(ids, cid) => void handleAddToCollection(cid, ids)}
           onToggleIncludeTag={(tag) => {
             setExcludeTags((prev) => prev.filter((t) => t !== tag));
             setIncludeTags((prev) =>
@@ -3654,26 +3715,7 @@ export function App() {
             onCurate={(ids, patch) => void handleCurate(ids, patch, false)}
             onAddTag={(ids, tag) => void handleAddTag(ids, tag, false)}
             onRemoveTag={(ids, tag) => void handleRemoveTag(ids, tag, false)}
-            onAddToCollection={(cid, ids) => {
-              const colName = collections.find((c) => c.id === cid)?.name ?? 'Collection';
-              void cvClient.setCollectionPhotos(cid, ids, true).then(() => {
-                pushUndo({ kind: 'collection_add', label: `Added to "${colName}"`, collectionId: cid, collectionName: colName, photoIds: ids });
-                showToast(
-                  colName,
-                  'success',
-                  undefined,
-                  { label: 'Undo', onClick: () => void handleUndo() },
-                  undefined,
-                  {
-                    thumbs: buildStackThumbs(ids),
-                    count: ids.length,
-                    subtitle: `Collection · ${ids.length} photo${ids.length === 1 ? '' : 's'} added`,
-                    accent: 'collection',
-                  },
-                );
-                return refreshCatalog();
-              });
-            }}
+            onAddToCollection={(cid, ids) => void handleAddToCollection(cid, ids)}
             onRemoveFromCollection={(cid, ids) => void handleRemoveFromCollection(cid, ids)}
             onCompareSelected={() => setViewMode('compare')}
             onSurveySelected={() => setViewMode('survey')}
@@ -3696,6 +3738,7 @@ export function App() {
           x={ctxMenu.x}
           y={ctxMenu.y}
           target={ctxMenu.target}
+          selectedPhotos={selectedPhotos}
           allTags={tags}
           collections={collections}
           activeCollection={nav.kind === 'collection' ? nav.collection : null}
@@ -3705,14 +3748,7 @@ export function App() {
           onClose={() => setCtxMenu(null)}
           onCurate={(ids, patch) => void handleCurate(ids, patch, false)}
           onAddTag={(ids, tag) => void handleAddTag(ids, tag, false)}
-          onAddToCollection={(cid, ids) => {
-            const colName = collections.find((c) => c.id === cid)?.name ?? 'Collection';
-            void cvClient.setCollectionPhotos(cid, ids, true).then(() => {
-              pushUndo({ kind: 'collection_add', label: `Added to "${colName}"`, collectionId: cid, collectionName: colName, photoIds: ids });
-              showToast(`Added ${ids.length} photo(s) to "${colName}".`, 'success');
-              return refreshCatalog();
-            });
-          }}
+          onAddToCollection={(cid, ids) => void handleAddToCollection(cid, ids)}
           onRemoveFromCollection={(cid, ids) => void handleRemoveFromCollection(cid, ids)}
           onDeleteRejectedSelected={(ids) => {
             const targets = photos.filter((p) => ids.includes(p.id) && p.flag === 'reject');

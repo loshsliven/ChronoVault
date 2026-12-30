@@ -85,7 +85,7 @@ async function handleGetRelease() {
   try {
     const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
       headers: { 'User-Agent': 'ChronoVault-Worker', Accept: 'application/vnd.github+json' },
-      cf: { cacheTtl: 600, cacheEverything: true },
+      cf: { cacheTtl: 120, cacheEverything: true },
     });
     if (!res.ok) return json({ available: false }, 200, 'public, max-age=60');
     const rel = await res.json();
@@ -110,7 +110,7 @@ async function handleGetRelease() {
         android: fmt(and),
       },
       200,
-      'public, max-age=600'
+      'public, max-age=120'
     );
   } catch (_) {
     return json({ available: false }, 200, 'public, max-age=60');

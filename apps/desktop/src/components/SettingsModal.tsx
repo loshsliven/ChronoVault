@@ -1,5 +1,5 @@
 import type { VaultStatus } from '@chronovault/contracts';
-import { ArrowLeftRight, BookOpen, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, ExternalLink, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { COLOR_LABEL_META } from '../utils/curationMeta';
 import {
@@ -42,12 +42,13 @@ interface SettingsModalProps {
   updateProgress?: UpdateProgressPayload | null;
   onInstallUpdateFromFile?: () => void;
   onInstallUpdateFromFolder?: () => void;
+  onOpenDownloadPage?: () => void;
   onReplayWalkthrough?: () => void;
   initialTab?: Tab;
   onClose: () => void;
 }
 
-export type SettingsTab = 'prefs' | 'hotkeys' | 'guide' | 'vault';
+export type SettingsTab = 'prefs' | 'hotkeys' | 'guide' | 'vault' | 'updates';
 type Tab = SettingsTab;
 
 export function SettingsModal({
@@ -66,6 +67,7 @@ export function SettingsModal({
   updateProgress = null,
   onInstallUpdateFromFile,
   onInstallUpdateFromFolder,
+  onOpenDownloadPage,
   onReplayWalkthrough,
   initialTab,
   onClose,
@@ -176,6 +178,7 @@ export function SettingsModal({
                 { id: 'hotkeys', label: 'Hotkeys', icon: Keyboard },
                 { id: 'guide', label: 'Visual Guide', icon: BookOpen },
                 { id: 'vault', label: 'Vault & Sync', icon: HardDrive },
+                { id: 'updates', label: 'Updates', icon: RefreshCw },
               ] as const
             ).map((t) => {
               const Icon = t.icon;
@@ -396,11 +399,6 @@ export function SettingsModal({
               {(
                 [
                   {
-                    key: 'checkForUpdates',
-                    title: 'Check for New Versions Automatically',
-                    desc: 'Checks once every 24h for new ChronoVault releases with zero telemetry or user data sent. Fails silently offline.',
-                  },
-                  {
                     key: 'autoBackgroundScan',
                     title: 'Silent Background Auto-Scan',
                     desc: 'Automatically checks linked folders for newly added photos when the window regains focus or while idle, populating Untagged silently.',
@@ -447,80 +445,8 @@ export function SettingsModal({
                   className="flex items-start justify-between gap-4 p-3 rounded-xl bg-cv-bg border border-cv-border hover:border-cv-muted/60 transition"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-cv-text flex items-center gap-2 flex-wrap">
-                      <span>{item.title}</span>
-                      {item.key === 'checkForUpdates' && appVersion && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-cv-elevated border border-cv-border font-mono text-[10px] font-semibold text-cv-accent">
-                          v{appVersion}
-                        </span>
-                      )}
-                    </div>
+                    <div className="font-semibold text-cv-text">{item.title}</div>
                     <div className="text-[11px] text-cv-muted mt-0.5">{item.desc}</div>
-                    {item.key === 'checkForUpdates' && (
-                      <div className="mt-2.5 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {onCheckForUpdates && (
-                            <button
-                              type="button"
-                              disabled={checkingUpdate || updatingApp}
-                              onClick={onCheckForUpdates}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
-                            >
-                              <RefreshCw className={`w-3 h-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
-                              {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
-                            </button>
-                          )}
-                          {onInstallUpdateFromFile && !isAndroidPlatform() && (
-                            <button
-                              type="button"
-                              disabled={updatingApp}
-                              onClick={onInstallUpdateFromFile}
-                              title="Pick a downloaded ChronoVault .zip, .exe, .AppImage, or .dmg to update in place without touching your vault"
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-accent/15 border border-cv-accent/40 hover:bg-cv-accent/25 text-[11px] font-semibold text-cv-accent disabled:opacity-50 transition"
-                            >
-                              {updatingApp ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <FolderOpen className="w-3 h-3" />
-                              )}
-                              {updatingApp ? 'Updating…' : 'Install Update from File…'}
-                            </button>
-                          )}
-                          {onInstallUpdateFromFolder && !isAndroidPlatform() && !mac && (
-                            <button
-                              type="button"
-                              disabled={updatingApp}
-                              onClick={onInstallUpdateFromFolder}
-                              title="Pick an extracted ChronoVault Portable folder to update in place"
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-muted hover:text-cv-text disabled:opacity-50 transition"
-                            >
-                              From Folder…
-                            </button>
-                          )}
-                        </div>
-                        {updatingApp && (
-                          <div className="p-2 rounded-lg bg-cv-panel border border-cv-accent/35 space-y-1.5">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                              <span className="text-cv-text font-medium">
-                                {updateProgress?.message || 'Applying update…'}
-                              </span>
-                              {updateProgress && updateProgress.totalBytes > 0 && (
-                                <span className="font-mono text-cv-muted">{updateProgress.percent}%</span>
-                              )}
-                            </div>
-                            <div className="h-1 rounded-full bg-cv-elevated overflow-hidden">
-                              <div
-                                className="h-full bg-cv-accent transition-all duration-200"
-                                style={{ width: `${Math.max(10, updateProgress?.percent ?? 20)}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
-                        <div className="text-[10px] text-cv-muted leading-relaxed">
-                          Safe offline &amp; portable update: replaces only the app binary and never touches your <code className="text-cv-text">vault/</code> folder (tags, collections, linked folders &amp; rules).
-                        </div>
-                      </div>
-                    )}
                   </div>
                   <div className="pt-0.5">
                     <CvSwitch
@@ -603,6 +529,133 @@ export function SettingsModal({
                   : undefined
               }
             />
+          )}
+
+          {tab === 'updates' && (
+            <div className="space-y-3.5">
+              {/* Installed Version & Online Update Check */}
+              <div className="p-4 rounded-xl bg-cv-bg border border-cv-border space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold text-cv-text flex items-center gap-2">
+                      <span>ChronoVault</span>
+                      <span className="px-2 py-0.5 rounded-full bg-cv-accent/15 border border-cv-accent/40 font-mono text-[11px] font-semibold text-cv-accent">
+                        v{appVersion ?? '—'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-cv-muted mt-0.5">
+                      Check for newer releases online or open the official download page.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onCheckForUpdates && (
+                      <button
+                        type="button"
+                        disabled={checkingUpdate || updatingApp}
+                        onClick={onCheckForUpdates}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent text-white font-semibold hover:brightness-110 text-[11px] disabled:opacity-50 transition"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                        {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
+                      </button>
+                    )}
+                    {onOpenDownloadPage && (
+                      <button
+                        type="button"
+                        onClick={onOpenDownloadPage}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text transition"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open Download Page
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {updatingApp && (
+                  <div className="p-3 rounded-xl bg-cv-panel border border-cv-accent/40 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-cv-text font-medium">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-cv-accent" />
+                        {updateProgress?.message || 'Applying update…'}
+                      </span>
+                      {updateProgress && updateProgress.totalBytes > 0 && (
+                        <span className="font-mono text-cv-muted">{updateProgress.percent}%</span>
+                      )}
+                    </div>
+                    <div className="h-1.5 rounded-full bg-cv-elevated overflow-hidden">
+                      <div
+                        className="h-full bg-cv-accent transition-all duration-200"
+                        style={{ width: `${Math.max(10, updateProgress?.percent ?? 20)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Offline / Portable-Drive Manual Update */}
+              {!isAndroidPlatform() && (onInstallUpdateFromFile || onInstallUpdateFromFolder) && (
+                <div className="p-4 rounded-xl bg-cv-bg border border-cv-border space-y-2.5">
+                  <div>
+                    <div className="font-semibold text-cv-text">
+                      Manual / Portable-Drive Update (From Local File)
+                    </div>
+                    <p className="text-[11px] text-cv-muted mt-0.5 leading-relaxed">
+                      Already downloaded the latest release <code className="text-cv-text">.zip</code>, <code className="text-cv-text">.exe</code>, <code className="text-cv-text">.AppImage</code>, or <code className="text-cv-text">.dmg</code>? Point ChronoVault at it to update this copy in place and relaunch automatically.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onInstallUpdateFromFile && (
+                      <button
+                        type="button"
+                        disabled={updatingApp}
+                        onClick={onInstallUpdateFromFile}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent/15 border border-cv-accent/45 hover:bg-cv-accent/25 text-[11px] font-semibold text-cv-accent disabled:opacity-50 transition"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" />
+                        Install Update from File (.zip / .exe)…
+                      </button>
+                    )}
+                    {onInstallUpdateFromFolder && !mac && (
+                      <button
+                        type="button"
+                        disabled={updatingApp}
+                        onClick={onInstallUpdateFromFolder}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5 text-cv-muted" />
+                        Install from Extracted Folder…
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Automatic 24h Check Toggle */}
+              <div className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-cv-bg border border-cv-border">
+                <div>
+                  <div className="font-semibold text-cv-text">Check for New Versions Automatically</div>
+                  <div className="text-[11px] text-cv-muted mt-0.5">
+                    Checks once every 24h for new ChronoVault releases with zero telemetry or user data sent. Fails silently offline.
+                  </div>
+                </div>
+                <div className="pt-0.5">
+                  <CvSwitch
+                    checked={settings.checkForUpdates}
+                    onChange={(checked) => update('checkForUpdates', checked)}
+                    ariaLabel="Check for New Versions Automatically"
+                  />
+                </div>
+              </div>
+
+              {/* Vault Safety Reassurance */}
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2 text-[11px] text-emerald-200 leading-relaxed">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Zero data loss:</strong> Updating replaces only the app binary and never touches your <code className="text-emerald-100">vault/</code> folder (saved tags, favorites, collections, linked folders, thumbnails, and custom rules stay 100% intact).
+                </span>
+              </div>
+            </div>
           )}
 
           {tab === 'vault' && (

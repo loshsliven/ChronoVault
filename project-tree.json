@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.5 Released — Always-Visible Original Location, Smart Collection Membership, No-Op Undo Guard & Self-Updater",
+  "phase": "v2.10.6 Released — Dedicated Settings Updates Tab, Instant Download Page Link, Always-Visible Original Location & Smart Collection Membership",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -74,7 +74,7 @@
       "cargo test --workspace",
       "bash scripts/verify-no-editing.sh",
       "npm run build",
-      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.10.5"
+      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.10.6"
     ],
     "anchorFiles": [
       "AGENTS.md",

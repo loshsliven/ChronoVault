@@ -2824,7 +2824,7 @@ export function App() {
           onOpenDashboard={() => setViewMode('dashboard')}
           appVersion={appVersion}
           onOpenUpdates={() => {
-            setSettingsInitialTab('prefs');
+            setSettingsInitialTab('updates');
             setSettingsOpen(true);
           }}
           status={status}
@@ -3868,6 +3868,11 @@ export function App() {
         updateProgress={updateProgress}
         onInstallUpdateFromFile={() => void handleInstallUpdateFromLocal(false)}
         onInstallUpdateFromFolder={() => void handleInstallUpdateFromLocal(true)}
+        onOpenDownloadPage={() => {
+          void cvClient.openExternalUrl('https://chronovault.loshkotel.workers.dev/#download').catch(() => {
+            showToast('Could not open download page in browser.', 'error');
+          });
+        }}
         onReplayWalkthrough={() => {
           setSettingsOpen(false);
           setWalkthroughOpen(true);

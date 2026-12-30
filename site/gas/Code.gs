@@ -6,7 +6,7 @@
  * for the migrated Cloudflare Pages site (via doPost / doGet?action=stats).
  */
 const CONFIG = {
-  VERSION: '2.10.5',
+  VERSION: '2.10.6',
   RELEASED: '2026-12-30',
 
   // Per-OS release definitions. Set directUrl (e.g. GitHub Releases) or driveId (Google Drive).
@@ -19,37 +19,37 @@ const CONFIG = {
       directUrl: '',
       sha256: '24bcabf4de6079b5dc01db2e5ac83fc18e472b9c255fdf705b4ecfe36b9657fa',
       sizeBytes: 39994302,
-      fileName: 'ChronoVault-Portable-v2.10.5-win-x64.zip'
+      fileName: 'ChronoVault-Portable-v2.10.6-win-x64.zip'
     },
     macos: {
       label: 'macOS',
       arch: 'Apple Silicon & Intel',
       format: 'Universal .dmg',
       driveId: '',
-      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.5/ChronoVault-v2.10.5-macos-universal.dmg',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-macos-universal.dmg',
       sha256: '',
       sizeBytes: 0,
-      fileName: 'ChronoVault-v2.10.5-macos-universal.dmg'
+      fileName: 'ChronoVault-v2.10.6-macos-universal.dmg'
     },
     linux: {
       label: 'Linux',
       arch: 'x86_64 · AppImage',
       format: 'Portable .AppImage',
       driveId: '',
-      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.5/ChronoVault-v2.10.5-linux-x64.AppImage',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-linux-x64.AppImage',
       sha256: '',
       sizeBytes: 0,
-      fileName: 'ChronoVault-v2.10.5-linux-x64.AppImage'
+      fileName: 'ChronoVault-v2.10.6-linux-x64.AppImage'
     },
     android: {
       label: 'Android',
       arch: 'Android 7+ · arm64 & armv7',
       format: 'Signed .apk',
       driveId: '',
-      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.5/ChronoVault-v2.10.5-android-arm64.apk',
+      directUrl: 'https://github.com/loshsliven/ChronoVault/releases/download/v2.10.6/ChronoVault-v2.10.6-android-arm64.apk',
       sha256: '',
       sizeBytes: 0,
-      fileName: 'ChronoVault-v2.10.5-android-arm64.apk'
+      fileName: 'ChronoVault-v2.10.6-android-arm64.apk'
     }
   },
 

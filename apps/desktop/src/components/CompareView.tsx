@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Heart,
   Link2,
+  Maximize2,
   Sparkles,
   Tag,
   X,
@@ -16,6 +17,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../utils/i18n';
 import {
   isVideoPhoto,
   resolvePhotoFullUrl,
@@ -40,6 +42,7 @@ interface CompareViewProps {
   colorLabelNames?: ColorLabelNames;
   readOnly: boolean;
   onBackToGrid: () => void;
+  onOpenLoupe?: (id: number) => void;
   onAddTag?: (id: number, tag: string) => void;
   onOpenInExplorer?: (relPath: string) => void;
   onCurate: (id: number, patch: { flag?: PhotoFlag; rating?: number; colorLabel?: ColorLabel }) => void;
@@ -97,13 +100,22 @@ function CompareImage({
         />
       )}
       <img
-        key={`${photo.id}-${zoom > 1 ? 'full' : 'fit'}`}
+        key={photo.id}
         src={targetSrc}
         alt={photo.fileName}
         decoding="async"
         draggable={false}
         onLoad={() => setLoaded(true)}
-        onError={handleImgFallback}
+        onError={(e) => {
+          const img = e.currentTarget;
+          const previewUrl = resolvePhotoPreviewUrl(vaultRoot, photo, linkedFolders, 1800);
+          if (img.dataset.fallbackStage !== 'preview' && img.src !== previewUrl) {
+            img.dataset.fallbackStage = 'preview';
+            img.src = previewUrl;
+            return;
+          }
+          handleImgFallback(e);
+        }}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
           transformOrigin: 'center center',
@@ -126,10 +138,12 @@ export function CompareView({
   colorLabelNames,
   readOnly,
   onBackToGrid,
+  onOpenLoupe,
   onAddTag,
   onOpenInExplorer,
   onCurate,
 }: CompareViewProps) {
+  const { t } = useI18n();
   const [championId, setChampionId] = useState<number | null>(left?.id ?? null);
   const [challengerIdx, setChallengerIdx] = useState<number>(0);
   const [zoom, setZoom] = useState<number>(1);
@@ -338,6 +352,20 @@ export function CompareView({
             <span className={`absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>
               {badge.text}
             </span>
+          )}
+          {onOpenLoupe && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenLoupe(photo.id);
+              }}
+              title="Open full-screen to inspect & zoom"
+              className="cv-press absolute top-2.5 right-2.5 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-black/75 hover:bg-black border border-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-lg z-10"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>{t('act.inspect')}</span>
+            </button>
           )}
           {role === 'candidate' && challengers.length > 1 && (
             <div className="absolute bottom-3 right-3 flex items-center gap-1">

@@ -5,12 +5,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  Maximize2,
   RotateCcw,
   Sparkles,
   Tag,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../utils/i18n';
 import { isVideoPhoto, resolvePhotoPreviewUrl, resolvePhotoThumbUrl } from '../api/client';
 import { handleImgFallback } from '../assets/assetMap';
 import { flagDisplay } from '../utils/curationMeta';
@@ -99,6 +101,7 @@ export function SurveyView({
   onKeepOnly,
   onOpenLoupe,
 }: SurveyViewProps) {
+  const { t } = useI18n();
   const [knockoutMode, setKnockoutMode] = useState(true);
   const [eliminatedIds, setEliminatedIds] = useState<Set<number>>(new Set());
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -202,7 +205,7 @@ export function SurveyView({
             onClick={onBackToGrid}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-panel border border-cv-border hover:border-cv-accent text-cv-text font-semibold"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back
+            <ArrowLeft className="w-3.5 h-3.5" /> {t('act.back')}
             <kbd className="text-[9px] font-mono px-1 rounded bg-cv-bg border border-cv-border text-cv-muted hidden sm:inline">Esc</kbd>
           </button>
 
@@ -248,7 +251,7 @@ export function SurveyView({
             }`}
             title="Elimination mode: rejecting hides the shot so remaining photos enlarge"
           >
-            Knockout {knockoutMode ? 'ON' : 'OFF'}
+            {knockoutMode ? t('survey.knockoutOn') : t('survey.knockoutOff')}
           </button>
 
           {eliminatedIds.size > 0 && (
@@ -358,6 +361,18 @@ export function SurveyView({
                     </span>
                   )}
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenLoupe(p.id);
+                  }}
+                  title="Open full-screen to inspect & zoom"
+                  className="cv-press absolute bottom-2 right-2 min-h-[36px] px-2.5 py-1 rounded-xl bg-black/75 hover:bg-black border border-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1 shadow-lg z-10"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>{t('act.open')}</span>
+                </button>
                 {!readOnly && (
                   <button
                     onClick={(e) => {

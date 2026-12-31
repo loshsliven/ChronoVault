@@ -874,6 +874,18 @@ impl VaultEngine {
         dedupe::find_duplicates(&self.db.conn, phash_threshold)
     }
 
+    pub fn dismiss_duplicate_group(&self, photo_ids: &[i64], kind: &str) -> EngineResult<u64> {
+        dedupe::dismiss_duplicate_group(&self.db.conn, photo_ids, kind, self.db.read_only)
+    }
+
+    pub fn count_ignored_duplicate_pairs(&self) -> EngineResult<u64> {
+        dedupe::count_ignored_duplicate_pairs(&self.db.conn)
+    }
+
+    pub fn reset_ignored_duplicate_pairs(&self) -> EngineResult<u64> {
+        dedupe::reset_ignored_duplicate_pairs(&self.db.conn, self.db.read_only)
+    }
+
     pub fn get_quarantine_groups(
         &self,
         phash_threshold: u32,

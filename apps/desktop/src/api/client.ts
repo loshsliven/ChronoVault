@@ -73,6 +73,7 @@ interface AndroidBgBridge {
   start: (title: string, detail: string) => void;
   update: (title: string, detail: string, current: number, total: number) => void;
   stop: () => void;
+  openUrl?: (url: string) => void;
 }
 
 let androidBgRefCount = 0;
@@ -156,6 +157,10 @@ export function resolvePhotoFullUrl(
     return ASSETS.placeholderFallback;
   }
   if (isTauriRuntime()) {
+    // Local HTTP media server works reliably on Android (including /storage/emulated/0) and Desktop
+    if (cachedMediaServerBase) {
+      return `${cachedMediaServerBase}/stream?path=${encodeURIComponent(photo.relPath)}`;
+    }
     if (photo.relPath.startsWith('@link/')) {
       const rest = photo.relPath.slice(6);
       const slash = rest.indexOf('/');
@@ -1070,7 +1075,7 @@ class MockVaultStore {
       if (group.length > 1) {
         totalExactExtras += group.length - 1;
         exactClusters.push({
-          clusterId: `exact-${exactClusters.length + 1}`,
+          clusterId: `exact-${sha.slice(0, 16)}`,
           kind: 'exact',
           matchKey: sha,
           maxHammingDistance: 0,
@@ -1102,8 +1107,9 @@ class MockVaultStore {
       }
       if (group.length > 1) {
         used.add(reps[i].id);
+        const minId = Math.min(...group.map((p) => p.id));
         nearClusters.push({
-          clusterId: `near-${nearClusters.length + 1}`,
+          clusterId: `near-${minId}`,
           kind: 'near',
           matchKey: reps[i].phash,
           maxHammingDistance: maxD,
@@ -1262,6 +1268,13 @@ export const cvClient = {
 
   async openExternalUrl(url: string): Promise<void> {
     const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      const bridge = getAndroidBgBridge();
+      if (bridge && typeof bridge.openUrl === 'function') {
+        bridge.openUrl(url);
+        return;
+      }
+    }
     if (isTauriRuntime() && !isAndroid) {
       await invoke<void>('open_external_url', { url });
       return;
@@ -2049,6 +2062,27 @@ export const cvClient = {
       return invoke<DuplicateGroupsReport>('find_duplicates', { phashThreshold });
     }
     return mockStore.findDuplicates(phashThreshold);
+  },
+
+  async dismissDuplicateGroup(photoIds: number[], kind: 'exact' | 'near'): Promise<number> {
+    if (isTauriRuntime()) {
+      return invoke<number>('dismiss_duplicate_group', { photoIds, kind });
+    }
+    return 0;
+  },
+
+  async countIgnoredDuplicatePairs(): Promise<number> {
+    if (isTauriRuntime()) {
+      return invoke<number>('count_ignored_duplicate_pairs');
+    }
+    return 0;
+  },
+
+  async resetIgnoredDuplicatePairs(): Promise<number> {
+    if (isTauriRuntime()) {
+      return invoke<number>('reset_ignored_duplicate_pairs');
+    }
+    return 0;
   },
 
   async quarantinePhotos(photoIds: number[], reason: string): Promise<AuditRunResult> {

@@ -1,6 +1,8 @@
 import type { VaultStatus } from '@chronovault/contracts';
-import { ArrowLeftRight, BookOpen, ExternalLink, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Download, ExternalLink, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { cvClient } from '../api/client';
+import { useI18n } from '../utils/i18n';
 import { COLOR_LABEL_META } from '../utils/curationMeta';
 import {
   DEFAULT_HOTKEYS,
@@ -73,6 +75,17 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<Tab>(initialTab ?? 'prefs');
+  const { lang, setLang, t } = useI18n();
+  const [ignoredDupCount, setIgnoredDupCount] = useState<number>(0);
+  const [resettingIgnored, setResettingIgnored] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    void cvClient
+      .countIgnoredDuplicatePairs()
+      .then((n) => setIgnoredDupCount(n))
+      .catch(() => setIgnoredDupCount(0));
+  }, [open]);
   const [recordingId, setRecordingId] = useState<HotkeyActionId | null>(null);
   const [hotkeyNotice, setHotkeyNotice] = useState<string | null>(null);
   const mac = isMacPlatform();
@@ -174,20 +187,20 @@ export function SettingsModal({
             </div>
             {(
               [
-                { id: 'prefs', label: 'Preferences', icon: SlidersHorizontal },
-                { id: 'hotkeys', label: 'Hotkeys', icon: Keyboard },
-                { id: 'guide', label: 'Visual Guide', icon: BookOpen },
-                { id: 'vault', label: 'Vault & Sync', icon: HardDrive },
-                { id: 'updates', label: 'Updates', icon: RefreshCw },
+                { id: 'prefs', label: t('settings.tabPrefs'), icon: SlidersHorizontal },
+                { id: 'hotkeys', label: t('settings.tabHotkeys'), icon: Keyboard },
+                { id: 'guide', label: t('settings.tabGuide'), icon: BookOpen },
+                { id: 'vault', label: t('settings.tabVault'), icon: HardDrive },
+                { id: 'updates', label: t('settings.tabUpdates'), icon: RefreshCw },
               ] as const
-            ).map((t) => {
-              const Icon = t.icon;
-              const active = tab === t.id;
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
               return (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  onClick={() => setTab(item.id)}
                   className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border border-transparent text-left transition whitespace-nowrap ${
                     active
                       ? 'cv-nav-active'
@@ -195,7 +208,7 @@ export function SettingsModal({
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="text-[11.5px]">{t.label}</span>
+                  <span className="text-[11.5px]">{item.label}</span>
                 </button>
               );
             })}
@@ -204,6 +217,37 @@ export function SettingsModal({
           <div className="flex-1 min-w-0 overflow-y-auto p-5 text-xs space-y-4 bg-cv-bg/40">
           {tab === 'prefs' && (
             <div className="space-y-3">
+              {/* Language Switcher (EN / BG) right at the top of Preferences */}
+              <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border space-y-2.5">
+                <div>
+                  <div className="font-semibold text-cv-text">{t('settings.languageTitle')}</div>
+                  <div className="text-[11px] text-cv-muted">{t('settings.languageDesc')}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLang('en')}
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+                      lang === 'en'
+                        ? 'bg-cv-accent border-cv-accent text-white shadow-sm'
+                        : 'bg-cv-panel border-cv-border text-cv-text hover:border-cv-accent'
+                    }`}
+                  >
+                    English (EN)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLang('bg')}
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+                      lang === 'bg'
+                        ? 'bg-cv-accent border-cv-accent text-white shadow-sm'
+                        : 'bg-cv-panel border-cv-border text-cv-text hover:border-cv-accent'
+                    }`}
+                  >
+                    Български (BG)
+                  </button>
+                </div>
+              </div>
               {/* Theme & Accent Color */}
               <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-3">
                 {/* 1-Click Low-Power / Weak PC Mode */}
@@ -487,6 +531,28 @@ export function SettingsModal({
                   className="w-full"
                 />
                 <div className="text-[10px] text-cv-muted">Lower = stricter near-duplicates; higher = finds more similar shots.</div>
+                {ignoredDupCount > 0 && (
+                  <div className="pt-2 border-t border-cv-border/60 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-cv-muted">
+                      <strong className="text-cv-text">{ignoredDupCount}</strong> dismissed duplicate pair{ignoredDupCount === 1 ? '' : 's'} hidden from future scans.
+                    </span>
+                    <button
+                      type="button"
+                      disabled={resettingIgnored || Boolean(status?.readOnly)}
+                      onClick={() => {
+                        setResettingIgnored(true);
+                        void cvClient
+                          .resetIgnoredDuplicatePairs()
+                          .then(() => setIgnoredDupCount(0))
+                          .finally(() => setResettingIgnored(false));
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-semibold text-cv-text disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      {resettingIgnored ? 'Resetting…' : 'Reset Ignored'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] text-emerald-200 leading-relaxed">
@@ -553,20 +619,42 @@ export function SettingsModal({
                         type="button"
                         disabled={checkingUpdate || updatingApp}
                         onClick={onCheckForUpdates}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent text-white font-semibold hover:brightness-110 text-[11px] disabled:opacity-50 transition"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 text-xs disabled:opacity-50 transition"
                       >
-                        <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
-                        {checkingUpdate ? 'Checking…' : 'Check for Updates Now'}
+                        <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                        {checkingUpdate ? t('settings.checking') : t('settings.checkUpdates')}
+                      </button>
+                    )}
+                    {isAndroidPlatform() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void fetch('https://chronovault.loshkotel.workers.dev/api/release', {
+                            cache: 'no-store',
+                          })
+                            .then((r) => (r.ok ? r.json() : null))
+                            .then((data) => {
+                              const apkUrl = data?.android?.url || 'https://chronovault.loshkotel.workers.dev/#download';
+                              return cvClient.openExternalUrl(apkUrl);
+                            })
+                            .catch(() =>
+                              cvClient.openExternalUrl('https://chronovault.loshkotel.workers.dev/#download'),
+                            );
+                        }}
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold hover:brightness-110 text-xs transition"
+                      >
+                        <Download className="w-4 h-4" />
+                        {t('settings.downloadAndroidApk')}
                       </button>
                     )}
                     {onOpenDownloadPage && (
                       <button
                         type="button"
                         onClick={onOpenDownloadPage}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text transition"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-xs font-medium text-cv-text transition"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Open Download Page
+                        <ExternalLink className="w-4 h-4" />
+                        {t('settings.openDownloadPage')}
                       </button>
                     )}
                   </div>

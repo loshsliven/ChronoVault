@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -32,6 +33,19 @@ class AndroidBackgroundBridge(private val appContext: Context) {
   @JavascriptInterface
   fun stop() {
     IndexingForegroundService.stop(appContext)
+  }
+
+  @JavascriptInterface
+  fun openUrl(url: String) {
+    try {
+      val trimmed = url.trim()
+      if (!trimmed.startsWith("https://")) return
+      val intent = Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      appContext.startActivity(intent)
+    } catch (_: Exception) {
+    }
   }
 }
 
@@ -57,6 +71,23 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webView.addJavascriptInterface(AndroidBackgroundBridge(applicationContext), "ChronoVaultAndroidBg")
+
+    // LIFO callback runs before WryActivity's default back handler so Android edge-swipe
+    // and hardware Back cleanly close modals, drawers, Loupe, or selections instead of exiting.
+    val backCallback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        webView.evaluateJavascript(
+          "(function(){try{return !!(window.__chronovaultHandleBack && window.__chronovaultHandleBack());}catch(e){return false;}})()"
+        ) { result ->
+          if (result != "true") {
+            runOnUiThread {
+              moveTaskToBack(true)
+            }
+          }
+        }
+      }
+    }
+    onBackPressedDispatcher.addCallback(this, backCallback)
   }
 
   private fun ensureNotificationPermission() {

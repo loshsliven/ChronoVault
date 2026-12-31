@@ -39,6 +39,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../utils/i18n';
 import { renderFolderIcon } from '../utils/curationMeta';
 import type { FolderIconKey, SidebarSectionKey } from '../utils/settings';
 import { CvLogo } from './ui/StudioControls';
@@ -103,6 +104,8 @@ interface SidebarProps {
   onLinkContextMenu?: (e: React.MouseEvent, linkId: string, label: string) => void;
   appVersion?: string;
   onOpenUpdates?: () => void;
+  isMobile?: boolean;
+  simpleMode?: boolean;
 }
 
 function readDraggedIds(e: React.DragEvent, fallback: number[]): number[] {
@@ -200,7 +203,10 @@ export function Sidebar({
   onLinkContextMenu,
   appVersion,
   onOpenUpdates,
+  isMobile = false,
+  simpleMode = false,
 }: SidebarProps) {
+  const { t } = useI18n();
   const [newColName, setNewColName] = useState('');
   const [addingCol, setAddingCol] = useState(false);
   const [newTagName, setNewTagName] = useState('');
@@ -482,20 +488,22 @@ export function Sidebar({
           className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-cv-accent/40 transition-colors z-20"
         />
       )}
-      <div className="px-3.5 py-2.5 shrink-0 flex items-center justify-between border-b border-cv-border">
-        <div className="flex items-center gap-2 min-w-0">
-          <CvLogo size={24} className="shrink-0" />
+      <div className={`${isMobile ? 'px-4 py-3.5' : 'px-3.5 py-2.5'} shrink-0 flex items-center justify-between border-b border-cv-border`}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CvLogo size={isMobile ? 28 : 24} className="shrink-0" />
           <div className="min-w-0">
-            <div className="text-[13px] font-semibold tracking-tight truncate">ChronoVault</div>
-            <div className="text-[10px] text-cv-muted truncate">Index · Tag · Browse · Export</div>
+            <div className={`${isMobile ? 'text-base' : 'text-[13px]'} font-semibold tracking-tight truncate`}>ChronoVault</div>
+            <div className="text-[11px] text-cv-muted truncate">
+              {isMobile ? (simpleMode ? 'Simple Photo Organizer' : 'Full Photo Organizer') : 'Index · Tag · Browse · Export'}
+            </div>
           </div>
         </div>
         <button
           onClick={onToggleCollapse}
           title="Collapse sidebar ([)"
-          className="p-1 rounded-md text-cv-muted hover:text-cv-text hover:bg-cv-elevated"
+          className={`${isMobile ? 'min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl' : 'p-1 rounded-md'} text-cv-muted hover:text-cv-text hover:bg-cv-elevated`}
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className={isMobile ? 'w-5 h-5' : 'w-4 h-4'} />
         </button>
       </div>
 
@@ -505,36 +513,38 @@ export function Sidebar({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-2.5 py-2.5 space-y-2.5 text-xs">
+      <div className={`flex-1 min-h-0 overflow-y-auto px-2.5 py-2.5 space-y-2.5 ${isMobile ? 'text-sm [&_nav>button]:min-h-[46px] [&_nav>button]:rounded-xl [&_nav>button]:px-3' : 'text-xs'}`}>
         {/* Library Culling Views */}
         {!isHidden('library') && (
           <div>
-            {renderSectionHeader('library', 'Library')}
+            {renderSectionHeader('library', t('sidebar.library'))}
             {!isCollapsed('library') && (
-              <nav className="space-y-0.5">
-                <button
-                  onClick={onOpenDashboard}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
-                    isDashboardActive ? 'cv-nav-active border-transparent' : 'hover:bg-cv-elevated text-cv-text border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <BarChart3 className="w-3.5 h-3.5 text-sky-400" /> Dashboard
-                  </span>
-                  <span className="text-[10px] font-mono opacity-70">
-                    {status?.totalBytes ? `${(status.totalBytes / (1024 * 1024)).toFixed(0)}M` : ''}
-                  </span>
-                </button>
+              <nav className="space-y-1">
+                {!simpleMode && (
+                  <button
+                    onClick={onOpenDashboard}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
+                      isDashboardActive ? 'cv-nav-active border-transparent' : 'hover:bg-cv-elevated text-cv-text border-transparent'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <BarChart3 className={`${isMobile ? 'w-5 h-5' : 'w-3.5 h-3.5'} text-sky-400`} /> {t('sidebar.dashboard')}
+                    </span>
+                    <span className="text-[11px] font-mono opacity-70">
+                      {status?.totalBytes ? `${(status.totalBytes / (1024 * 1024)).toFixed(0)}M` : ''}
+                    </span>
+                  </button>
+                )}
                 <button
                   onClick={() => onSelectNav({ kind: 'all' })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
                     !isDashboardActive && nav.kind === 'all' ? 'cv-nav-active border-transparent' : 'hover:bg-cv-elevated text-cv-text border-transparent'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Images className="w-3.5 h-3.5" /> All Media
+                  <span className="flex items-center gap-2.5">
+                    <Images className={isMobile ? 'w-5 h-5' : 'w-3.5 h-3.5'} /> {isMobile ? t('sidebar.allPhotos') : t('sidebar.allMedia')}
                   </span>
-                  <span className="text-[11px] font-mono opacity-75">{status?.totalPhotos ?? 0}</span>
+                  <span className="text-xs font-mono opacity-75">{status?.totalPhotos ?? 0}</span>
                 </button>
                 <button
                   onClick={() => onSelectNav({ kind: 'favorites' })}
@@ -544,33 +554,35 @@ export function Sidebar({
                       : 'hover:bg-cv-elevated text-cv-text border-transparent'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Heart className={`w-3.5 h-3.5 ${nav.kind === 'favorites' || (status?.ratedCount ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'}`} /> Favorites
+                  <span className="flex items-center gap-2.5">
+                    <Heart className={`${isMobile ? 'w-5 h-5' : 'w-3.5 h-3.5'} ${nav.kind === 'favorites' || (status?.ratedCount ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'}`} /> {t('sidebar.favorites')}
                   </span>
-                  <span className="text-[11px] font-mono opacity-75">{status?.ratedCount ?? 0}</span>
+                  <span className="text-xs font-mono opacity-75">{status?.ratedCount ?? 0}</span>
                 </button>
-                <button
-                  onClick={() => onSelectNav({ kind: 'untagged' })}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
-                    nav.kind === 'untagged' ? 'cv-nav-active border-transparent' : 'hover:bg-cv-elevated text-cv-text border-transparent'
-                  }`}
+                {!simpleMode && (
+                  <button
+                    onClick={() => onSelectNav({ kind: 'untagged' })}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
+                      nav.kind === 'untagged' ? 'cv-nav-active border-transparent' : 'hover:bg-cv-elevated text-cv-text border-transparent'
+                    }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <TagIcon className="w-3.5 h-3.5" /> Untagged
+                  <span className="flex items-center gap-2.5">
+                    <TagIcon className={isMobile ? 'w-5 h-5' : 'w-3.5 h-3.5'} /> {t('sidebar.untagged')}
                   </span>
-                  <span className="text-[11px] font-mono opacity-75">{status?.untaggedCount ?? 0}</span>
+                  <span className="text-xs font-mono opacity-75">{status?.untaggedCount ?? 0}</span>
                 </button>
+                )}
                 <div
                   onClick={() => onSelectNav({ kind: 'rejected' })}
-                  className={`group w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
+                  className={`group w-full flex items-center justify-between ${isMobile ? 'min-h-[46px] px-3 rounded-xl' : 'px-2.5 py-1.5 rounded-lg'} border transition cursor-pointer ${
                     nav.kind === 'rejected'
                       ? 'cv-nav-active border-transparent'
                       : 'hover:bg-cv-elevated text-cv-text border-transparent'
                   }`}
                 >
-                  <span className="flex items-center gap-2 min-w-0 truncate">
-                    <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    <span className="truncate">Rejected</span>
+                  <span className="flex items-center gap-2.5 min-w-0 truncate">
+                    <Trash2 className={`${isMobile ? 'w-5 h-5' : 'w-3.5 h-3.5'} text-rose-400 shrink-0`} />
+                    <span className="truncate">{isMobile ? t('sidebar.trashRejected') : t('sidebar.rejected')}</span>
                   </span>
                   <span className="flex items-center gap-1 shrink-0">
                     {(status?.rejectedCount ?? 0) > 0 && onEmptyRejected && (
@@ -597,44 +609,44 @@ export function Sidebar({
         {/* Auto-Sorted Smart Buckets */}
         {!isHidden('buckets') && (
           <div>
-            {renderSectionHeader('buckets', 'Auto-Sorted Buckets')}
+            {renderSectionHeader('buckets', t('sidebar.autoSorted'))}
             {!isCollapsed('buckets') && (
               <nav className="space-y-0.5">
                 <button
-                  onClick={() => onSelectNav({ kind: 'category', category: 'photo', label: 'Camera Photos' })}
+                  onClick={() => onSelectNav({ kind: 'category', category: 'photo', label: t('sidebar.cameraPhotos') })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition ${
                     nav.kind === 'category' && nav.category === 'photo'
                       ? 'bg-cv-accent/20 text-cv-accent font-medium'
                       : 'hover:bg-cv-elevated text-cv-text'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><Camera className="w-3.5 h-3.5 text-sky-300" /> Camera Photos</span>
+                  <span className="flex items-center gap-2"><Camera className="w-3.5 h-3.5 text-sky-300" /> {t('sidebar.cameraPhotos')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.photos ?? 0}</span>
                 </button>
                 <button
-                  onClick={() => onSelectNav({ kind: 'category', category: 'video', label: 'Videos' })}
+                  onClick={() => onSelectNav({ kind: 'category', category: 'video', label: t('sidebar.videos') })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition ${
                     nav.kind === 'category' && nav.category === 'video'
                       ? 'bg-cv-accent/20 text-cv-accent font-medium'
                       : 'hover:bg-cv-elevated text-cv-text'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><Film className="w-3.5 h-3.5 text-cyan-400" /> Videos</span>
+                  <span className="flex items-center gap-2"><Film className="w-3.5 h-3.5 text-cyan-400" /> {t('sidebar.videos')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.videos ?? 0}</span>
                 </button>
                 <button
-                  onClick={() => onSelectNav({ kind: 'category', category: 'screenshot', label: 'Screenshots' })}
+                  onClick={() => onSelectNav({ kind: 'category', category: 'screenshot', label: t('sidebar.screenshots') })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition ${
                     nav.kind === 'category' && nav.category === 'screenshot'
                       ? 'bg-cv-accent/20 text-cv-accent font-medium'
                       : 'hover:bg-cv-elevated text-cv-text'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><Monitor className="w-3.5 h-3.5 text-indigo-300" /> Screenshots</span>
+                  <span className="flex items-center gap-2"><Monitor className="w-3.5 h-3.5 text-indigo-300" /> {t('sidebar.screenshots')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.screenshots ?? 0}</span>
                 </button>
                 <button
-                  onClick={() => onSelectNav({ kind: 'category', category: 'messaging', label: 'WhatsApp / Chat' })}
+                  onClick={() => onSelectNav({ kind: 'category', category: 'messaging', label: t('sidebar.whatsappChat') })}
                   title="WhatsApp, Telegram, Viber & Messenger images"
                   className={`w-full flex items-center justify-between px-2.5 py-1 rounded-lg transition border ${
                     nav.kind === 'category' && nav.category === 'messaging'
@@ -642,18 +654,18 @@ export function Sidebar({
                       : 'hover:bg-cv-elevated text-cv-text border-transparent'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><MessageSquare className="w-3.5 h-3.5 text-purple-300" /> WhatsApp / Chat</span>
+                  <span className="flex items-center gap-2"><MessageSquare className="w-3.5 h-3.5 text-purple-300" /> {t('sidebar.whatsappChat')}</span>
                   <span className="px-1.5 py-0.2 rounded-full bg-cv-elevated text-[10px] font-mono opacity-85">{status?.buckets?.messaging ?? 0}</span>
                 </button>
                 <button
-                  onClick={() => onSelectNav({ kind: 'category', category: 'document', label: 'Documents & Scans' })}
+                  onClick={() => onSelectNav({ kind: 'category', category: 'document', label: t('sidebar.documentsScans') })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition ${
                     nav.kind === 'category' && nav.category === 'document'
                       ? 'bg-cv-accent/20 text-cv-accent font-medium'
                       : 'hover:bg-cv-elevated text-cv-text'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-amber-300" /> Documents / Scans</span>
+                  <span className="flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-amber-300" /> {t('sidebar.documentsScans')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.documents ?? 0}</span>
                 </button>
                 <button
@@ -664,7 +676,7 @@ export function Sidebar({
                       : 'hover:bg-cv-elevated text-cv-text border-transparent'
                   }`}
                 >
-                  <span className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> Blurry / Too Dark</span>
+                  <span className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> {t('sidebar.blurryDark')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.blurryOrDark ?? 0}</span>
                 </button>
               </nav>
@@ -1262,64 +1274,77 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Portable Index Mount + Safe Eject + Open in Explorer */}
-      <div className="shrink-0 p-2 border-t border-cv-border bg-cv-panel/70 flex flex-col gap-1.5">
-        {status && onSafeEject && (
+      {/* Portable Index Mount + Safe Eject + Open in Explorer (Desktop) OR Clean Android Footer (Mobile) */}
+      <div className="shrink-0 p-2.5 border-t border-cv-border bg-cv-panel/70 flex flex-col gap-2">
+        {isMobile ? (
           <button
-            onClick={onSafeEject}
-            disabled={ejecting}
-            title="Flush all database journals, close open handles & safely eject your portable drive"
-            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 text-[11px] font-semibold transition disabled:opacity-60"
-          >
-            {ejecting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Unplug className="w-3.5 h-3.5" />
-            )}
-            <span>{ejecting ? 'Flushing & Ejecting…' : 'Flush & Safe Eject'}</span>
-          </button>
-        )}
-        <div className="flex items-center gap-1.5">
-          <button
+            type="button"
             onClick={onOpenAddPhotos}
-            className="flex-1 min-w-0 flex items-center gap-2 p-2 rounded-lg border border-cv-border hover:border-cv-accent/60 hover:bg-cv-elevated transition text-left"
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-cv-accent text-white text-sm font-semibold shadow-sm"
           >
-            <div className="w-8 h-8 rounded-md shrink-0 border border-emerald-500/40 bg-emerald-500/15 flex items-center justify-center text-emerald-400">
-              <HardDrive className="w-4 h-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1 text-xs font-medium">
-                <span className="truncate">Active Vault</span>
-                {status?.portable && (
-                  <span className="text-[8px] px-1 rounded bg-emerald-500/20 text-emerald-400">
-                    USB
-                  </span>
+            <FolderPlus className="w-5 h-5" />
+            <span>{t('sidebar.addPhoneFolders')}</span>
+          </button>
+        ) : (
+          <>
+            {status && onSafeEject && (
+              <button
+                onClick={onSafeEject}
+                disabled={ejecting}
+                title="Flush all database journals, close open handles & safely eject your portable drive"
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 text-[11px] font-semibold transition disabled:opacity-60"
+              >
+                {ejecting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Unplug className="w-3.5 h-3.5" />
                 )}
-              </div>
-              <div className="text-[10px] font-mono text-cv-muted truncate">
-                {status?.vaultRoot ?? 'Not mounted'}
-              </div>
+                <span>{ejecting ? 'Flushing & Ejecting…' : 'Flush & Safe Eject'}</span>
+              </button>
+            )}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={onOpenAddPhotos}
+                className="flex-1 min-w-0 flex items-center gap-2 p-2 rounded-lg border border-cv-border hover:border-cv-accent/60 hover:bg-cv-elevated transition text-left"
+              >
+                <div className="w-8 h-8 rounded-md shrink-0 border border-emerald-500/40 bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+                  <HardDrive className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1 text-xs font-medium">
+                    <span className="truncate">Active Vault</span>
+                    {status?.portable && (
+                      <span className="text-[8px] px-1 rounded bg-emerald-500/20 text-emerald-400">
+                        USB
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[10px] font-mono text-cv-muted truncate">
+                    {status?.vaultRoot ?? 'Not mounted'}
+                  </div>
+                </div>
+              </button>
+              <button
+                onClick={() => onOpenInExplorer('.')}
+                title="Open vault folder in File Explorer"
+                className="p-2.5 rounded-lg border border-cv-border hover:border-cv-accent hover:bg-cv-elevated text-cv-muted hover:text-cv-accent transition shrink-0"
+              >
+                <FolderOpen className="w-4 h-4" />
+              </button>
             </div>
-          </button>
-          <button
-            onClick={() => onOpenInExplorer('.')}
-            title="Open vault folder in File Explorer"
-            className="p-2.5 rounded-lg border border-cv-border hover:border-cv-accent hover:bg-cv-elevated text-cv-muted hover:text-cv-accent transition shrink-0"
-          >
-            <FolderOpen className="w-4 h-4" />
-          </button>
-        </div>
+          </>
+        )}
         {appVersion && (
-          <div className="flex items-center justify-between px-1.5 pt-0.5 text-[10px] text-cv-muted">
+          <div className={`flex items-center justify-between px-1.5 pt-0.5 ${isMobile ? 'text-xs' : 'text-[10px]'} text-cv-muted`}>
             <span className="font-mono">ChronoVault v{appVersion}</span>
             {onOpenUpdates && (
               <button
                 type="button"
                 onClick={onOpenUpdates}
-                className="hover:text-cv-accent transition"
+                className={`hover:text-cv-accent transition ${isMobile ? 'min-h-[36px] px-2 font-semibold text-cv-accent' : ''}`}
                 title="Check for updates or install from a local file"
               >
-                Updates
+                {t('sidebar.updates')}
               </button>
             )}
           </div>

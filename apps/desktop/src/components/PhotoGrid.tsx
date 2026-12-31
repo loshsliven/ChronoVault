@@ -1,13 +1,19 @@
 import type { GridGroupMode, LinkedFolder, PhotoFlag, PhotoRecord, TagInfo } from '@chronovault/contracts';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
+  ArrowUp,
+  ArrowUpDown,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   Flag,
   FolderOpen,
   GripVertical,
   Heart,
   Link2,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
   Search,
   Tag,
   Upload,
@@ -27,6 +33,8 @@ import {
   getColorBorderClass,
   getColorHex,
 } from '../utils/curationMeta';
+import { hapticSuccess, hapticTap, hapticTick } from '../utils/haptics';
+import { useI18n } from '../utils/i18n';
 
 export interface AnimFeedbackItem {
   kind: 'pick' | 'reject' | 'tag' | 'rate' | 'color';
@@ -56,6 +64,10 @@ interface PhotoGridProps {
   animFeedback: Record<number, AnimFeedbackItem>;
   activePhotoId?: number | null;
   scrollResetKey?: string;
+  isMobile?: boolean;
+  simpleMode?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
   onColCountChange?: (cols: number) => void;
   activeFolderPath?: string | null;
   onNavigateFolder?: (path: string | null) => void;
@@ -165,6 +177,9 @@ const MemoCardSlot = memo(function MemoCardSlot({
   return <>{children}</>;
 }, (prev, next) => prev.sig === next.sig);
 
+// Persist grid scroll offset across Loupe/Compare mounts (so Android Back never jumps to top)
+const savedGridScrollByKey = new Map<string, number>();
+
 export function PhotoGrid({
   vaultRoot,
   linkedFolders,
@@ -187,6 +202,10 @@ export function PhotoGrid({
   animFeedback,
   activePhotoId,
   scrollResetKey,
+  isMobile = false,
+  simpleMode = false,
+  onRefresh,
+  refreshing = false,
   onColCountChange,
   activeFolderPath,
   onNavigateFolder,
@@ -205,6 +224,7 @@ export function PhotoGrid({
   onClearFilters,
   onOpenAddPhotos,
 }: PhotoGridProps) {
+  const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridWrapRef = useRef<HTMLDivElement>(null);
   const marqueeBoxRef = useRef<HTMLDivElement>(null);
@@ -217,7 +237,42 @@ export function PhotoGrid({
   const scaleCommitTimerRef = useRef<number | null>(null);
   const [taggingGroupKey, setTaggingGroupKey] = useState<string | null>(null);
   const [groupTagFilter, setGroupTagFilter] = useState('');
+  const [jumpSheetOpen, setJumpSheetOpen] = useState(false);
+  const [scrollRatio, setScrollRatio] = useState(0);
+  const [scrollTopPx, setScrollTopPx] = useState(0);
+  const [canFastScroll, setCanFastScroll] = useState(false);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [currentScrollLabel, setCurrentScrollLabel] = useState('');
+  const fastScrollRailRef = useRef<HTMLDivElement>(null);
+  const lastScrubLabelRef = useRef('');
+  const [mobileCols, setMobileCols] = useState<2 | 3 | 4>(() => {
+    try {
+      const saved = Number(localStorage.getItem('chronovault.mobileCols.v1'));
+      if (saved === 2 || saved === 3 || saved === 4) return saved;
+    } catch {
+      // ignore
+    }
+    return 3;
+  });
+  const gridPinchRef = useRef<{ dist: number } | null>(null);
+  const dragSelectActiveRef = useRef(false);
+  const dragSelectSeenRef = useRef<Set<number>>(new Set());
+  const pullStartYRef = useRef<number | null>(null);
+  const [pullDist, setPullDist] = useState(0);
+  const pullTriggeredRef = useRef(false);
+  const jumpSheetDragYRef = useRef<number | null>(null);
+  const jumpSheetRef = useRef<HTMLDivElement>(null);
   const dragMovedRef = useRef(false);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
   const selectedIdsRef = useRef(selectedIds);
   selectedIdsRef.current = selectedIds;
   const onSelectBatchRef = useRef(onSelectBatch);
@@ -272,14 +327,23 @@ export function PhotoGrid({
     return () => obs.disconnect();
   }, []);
 
-  const isWall = groupMode === 'wall';
+  const isAndroidSimple = isMobile && simpleMode;
+  const isWall = groupMode === 'wall' || isAndroidSimple;
   const isMicro = !isWall && liveScale < 100;
   const isCompact = !isWall && !isMicro && liveScale < 145;
-  const gap = isWall || isMicro ? 6 : isCompact ? 8 : 12;
-  const colCount = Math.max(1, Math.floor((containerWidth + gap) / (liveScale + gap)));
+  const gap = isAndroidSimple ? 4 : isWall || isMicro ? 6 : isCompact ? 8 : 12;
+  const colCount = isAndroidSimple
+    ? mobileCols
+    : Math.max(1, Math.floor((containerWidth + gap) / (liveScale + gap)));
   const cardWidth = Math.floor((containerWidth - gap * (colCount - 1)) / colCount);
   const footerHeight = isWall || isMicro ? 0 : isCompact ? 42 : 66;
-  const imgHeight = isWall ? Math.round(cardWidth * 0.78) : isMicro ? Math.round(cardWidth * 0.86) : Math.round(cardWidth * 0.72);
+  const imgHeight = isAndroidSimple
+    ? cardWidth
+    : isWall
+      ? Math.round(cardWidth * 0.78)
+      : isMicro
+        ? Math.round(cardWidth * 0.86)
+        : Math.round(cardWidth * 0.72);
   const cardHeight = imgHeight + footerHeight;
   const orderedIds = useMemo(() => photos.map((p) => p.id), [photos]);
 
@@ -446,17 +510,72 @@ export function PhotoGrid({
     count: virtualEntries.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (idx) => (virtualEntries[idx]?.kind === 'header' ? 46 : cardHeight + gap),
-    overscan: 1,
+    overscan: isMobile ? 3 : 1,
   });
 
   useEffect(() => {
     rowVirtualizer.measure();
   }, [cardHeight, colCount, groupMode, favoritesSpotlight, rowVirtualizer]);
 
-  // Always scroll to the top of the grid when switching sidebar panels, folders, collections, or filters
+  // Header list for mobile Jump-to-Date sheet & floating fast-scroll bubble
+  const headerSections = useMemo(() => {
+    const out: Array<{ label: string; count: number; top: number; groupKey: string }> = [];
+    for (let i = 0; i < virtualEntries.length; i++) {
+      const e = virtualEntries[i];
+      if (e.kind === 'header') {
+        out.push({ label: e.label, count: e.count, top: entryTops[i] ?? 0, groupKey: e.groupKey });
+      }
+    }
+    return out;
+  }, [virtualEntries, entryTops]);
+
+  const computeLabelAtScroll = (st: number): string => {
+    if (headerSections.length === 0) return '';
+    let best = headerSections[0].label;
+    for (let i = 0; i < headerSections.length; i++) {
+      if (headerSections[i].top <= st + 140) best = headerSections[i].label;
+      else break;
+    }
+    return best;
+  };
+
+  // Preserve scroll across Loupe Back button; only reset to top when scrollResetKey actually CHANGES
   const prevActivePhotoIdRef = useRef<number | null | undefined>(activePhotoId);
+  const prevScrollResetKeyRef = useRef<string | undefined>(scrollResetKey);
+
+  // Restore saved scroll offset (or active photo position) on mount (e.g. returning from Loupe via Android Back)
+  useEffect(() => {
+    const key = scrollResetKey ?? '__default';
+    const saved = savedGridScrollByKey.get(key) ?? 0;
+    const rowIdx = activePhotoId ? photoRowIndexMap.get(activePhotoId) : undefined;
+    const applyRestore = () => {
+      if (saved > 0) {
+        rowVirtualizer.scrollToOffset(saved);
+        if (scrollRef.current) scrollRef.current.scrollTop = saved;
+        if (rowIdx !== undefined) {
+          // Only adjust if active photo is far outside restored viewport (e.g., user swiped in Loupe)
+          const rowTop = entryTops[rowIdx] ?? 0;
+          const vh = scrollRef.current?.clientHeight ?? 600;
+          if (rowTop < saved - vh * 0.25 || rowTop > saved + vh * 1.1) {
+            rowVirtualizer.scrollToIndex(rowIdx, { align: 'center' });
+          }
+        }
+      } else if (rowIdx !== undefined && rowIdx > 2) {
+        rowVirtualizer.scrollToIndex(rowIdx, { align: 'center' });
+      }
+    };
+    applyRestore();
+    const raf = window.requestAnimationFrame(applyRestore);
+    return () => window.cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Reset scroll to top ONLY when scrollResetKey changes (switching sidebar views, folders, or filters)
   useEffect(() => {
     if (scrollResetKey === undefined) return;
+    if (prevScrollResetKeyRef.current === scrollResetKey) return;
+    prevScrollResetKeyRef.current = scrollResetKey;
+    savedGridScrollByKey.delete(scrollResetKey);
     prevActivePhotoIdRef.current = activePhotoId;
     rowVirtualizer.scrollToOffset(0);
     if (scrollRef.current) {
@@ -471,6 +590,45 @@ export function PhotoGrid({
     return () => window.cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollResetKey]);
+
+  // Track scroll position for persistence + Android fast-scroll thumb
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const syncScroll = () => {
+      const st = el.scrollTop;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      savedGridScrollByKey.set(scrollResetKey ?? '__default', st);
+      setScrollTopPx(st);
+      setCanFastScroll(maxScroll > 260);
+      setScrollRatio(maxScroll > 0 ? Math.max(0, Math.min(1, st / maxScroll)) : 0);
+      setCurrentScrollLabel(computeLabelAtScroll(st));
+    };
+    syncScroll();
+    el.addEventListener('scroll', syncScroll, { passive: true });
+    return () => el.removeEventListener('scroll', syncScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrollResetKey, headerSections, virtualEntries.length]);
+
+  const scrubToClientY = (clientY: number) => {
+    const rail = fastScrollRailRef.current;
+    const scroller = scrollRef.current;
+    if (!rail || !scroller) return;
+    const rect = rail.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const nextTop = ratio * maxScroll;
+    scroller.scrollTop = nextTop;
+    rowVirtualizer.scrollToOffset(nextTop);
+    setScrollRatio(ratio);
+    setScrollTopPx(nextTop);
+    const nextLabel = computeLabelAtScroll(nextTop);
+    if (nextLabel && nextLabel !== lastScrubLabelRef.current) {
+      lastScrubLabelRef.current = nextLabel;
+      hapticTick();
+    }
+    setCurrentScrollLabel(nextLabel);
+  };
 
   // Keep active keyboard-selected photo scrolled into view (e.g. ↑/↓/←/→) — only when activePhotoId itself changes
   useEffect(() => {
@@ -779,16 +937,98 @@ export function PhotoGrid({
       onStartPhotoDrag(ids);
     };
 
+    const openLoupeForCard = () =>
+      onOpenLoupe(
+        photo.id,
+        dateScope
+          ? {
+              key: dateScope.key,
+              label: dateScope.label,
+              ids: groupIdsByKey.get(dateScope.key) ?? [],
+            }
+          : undefined,
+      );
+
     return (
       <div
         key={photo.id}
         data-photo-id={photo.id}
-        draggable={!readOnly && selected}
-        data-drag-photo={!readOnly && selected ? 'true' : undefined}
-        onDragStart={!readOnly && selected ? startPhotoDrag : undefined}
+        draggable={!readOnly && selected && !isMobile}
+        data-drag-photo={!readOnly && selected && !isMobile ? 'true' : undefined}
+        onDragStart={!readOnly && selected && !isMobile ? startPhotoDrag : undefined}
         onDragEnd={() => onEndPhotoDrag()}
+        onTouchStart={(e) => {
+          if (!isMobile || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          touchStartPosRef.current = { x: t.clientX, y: t.clientY };
+          longPressTriggeredRef.current = false;
+          cancelLongPress();
+          longPressTimerRef.current = window.setTimeout(() => {
+            longPressTriggeredRef.current = true;
+            dragSelectActiveRef.current = true;
+            dragSelectSeenRef.current = new Set([photo.id]);
+            hapticTap();
+            onSelect(photo.id, 'toggle', orderedIds);
+          }, 380);
+        }}
+        onTouchMove={(e) => {
+          if (!isMobile || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          if (dragSelectActiveRef.current) {
+            const hit = document
+              .elementFromPoint(t.clientX, t.clientY)
+              ?.closest('[data-photo-id]') as HTMLElement | null;
+            if (hit) {
+              const hitId = Number(hit.getAttribute('data-photo-id'));
+              if (Number.isFinite(hitId) && !dragSelectSeenRef.current.has(hitId)) {
+                dragSelectSeenRef.current.add(hitId);
+                if (!selectedIds.has(hitId)) {
+                  hapticTick();
+                  onSelect(hitId, 'toggle', orderedIds);
+                }
+              }
+            }
+            return;
+          }
+          if (!touchStartPosRef.current) return;
+          if (
+            Math.abs(t.clientX - touchStartPosRef.current.x) > 12 ||
+            Math.abs(t.clientY - touchStartPosRef.current.y) > 12
+          ) {
+            cancelLongPress();
+          }
+        }}
+        onTouchEnd={() => {
+          if (!isMobile) return;
+          cancelLongPress();
+          touchStartPosRef.current = null;
+          dragSelectActiveRef.current = false;
+          dragSelectSeenRef.current.clear();
+        }}
+        onTouchCancel={() => {
+          if (!isMobile) return;
+          cancelLongPress();
+          touchStartPosRef.current = null;
+          dragSelectActiveRef.current = false;
+          dragSelectSeenRef.current.clear();
+        }}
         onClick={(e) => {
           if (dragMovedRef.current) return;
+          if (isMobile) {
+            if (longPressTriggeredRef.current) {
+              longPressTriggeredRef.current = false;
+              return;
+            }
+            if (dateScope && onFocusDateGroup) onFocusDateGroup(dateScope.key);
+            if (selectedIds.size > 0) {
+              // Multi-select mode active: single tap toggles item in/out
+              onSelect(photo.id, 'toggle', orderedIds);
+            } else {
+              // Standard Android gallery behavior: single tap opens full-screen Loupe
+              openLoupeForCard();
+            }
+            return;
+          }
           if (dateScope && onFocusDateGroup) onFocusDateGroup(dateScope.key);
           const mode = e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'single';
           onSelect(photo.id, mode, orderedIds);
@@ -796,20 +1036,13 @@ export function PhotoGrid({
         onContextMenu={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (isMobile) return;
           onPhotoContextMenu(e, photo.id);
         }}
-        onDoubleClick={() =>
-          onOpenLoupe(
-            photo.id,
-            dateScope
-              ? {
-                  key: dateScope.key,
-                  label: dateScope.label,
-                  ids: groupIdsByKey.get(dateScope.key) ?? [],
-                }
-              : undefined,
-          )
-        }
+        onDoubleClick={() => {
+          if (isMobile) return;
+          openLoupeForCard();
+        }}
         title={isMicro ? `${photo.fileName}${photo.tags.length > 0 ? ` · ${photo.tags.join(', ')}` : ''}` : undefined}
         className={`group relative ${isMicro ? 'rounded-md border' : 'rounded-xl border-2 shadow-sm'} overflow-hidden cursor-pointer bg-cv-panel flex flex-col transition-colors duration-100 ${
           fb ? 'cv-card-pulse' : ''
@@ -819,7 +1052,7 @@ export function PhotoGrid({
             : isMicro
               ? 'border-transparent hover:border-cv-accent/60'
               : 'border-cv-border/80 hover:border-cv-muted/60'
-        } ${photo.flag === 'reject' ? 'opacity-45' : ''}`}
+        } ${photo.flag === 'reject' ? (isMobile ? 'opacity-80' : 'opacity-45') : ''}`}
       >
         <div className="relative bg-[#07080a] ring-1 ring-inset ring-white/5 overflow-hidden" style={{ height: `${imgHeight}px` }}>
           {isVideo ? (
@@ -879,7 +1112,7 @@ export function PhotoGrid({
               <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-md bg-black/75 text-white/95">
                 #{seqNum} · {ext}
               </span>
-              {badge.text && (
+              {badge.text && !(isMobile && !readOnly && photo.flag === 'reject') && (
                 <span className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-bold rounded group-hover:opacity-0 transition ${badge.cls}`}>
                   {badge.text}
                 </span>
@@ -946,6 +1179,22 @@ export function PhotoGrid({
                 {photo.isDark && !photo.isBlurry && <span className="px-1 py-0.5 text-[8px] font-bold rounded bg-slate-800/90 text-amber-300">DARK</span>}
               </div>
 
+              {isMobile && !readOnly && photo.flag === 'reject' && (
+                <button
+                  type="button"
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    hapticSuccess();
+                    onCurate(photo.id, { flag: 'unflagged' });
+                  }}
+                  className="cv-press absolute bottom-1 inset-x-1 h-7 rounded-lg bg-emerald-600/90 active:bg-emerald-500 backdrop-blur-sm text-white text-[11px] font-bold shadow inline-flex items-center justify-center gap-1 z-10"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {t('act.restore')}
+                </button>
+              )}
+
               {isCorrupt && (
                 <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-rose-600/90 text-white">
                   FALLBACK
@@ -1003,9 +1252,116 @@ export function PhotoGrid({
   };
 
   return (
+    <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+    {/* Mobile Pull-to-Refresh Indicator */}
+    {isMobile && (pullDist > 8 || refreshing) && (
+      <div
+        style={{
+          transform: `translate3d(-50%, ${refreshing ? 12 : Math.min(54, pullDist * 0.65 - 16)}px, 0)`,
+        }}
+        className="pointer-events-none absolute top-0 left-1/2 z-30 px-3.5 py-2 rounded-full bg-cv-panel/95 backdrop-blur-md border border-cv-border shadow-xl text-xs font-semibold text-cv-text inline-flex items-center gap-2 transition-transform duration-100"
+      >
+        {refreshing ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin text-cv-accent" />
+            <span>Scanning folders…</span>
+          </>
+        ) : (
+          <>
+            <RefreshCw
+              className={`w-4 h-4 text-cv-accent transition-transform ${
+                pullDist >= 72 ? 'rotate-180' : ''
+              }`}
+            />
+            <span>{pullDist >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span>
+          </>
+        )}
+      </div>
+    )}
     <div
       ref={scrollRef}
-      className="flex-1 overflow-y-auto px-5 pt-3 pb-28 relative select-none"
+      className={`flex-1 overflow-y-auto ${isMobile ? 'px-3 pr-7 pt-2 pb-28 cv-no-scrollbar' : 'px-5 pt-3 pb-28'} relative select-none`}
+      onTouchStart={(e) => {
+        if (!isMobile) return;
+        if (e.touches.length === 2 && isAndroidSimple) {
+          pullStartYRef.current = null;
+          setPullDist(0);
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY,
+          );
+          gridPinchRef.current = { dist: Math.max(10, d) };
+          return;
+        }
+        if (e.touches.length === 1 && onRefresh && !refreshing && (scrollRef.current?.scrollTop ?? 0) <= 2) {
+          pullStartYRef.current = e.touches[0].clientY;
+          pullTriggeredRef.current = false;
+        } else {
+          pullStartYRef.current = null;
+        }
+      }}
+      onTouchMove={(e) => {
+        if (!isMobile) return;
+        if (e.touches.length === 2 && gridPinchRef.current && isAndroidSimple) {
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY,
+          );
+          const ratio = d / gridPinchRef.current.dist;
+          if (ratio > 1.26 && mobileCols > 2) {
+            const nextCols = (mobileCols - 1) as 2 | 3 | 4;
+            gridPinchRef.current.dist = d;
+            hapticTick();
+            setMobileCols(nextCols);
+            try {
+              localStorage.setItem('chronovault.mobileCols.v1', String(nextCols));
+            } catch {
+              // ignore
+            }
+          } else if (ratio < 0.78 && mobileCols < 4) {
+            const nextCols = (mobileCols + 1) as 2 | 3 | 4;
+            gridPinchRef.current.dist = d;
+            hapticTick();
+            setMobileCols(nextCols);
+            try {
+              localStorage.setItem('chronovault.mobileCols.v1', String(nextCols));
+            } catch {
+              // ignore
+            }
+          }
+          return;
+        }
+        if (
+          e.touches.length === 1 &&
+          pullStartYRef.current !== null &&
+          !dragSelectActiveRef.current &&
+          (scrollRef.current?.scrollTop ?? 0) <= 2
+        ) {
+          const dy = e.touches[0].clientY - pullStartYRef.current;
+          if (dy > 8) {
+            const clamped = Math.min(110, dy);
+            if (clamped >= 72 && !pullTriggeredRef.current) {
+              pullTriggeredRef.current = true;
+              hapticTick();
+            }
+            setPullDist(clamped);
+          } else {
+            setPullDist(0);
+          }
+        }
+      }}
+      onTouchEnd={() => {
+        gridPinchRef.current = null;
+        if (pullStartYRef.current !== null) {
+          if (pullDist >= 72 && onRefresh && !refreshing) {
+            hapticSuccess();
+            onRefresh();
+          }
+          pullStartYRef.current = null;
+          pullTriggeredRef.current = false;
+          setPullDist(0);
+        }
+      }}
       onMouseDown={(e) => {
         if (e.button !== 0) return;
         const target = e.target as HTMLElement;
@@ -1074,7 +1430,42 @@ export function PhotoGrid({
       {/* Optional Rejected / Collection contextual banner */}
       {bannerSlot}
 
-      {/* Grid Header Bar: View/Group Mode Switcher + Favorites Spotlight + Scale Slider */}
+      {/* Mobile Sticky Quick-Jump Bar (Jump to Date/Section + Back to Top) */}
+      {isMobile && (headerSections.length > 1 || scrollTopPx > 320) && (
+        <div className="sticky top-1 z-20 mb-2 flex items-center justify-between gap-2 pointer-events-none">
+          {headerSections.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setJumpSheetOpen(true)}
+              className="pointer-events-auto min-h-[38px] px-3 py-1.5 rounded-full bg-cv-panel/95 backdrop-blur-md border border-cv-border shadow-md text-xs font-semibold text-cv-text inline-flex items-center gap-1.5"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-cv-accent shrink-0" />
+              <span className="truncate max-w-[170px]">
+                {currentScrollLabel || headerSections[0]?.label || 'Jump to Date'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-cv-muted shrink-0" />
+            </button>
+          ) : (
+            <span />
+          )}
+          {scrollTopPx > 320 && (
+            <button
+              type="button"
+              onClick={() => {
+                rowVirtualizer.scrollToOffset(0);
+                if (scrollRef.current) scrollRef.current.scrollTop = 0;
+              }}
+              className="pointer-events-auto min-h-[38px] px-3 py-1.5 rounded-full bg-cv-panel/95 backdrop-blur-md border border-cv-border shadow-md text-xs font-semibold text-cv-accent inline-flex items-center gap-1"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+              {t('act.top')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Grid Header Bar: View/Group Mode Switcher + Favorites Spotlight + Scale Slider (hidden in Android Simple Mode for clean gallery) */}
+      {!isAndroidSimple && (
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1 text-[11px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <CvSelect
@@ -1162,6 +1553,7 @@ export function PhotoGrid({
           <span className="font-mono w-8 text-right">{liveScale}</span>
         </div>
       </div>
+      )}
 
       {/* Unified Virtualized Container (handles 50k–250k+ libraries smoothly across ALL group modes) */}
       <div
@@ -1216,6 +1608,7 @@ export function PhotoGrid({
                           : 'bg-cv-border'
                     }`}
                   />
+                  {!isAndroidSimple && (
                   <div className="flex items-center gap-1.5 text-[11px] shrink-0">
                     <button
                       onClick={() => {
@@ -1350,6 +1743,7 @@ export function PhotoGrid({
                       </>
                     )}
                   </div>
+                  )}
                 </div>
               </div>
             );
@@ -1415,6 +1809,159 @@ export function PhotoGrid({
           className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-cv-accent text-white text-[10px] font-semibold font-mono shadow whitespace-nowrap"
         />
       </div>
+    </div>
+
+    {/* Android Draggable Fast-Scroll Thumb + Floating Date Bubble */}
+    {isMobile && canFastScroll && (
+      <div
+        ref={fastScrollRailRef}
+        className="absolute right-0 top-12 bottom-6 w-10 z-20 pointer-events-none"
+      >
+        <div
+          style={{ top: `calc(${scrollRatio * 100}% - 22px)` }}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            setIsScrubbing(true);
+            if (e.touches[0]) scrubToClientY(e.touches[0].clientY);
+          }}
+          onTouchMove={(e) => {
+            e.stopPropagation();
+            if (e.touches[0]) scrubToClientY(e.touches[0].clientY);
+          }}
+          onTouchEnd={(e) => {
+            e.stopPropagation();
+            setIsScrubbing(false);
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            setIsScrubbing(true);
+            scrubToClientY(e.clientY);
+          }}
+          onPointerMove={(e) => {
+            if (!isScrubbing) return;
+            e.stopPropagation();
+            scrubToClientY(e.clientY);
+          }}
+          onPointerUp={(e) => {
+            e.stopPropagation();
+            setIsScrubbing(false);
+          }}
+          aria-label="Fast scroll handle"
+          className={`pointer-events-auto touch-none absolute right-0 w-9 h-11 rounded-l-2xl border shadow-lg flex items-center justify-center transition-colors ${
+            isScrubbing
+              ? 'bg-cv-accent border-cv-accent text-white scale-105'
+              : 'bg-cv-panel/95 border-cv-border text-cv-accent'
+          }`}
+        >
+          <ArrowUpDown className="w-4 h-4" />
+          {isScrubbing && currentScrollLabel && (
+            <div className="absolute right-11 top-1/2 -translate-y-1/2 px-3.5 py-2 rounded-2xl bg-cv-accent text-white text-xs font-bold shadow-xl whitespace-nowrap pointer-events-none">
+              {currentScrollLabel}
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {/* Android Native Jump-to-Date / Group Switcher Bottom Sheet (with interactive drag-to-close) */}
+    {isMobile && jumpSheetOpen && (
+      <div
+        className="fixed inset-0 z-50 bg-black/55 cv-backdrop-fade flex flex-col justify-end"
+        onClick={() => setJumpSheetOpen(false)}
+      >
+        <div
+          ref={jumpSheetRef}
+          className="w-full max-h-[75vh] bg-cv-panel border-t border-cv-border rounded-t-3xl shadow-2xl flex flex-col overflow-hidden cv-sheet-up cv-pb-safe will-change-transform"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div
+            className="pt-2.5 pb-3 px-4 border-b border-cv-border bg-cv-rail shrink-0 space-y-2.5 touch-none"
+            onTouchStart={(e) => {
+              if (e.touches.length === 1) {
+                jumpSheetDragYRef.current = e.touches[0].clientY;
+                if (jumpSheetRef.current) jumpSheetRef.current.style.transition = 'none';
+              }
+            }}
+            onTouchMove={(e) => {
+              if (jumpSheetDragYRef.current === null || e.touches.length !== 1) return;
+              const dy = Math.max(0, e.touches[0].clientY - jumpSheetDragYRef.current);
+              if (jumpSheetRef.current) {
+                jumpSheetRef.current.style.transform = `translate3d(0, ${dy}px, 0)`;
+              }
+            }}
+            onTouchEnd={(e) => {
+              const startY = jumpSheetDragYRef.current;
+              jumpSheetDragYRef.current = null;
+              const dy = startY !== null && e.changedTouches[0] ? e.changedTouches[0].clientY - startY : 0;
+              if (dy > 85) {
+                hapticTick();
+                setJumpSheetOpen(false);
+              } else if (jumpSheetRef.current) {
+                jumpSheetRef.current.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+                jumpSheetRef.current.style.transform = 'translate3d(0, 0, 0)';
+              }
+            }}
+          >
+            <div className="w-10 h-1 rounded-full bg-cv-border mx-auto" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-sm text-cv-text">{t('grid.jumpToDate')}</span>
+              <button
+                type="button"
+                onClick={() => setJumpSheetOpen(false)}
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-cv-muted hover:text-cv-text"
+                aria-label="Close date jump"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {/* Group-by switcher */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'day', label: t('grid.byDay') },
+                  { id: 'month', label: t('grid.byMonth') },
+                  { id: 'year', label: t('grid.byYear') },
+                ] as const
+              ).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => onGroupModeChange(g.id)}
+                  className={`min-h-[38px] rounded-xl text-xs font-semibold border transition ${
+                    groupMode === g.id
+                      ? 'bg-cv-accent border-cv-accent text-white'
+                      : 'bg-cv-bg border-cv-border text-cv-muted'
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
+            {headerSections.map((sec) => (
+              <button
+                key={sec.groupKey}
+                type="button"
+                onClick={() => {
+                  setJumpSheetOpen(false);
+                  rowVirtualizer.scrollToOffset(sec.top);
+                  if (scrollRef.current) scrollRef.current.scrollTop = sec.top;
+                }}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-cv-bg border border-cv-border active:border-cv-accent flex items-center justify-between text-left"
+              >
+                <span className="text-sm font-semibold text-cv-text truncate">{sec.label}</span>
+                <span className="text-xs font-mono text-cv-muted px-2 py-0.5 rounded-full bg-cv-elevated shrink-0">
+                  {sec.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
     </div>
   );
 }

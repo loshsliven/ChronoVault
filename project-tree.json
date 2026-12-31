@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.7 Released — Always-Top Grid Navigation, Dedicated Updates Tab, Always-Visible Original Location & Smart Collection Membership",
+  "phase": "v2.10.10 Released — Full Android & Desktop Sync, Complete Bulgarian (BG) Localization, Zero-Warning Android Build & 4-OS Release",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -52,6 +52,12 @@
       "label": "Deployed GAS Web App / Webhook Endpoint",
       "url": "https://script.google.com/macros/s/AKfycbx2RKhmBBwPTxz4WmOhjzMeu5EA7anQde5viNAKfVgQ0gVQ1XYyKUPwe7quyEc5gGNYxQ/exec",
       "note": "Configured as GAS_WEBHOOK_URL in wrangler.jsonc."
+    },
+    {
+      "category": "Downloads",
+      "label": "Android APK (v2.10.10 arm64)",
+      "path": "release/ChronoVault-v2.10.10-android-arm64.apk",
+      "note": "Latest v2.10.10 Android APK (synced with Windows, macOS & Linux v2.10.10 release) with full Bulgarian localization and zero-warning build."
     },
     {
       "category": "Google Drive",
@@ -145,6 +151,20 @@
         { "id": "cv-live-sandbox", "title": "Upgrade Try ChronoVault Live with all 7 desktop features, full-fit viewport & Try This pills", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-admin-analytics", "title": "Upgrade GAS webhook & private Google Sheet (13 columns + Insights tab, public counters stripped to Visits & Downloads only)", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-film-edit", "title": "Generate 60s launch film, embed on live site, add SEO title/favicon/OG & Quick FAQ", "status": "done", "owner": "Antigravity", "priority": "P0" }
+      ]
+    },
+    {
+      "id": "slice-6-android-ux",
+      "name": "Slice 6: Android Native UX, Simple/Full Mode & Dedupe/Trash Overhaul",
+      "kind": "roadmap",
+      "status": "done",
+      "summary": "Android-native 48px touch controls, Simple vs Full mode toggle, first-class Duplicates & Trash bottom tabs, Guided 1-by-1 & Month-Grouped Compact duplicate review, stable photo-ID keep tracking, and scroll-preserving in-place Trash restore.",
+      "tasks": [
+        { "id": "cv-dedupe-safety", "title": "Stable content-derived cluster IDs + photo-ID keep overrides so KEEP photos can never be rejected", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-trash-scroll", "title": "In-place Trash restore preserving scroll offset & adjacent focus + large Restore buttons in Grid & Loupe", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-android-dedupe", "title": "Full-screen mobile Dedupe with 1-by-1 Guided mode, Compact month-grouped list, zero overflow & plain-English guide", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-android-nav", "title": "Material-style bottom nav (Photos, Duplicates, Trash, More) + persistent Simple/Full mode switcher", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-android-apk", "title": "Rebuild & ship Android APK (bash scripts/build-android.sh)", "status": "done", "owner": "Antigravity", "priority": "P1" }
       ]
     }
   ],

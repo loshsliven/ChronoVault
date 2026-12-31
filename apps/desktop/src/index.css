@@ -549,6 +549,69 @@ body,
 .cv-stack-fan-r { animation: cv-stack-r 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .cv-stack-fan-c { animation: cv-stack-c 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
+/* Android Native Touch Polish, Safe Areas & Material 3 Physics */
+html, body, #root {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+.cv-pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.cv-pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cv-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.cv-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes cvSheetUp {
+  0% { opacity: 0.4; transform: translate3d(0, 32px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes cvGuidedIn {
+  0% { opacity: 0; transform: translate3d(16px, 0, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes cvImgFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.cv-sheet-up {
+  animation: cvSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-guided-in {
+  animation: cvGuidedIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cv-img-fade {
+  animation: cvImgFade 140ms ease-out forwards;
+}
+
+.cv-press {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cv-press:active {
+  transform: scale(0.965);
+}
+
+@media (hover: none) {
+  .cv-card-lift:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cv-studio-frost {
     backdrop-filter: none !important;

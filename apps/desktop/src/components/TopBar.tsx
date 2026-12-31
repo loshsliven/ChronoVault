@@ -18,6 +18,7 @@ import {
   Loader2,
   Menu,
   Monitor,
+  MoreVertical,
   PanelRight,
   RefreshCw,
   RotateCcw,
@@ -28,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../utils/i18n';
 
 export type QuickFilterKind = 'favorites' | 'videos' | 'screenshots' | 'untagged' | 'blurry_dark';
 
@@ -62,6 +64,8 @@ interface TopBarProps {
   onOpenExport: () => void;
   onUndo: () => void;
   isMobile?: boolean;
+  mobileUiMode?: 'simple' | 'full';
+  onToggleMobileUiMode?: () => void;
   inspectorOpen?: boolean;
   onToggleSidebar?: () => void;
   onToggleInspector?: () => void;
@@ -120,14 +124,30 @@ export function TopBar({
   onOpenExport,
   onUndo,
   isMobile = false,
+  mobileUiMode = 'simple',
+  onToggleMobileUiMode,
   inspectorOpen = false,
   onToggleSidebar,
   onToggleInspector,
 }: TopBarProps) {
+  const { t } = useI18n();
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const capsuleRef = useRef<HTMLDivElement>(null);
+  const mobileToolsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!mobileToolsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!mobileToolsRef.current?.contains(e.target as Node)) {
+        setMobileToolsOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, [mobileToolsOpen]);
 
   // Close suggestion popover on outside click
   useEffect(() => {
@@ -275,31 +295,33 @@ export function TopBar({
   }, [trimmed, suggestOpen]);
 
   return (
-    <header className="min-h-[3.25rem] shrink-0 bg-cv-panel border-b border-cv-border px-2.5 py-1.5 flex flex-wrap items-center gap-2 min-w-0 relative z-20">
+    <header className={`${isMobile ? 'min-h-[3.5rem] cv-pt-safe px-3 py-1.5 bg-cv-panel/95 backdrop-blur-md' : 'min-h-[3.25rem] px-2.5 py-1.5 bg-cv-panel'} shrink-0 border-b border-cv-border flex ${isMobile ? 'flex-nowrap' : 'flex-wrap'} items-center gap-2 min-w-0 relative z-20`}>
       {isMobile && onToggleSidebar && (
         <button
           type="button"
           onClick={onToggleSidebar}
           aria-label="Open navigation menu"
-          className="p-2 rounded-xl bg-cv-bg border border-cv-border text-cv-text hover:border-cv-accent transition shrink-0"
+          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-cv-bg border border-cv-border text-cv-text hover:border-cv-accent transition shrink-0"
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="w-5 h-5" />
         </button>
       )}
-      {/* Primary CTA: Link Folders */}
-      <button
-        onClick={onOpenAddPhotos}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-cv-accent hover:brightness-110 text-white shrink-0 transition shadow-sm"
-        title="Link or unlink folders in place — indexes photos without copying or moving files"
-      >
-        <Link2 className="w-3.5 h-3.5" />
-        <span>Link Folders</span>
-      </button>
+      {/* Primary CTA: Link Folders (on mobile this lives in the thumb-friendly Bottom Nav & overflow menu) */}
+      {!isMobile && (
+        <button
+          onClick={onOpenAddPhotos}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-cv-accent hover:brightness-110 text-white shrink-0 transition shadow-sm"
+          title="Link or unlink folders in place — indexes photos without copying or moving files"
+        >
+          <Link2 className="w-3.5 h-3.5" />
+          <span>Link Folders</span>
+        </button>
+      )}
 
       {/* Unified Smart Search + Search Studio Capsule (ZERO gap!) */}
-      <div ref={capsuleRef} className="relative flex-1 min-w-[230px] max-w-[490px]">
+      <div ref={capsuleRef} className={`relative flex-1 ${isMobile ? 'min-w-0' : 'min-w-[230px] max-w-[490px]'}`}>
         <div
-          className={`flex items-stretch rounded-xl border bg-cv-bg overflow-hidden transition shadow-sm ${
+          className={`flex items-stretch ${isMobile ? 'rounded-full h-11' : 'rounded-xl'} border bg-cv-bg overflow-hidden transition shadow-sm ${
             suggestOpen || searchStudioOpen
               ? 'border-cv-accent ring-2 ring-cv-accent/15'
               : 'border-cv-border hover:border-cv-accent/55'
@@ -364,32 +386,34 @@ export function TopBar({
             </div>
           </div>
 
-          {/* Hairline divider + Attached Search Studio Button (zero gap!) */}
-          <button
-            type="button"
-            onClick={() => {
-              setSuggestOpen(false);
-              onToggleSearchStudio();
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold border-l transition shrink-0 ${
-              searchStudioOpen
-                ? 'bg-cv-accent border-cv-accent text-white'
-                : 'bg-cv-accent/12 border-cv-border text-cv-accent hover:bg-cv-accent/22'
-            }`}
-            title="Open Interactive Search Studio (visual tags, Favorites, media types & calendar)"
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>Search Studio</span>
-            {activeFilterCount > 0 && (
-              <span
-                className={`px-1.5 rounded-full text-[9px] font-bold font-mono ${
-                  searchStudioOpen ? 'bg-white/25 text-white' : 'bg-cv-accent text-white'
-                }`}
-              >
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
+          {/* Hairline divider + Attached Search Studio Button (Desktop only — hidden on mobile for clean search bar) */}
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => {
+                setSuggestOpen(false);
+                onToggleSearchStudio();
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold border-l transition shrink-0 ${
+                searchStudioOpen
+                  ? 'bg-cv-accent border-cv-accent text-white'
+                  : 'bg-cv-accent/12 border-cv-border text-cv-accent hover:bg-cv-accent/22'
+              }`}
+              title="Open Interactive Search Studio (visual tags, Favorites, media types & calendar)"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Search Studio</span>
+              {activeFilterCount > 0 && (
+                <span
+                  className={`px-1.5 rounded-full text-[9px] font-bold font-mono ${
+                    searchStudioOpen ? 'bg-white/25 text-white' : 'bg-cv-accent text-white'
+                  }`}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Instant Visual Suggestions Popover */}
@@ -542,7 +566,137 @@ export function TopBar({
         )}
       </div>
 
-      {/* Right-Side Segmented Action Groups */}
+      {/* Right-Side Segmented Action Groups (Desktop) OR Native Android Controls (Mobile) */}
+      {isMobile ? (
+        <div ref={mobileToolsRef} className="relative flex items-center gap-1.5 shrink-0">
+          {onToggleMobileUiMode && (
+            <button
+              type="button"
+              onClick={onToggleMobileUiMode}
+              title={
+                mobileUiMode === 'simple'
+                  ? 'Simple Mode active — tap to switch to Full Mode'
+                  : 'Full Mode active — tap to switch to Simple Mode'
+              }
+              className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold transition shrink-0 ${
+                mobileUiMode === 'simple'
+                  ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
+                  : 'bg-sky-500/15 border-sky-500/45 text-sky-300'
+              }`}
+            >
+              {mobileUiMode === 'simple' ? t('mode.simple') : t('mode.full')}
+            </button>
+          )}
+          {mobileUiMode === 'full' && (
+            <>
+              <button
+                type="button"
+                onClick={onToggleFilterBar}
+                aria-label="Toggle filters"
+                className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border transition ${
+                  showFilterBar || activeFilterCount > 0
+                    ? 'bg-cv-accent/15 border-cv-accent/50 text-cv-accent'
+                    : 'bg-cv-bg border-cv-border text-cv-text'
+                }`}
+              >
+                <Filter className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileToolsOpen((v) => !v)}
+                aria-label="More tools"
+                className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border transition ${
+                  mobileToolsOpen
+                    ? 'bg-cv-accent border-cv-accent text-white'
+                    : 'bg-cv-bg border-cv-border text-cv-text'
+                }`}
+              >
+                <MoreVertical className="w-5 h-5" />
+              </button>
+            </>
+          )}
+          {mobileToolsOpen && (
+            <div className="absolute right-0 top-[calc(100%+6px)] w-52 rounded-2xl bg-cv-panel border border-cv-border shadow-2xl py-1.5 text-xs z-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onScan();
+                }}
+                disabled={scanning}
+                className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated disabled:opacity-50"
+              >
+                {scanning ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-cv-accent" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 text-cv-muted" />
+                )}
+                <span>{scanning ? 'Scanning…' : 'Scan Folders Now'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onOpenSmartRules();
+                }}
+                className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated text-amber-300"
+              >
+                <Wand2 className="w-4 h-4" />
+                <span>Auto-Tag Rules</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onOpenDedupe();
+                }}
+                className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated text-sky-300"
+              >
+                <CopyCheck className="w-4 h-4" />
+                <span>Duplicates &amp; Similar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onOpenExport();
+                }}
+                className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated text-emerald-300"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export Photos…</span>
+              </button>
+              {canUndo && (
+                <button
+                  type="button"
+                  disabled={undoing}
+                  onClick={() => {
+                    setMobileToolsOpen(false);
+                    onUndo();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated text-amber-300 border-t border-cv-border/60 mt-1 pt-2.5"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Undo Last Action</span>
+                </button>
+              )}
+              {onToggleInspector && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileToolsOpen(false);
+                    onToggleInspector();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-cv-elevated border-t border-cv-border/60 mt-1 pt-2.5"
+                >
+                  <PanelRight className="w-4 h-4 text-cv-muted" />
+                  <span>{inspectorOpen ? 'Hide Details Panel' : 'Show Details Panel'}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center gap-1.5 ml-auto min-w-0">
         {/* Group 1: Quick Filter Bar & Auto-Tag */}
         <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-cv-bg border border-cv-border shadow-sm">
@@ -638,6 +792,7 @@ export function TopBar({
           </button>
         )}
       </div>
+      )}
     </header>
   );
 }

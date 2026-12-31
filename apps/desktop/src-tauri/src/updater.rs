@@ -1,12 +1,18 @@
+#[cfg(not(target_os = "android"))]
 use std::fs;
+#[cfg(not(target_os = "android"))]
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
+#[cfg(not(target_os = "android"))]
 use std::time::Duration;
 
 use chronovault_engine::error::IpcError;
 use chronovault_engine::VaultEngine;
+#[cfg(not(target_os = "android"))]
 use tauri::{AppHandle, Emitter};
+#[cfg(target_os = "android")]
+use tauri::AppHandle;
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +22,7 @@ pub struct UpdateApplyResult {
     pub message: String,
 }
 
+#[cfg(not(target_os = "android"))]
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateProgressPayload {
@@ -26,6 +33,7 @@ pub struct UpdateProgressPayload {
     pub message: String,
 }
 
+#[cfg(not(target_os = "android"))]
 fn emit_progress(
     app: &AppHandle,
     phase: &str,

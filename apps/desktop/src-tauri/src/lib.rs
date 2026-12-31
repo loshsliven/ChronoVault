@@ -506,6 +506,25 @@ fn find_duplicates(
 }
 
 #[tauri::command]
+fn dismiss_duplicate_group(
+    state: State<'_, AppState>,
+    photo_ids: Vec<i64>,
+    kind: String,
+) -> Result<u64, IpcError> {
+    with_engine(&state, |e| e.dismiss_duplicate_group(&photo_ids, &kind))
+}
+
+#[tauri::command]
+fn count_ignored_duplicate_pairs(state: State<'_, AppState>) -> Result<u64, IpcError> {
+    with_engine(&state, |e| e.count_ignored_duplicate_pairs())
+}
+
+#[tauri::command]
+fn reset_ignored_duplicate_pairs(state: State<'_, AppState>) -> Result<u64, IpcError> {
+    with_engine(&state, |e| e.reset_ignored_duplicate_pairs())
+}
+
+#[tauri::command]
 fn quarantine_photos(
     state: State<'_, AppState>,
     photo_ids: Vec<i64>,
@@ -1283,6 +1302,9 @@ pub fn run() {
             apply_sort_plan,
             undo_last_run,
             find_duplicates,
+            dismiss_duplicate_group,
+            count_ignored_duplicate_pairs,
+            reset_ignored_duplicate_pairs,
             quarantine_photos,
             quarantine_rejected,
             set_photo_curation,

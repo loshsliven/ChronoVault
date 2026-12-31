@@ -44,6 +44,7 @@ import { FilterBar } from './components/FilterBar';
 import { Inspector } from './components/Inspector';
 import { LiveProgressDock } from './components/LiveProgressBar';
 import { LoupeView } from './components/LoupeView';
+import { MobileActionDock, type MobileSheetKind } from './components/MobileActionDock';
 import { PhotoGrid, type AnimFeedbackItem } from './components/PhotoGrid';
 import { SearchStudio } from './components/SearchStudio';
 import { Sidebar, type NavFilter } from './components/Sidebar';
@@ -68,6 +69,7 @@ import { StudioToast, type StudioToastData, type StudioToastKind, type StudioToa
 import { ShortcutsHudModal } from './components/ShortcutsHudModal';
 import type { SettingsTab } from './components/SettingsModal';
 import { DEFAULT_HOTKEYS, formatHotkeyLabel, isAndroidPlatform, isMobilePlatform, matchesHotkey } from './utils/hotkeys';
+import { useI18n } from './utils/i18n';
 import { playUiTick } from './utils/uiSounds';
 
 const AddPhotosModal = lazy(() =>
@@ -162,6 +164,7 @@ function saveRecent(path: string): string[] {
 }
 
 export function App() {
+  const { t } = useI18n();
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const updateSettings = useCallback((next: AppSettings) => {
     setSettings(next);
@@ -186,6 +189,28 @@ export function App() {
     return isMobilePlatform() || window.innerWidth < 900;
   });
 
+  const [mobileUiMode, setMobileUiMode] = useState<'simple' | 'full'>(() => {
+    try {
+      const saved = localStorage.getItem('chronovault.mobileUiMode.v1');
+      if (saved === 'full' || saved === 'simple') return saved;
+    } catch {
+      // ignore
+    }
+    return 'simple';
+  });
+
+  const toggleMobileUiMode = useCallback(() => {
+    setMobileUiMode((prev) => {
+      const next = prev === 'simple' ? 'full' : 'simple';
+      try {
+        localStorage.setItem('chronovault.mobileUiMode.v1', next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     const onResize = () => {
       setIsMobileLayout(isMobilePlatform() || window.innerWidth < 900);
@@ -203,6 +228,7 @@ export function App() {
     return isMobilePlatform() || window.innerWidth < 900;
   });
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const returnFromLoupeRef = useRef<'compare' | 'survey' | null>(null);
 
   const [nav, setNav] = useState<NavFilter>({ kind: 'all' });
   const [queryText, setQueryText] = useState('');
@@ -301,6 +327,7 @@ export function App() {
   const [appVersion, setAppVersion] = useState<string>(APP_FALLBACK_VERSION);
   const [updatingApp, setUpdatingApp] = useState(false);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgressPayload | null>(null);
+  const [mobileSheet, setMobileSheet] = useState<MobileSheetKind>(null);
   const [tagModal, setTagModal] = useState<
     { mode: 'rename' | 'merge'; tag: TagInfo } | { mode: 'manage'; tag: null } | null
   >(null);
@@ -983,11 +1010,60 @@ export function App() {
           pushUndo({ kind: 'curation', category, label, items, totalAffected: snapshots.length, snapshots });
         }
 
-        const needsRefilter =
-          (patch.flag !== undefined && (flagFilter !== null || nav.kind === 'picked' || nav.kind === 'rejected')) ||
-          (patch.rating !== undefined && (favoriteOnly || nav.kind === 'favorites' || sortBy === 'rating_desc')) ||
-          (patch.colorLabel !== undefined && colorFilters.length > 0);
-        if (needsRefilter) {
+        const removedFromCurrentView =
+          (nav.kind === 'rejected' && patch.flag !== undefined && patch.flag !== 'reject') ||
+          (nav.kind === 'picked' && patch.flag !== undefined && patch.flag !== 'pick') ||
+          (flagFilter !== null && patch.flag !== undefined && patch.flag !== flagFilter) ||
+          ((favoriteOnly || nav.kind === 'favorites') && patch.rating !== undefined && patch.rating === 0);
+
+        const needsFullRefilter =
+          !removedFromCurrentView &&
+          ((patch.flag !== undefined && (flagFilter !== null || nav.kind === 'picked' || nav.kind === 'rejected')) ||
+            (patch.rating !== undefined && (favoriteOnly || nav.kind === 'favorites' || sortBy === 'rating_desc')) ||
+            (patch.colorLabel !== undefined && colorFilters.length > 0));
+
+        if (removedFromCurrentView) {
+          // Find the nearest surviving neighbor so scroll position and Loupe stay right where the user was
+          const firstRemovedIdx = photos.findIndex((p) => idSet.has(p.id));
+          let neighbor: PhotoRecord | null = null;
+          if (firstRemovedIdx >= 0) {
+            for (let i = firstRemovedIdx + 1; i < photos.length; i++) {
+              if (!idSet.has(photos[i].id)) {
+                neighbor = photos[i];
+                break;
+              }
+            }
+            if (!neighbor) {
+              for (let i = firstRemovedIdx - 1; i >= 0; i--) {
+                if (!idSet.has(photos[i].id)) {
+                  neighbor = photos[i];
+                  break;
+                }
+              }
+            }
+          }
+          lastSelectedRef.current = neighbor ? neighbor.id : null;
+          setSelectedIds((prev) => {
+            const next = new Set<number>();
+            for (const id of prev) {
+              if (!idSet.has(id)) next.add(id);
+            }
+            if (viewMode === 'loupe' && next.size === 0 && neighbor) {
+              next.add(neighbor.id);
+            }
+            return next;
+          });
+          setPhotos((prev) => prev.filter((p) => !idSet.has(p.id)));
+          setTotalMatches((prev) => Math.max(0, prev - changedIds.length));
+          if (nav.kind === 'rejected' && patch.flag === 'unflagged') {
+            showToast(
+              `Restored ${changedIds.length} photo${changedIds.length === 1 ? '' : 's'} to Library`,
+              'success',
+              undefined,
+              { label: 'Undo', onClick: () => void handleUndo() },
+            );
+          }
+        } else if (needsFullRefilter) {
           await refreshCatalog();
         }
         await refreshStatus();
@@ -1001,12 +1077,12 @@ export function App() {
             {
               thumbs: buildStackThumbs(photoIds),
               count: photoIds.length,
-              subtitle: 'Review in Rejected tab before deleting from device',
+              subtitle: 'Review in Trash (Rejected) before deleting from device',
               accent: 'reject',
             },
           );
         }
-        if (allowAdvance && settings.autoAdvance && photoIds.length === 1 && photos.length > 1) {
+        if (!removedFromCurrentView && allowAdvance && settings.autoAdvance && photoIds.length === 1 && photos.length > 1) {
           stepPhoto(1);
         }
       } catch (err) {
@@ -1323,6 +1399,146 @@ export function App() {
     [updatingApp, showToast],
   );
 
+  // Clear mobile tag/collection sheet if selection empties (never auto-close the 'more' menu sheet)
+  useEffect(() => {
+    if (selectedIds.size === 0 && (mobileSheet === 'tags' || mobileSheet === 'collections')) {
+      setMobileSheet(null);
+    }
+  }, [selectedIds.size, mobileSheet]);
+
+  // Native Android Back Button / Edge-Swipe handler (called from MainActivity.kt)
+  useEffect(() => {
+    const win = window as unknown as { __chronovaultHandleBack?: () => boolean };
+    win.__chronovaultHandleBack = () => {
+      if (mobileSheet !== null) {
+        setMobileSheet(null);
+        return true;
+      }
+      if (ctxMenu) {
+        setCtxMenu(null);
+        return true;
+      }
+      if (paletteOpen) {
+        setPaletteOpen(false);
+        return true;
+      }
+      if (shortcutsOpen) {
+        setShortcutsOpen(false);
+        return true;
+      }
+      if (availableUpdate && !updatingApp) {
+        setAvailableUpdate(null);
+        return true;
+      }
+      if (tagModal) {
+        setTagModal(null);
+        return true;
+      }
+      if (deleteRejectedTarget) {
+        setDeleteRejectedTarget(null);
+        return true;
+      }
+      if (historyOpen) {
+        setHistoryOpen(false);
+        return true;
+      }
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (addModalOpen) {
+        setAddModalOpen(false);
+        return true;
+      }
+      if (exportOpen) {
+        setExportOpen(false);
+        return true;
+      }
+      if (viewMode !== 'grid') {
+        if (viewMode === 'loupe' && returnFromLoupeRef.current) {
+          const dest = returnFromLoupeRef.current;
+          returnFromLoupeRef.current = null;
+          setViewMode(dest);
+          return true;
+        }
+        if (viewMode === 'compare' || viewMode === 'survey') {
+          setExplicitComparePhotos(null);
+        }
+        setLoupeDateScope(null);
+        setViewMode('grid');
+        return true;
+      }
+      if (dedupeReport) {
+        setDedupeReport(null);
+        if (nav.kind === 'rejected' && photos.length === 0) {
+          setNav({ kind: 'all' });
+        }
+        return true;
+      }
+      if (smartRulesOpen) {
+        setSmartRulesOpen(false);
+        return true;
+      }
+      if (syncOpen) {
+        setSyncOpen(false);
+        return true;
+      }
+      if (walkthroughOpen) {
+        setWalkthroughOpen(false);
+        return true;
+      }
+      if (searchStudioOpen) {
+        setSearchStudioOpen(false);
+        return true;
+      }
+      if (isMobileLayout && !inspectorCollapsed) {
+        setInspectorCollapsed(true);
+        return true;
+      }
+      if (isMobileLayout && !sidebarCollapsed) {
+        setSidebarCollapsed(true);
+        return true;
+      }
+      if (selectedIds.size > 0) {
+        setSelectedIds(new Set());
+        lastSelectedRef.current = null;
+        return true;
+      }
+      if (nav.kind !== 'all') {
+        setNav({ kind: 'all' });
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete win.__chronovaultHandleBack;
+    };
+  }, [
+    mobileSheet,
+    ctxMenu,
+    paletteOpen,
+    shortcutsOpen,
+    availableUpdate,
+    updatingApp,
+    tagModal,
+    deleteRejectedTarget,
+    historyOpen,
+    settingsOpen,
+    addModalOpen,
+    exportOpen,
+    dedupeReport,
+    smartRulesOpen,
+    syncOpen,
+    walkthroughOpen,
+    searchStudioOpen,
+    isMobileLayout,
+    inspectorCollapsed,
+    sidebarCollapsed,
+    viewMode,
+    selectedIds.size,
+    nav.kind,
+  ]);
+
   // Silent 24h privacy-first update check on startup
   useEffect(() => {
     if (!settings.checkForUpdates) return;
@@ -1634,64 +1850,127 @@ export function App() {
     [phashThreshold, showToast],
   );
 
+  const handleDismissDuplicateGroup = useCallback(
+    async (photoIds: number[], kind: 'exact' | 'near') => {
+      if (!status || status.readOnly || photoIds.length < 2) return;
+      try {
+        await cvClient.dismissDuplicateGroup(photoIds, kind);
+        const idSet = new Set(photoIds);
+        setDedupeReport((prev) => {
+          if (!prev) return prev;
+          const filterClusters = (list: DuplicateGroupsReport['exactClusters']) =>
+            list.filter((c) => !c.photos.every((p) => idSet.has(p.id)));
+          const exactClusters = kind === 'exact' ? filterClusters(prev.exactClusters) : prev.exactClusters;
+          const nearClusters = kind === 'near' ? filterClusters(prev.nearClusters) : prev.nearClusters;
+          return {
+            ...prev,
+            exactClusters,
+            nearClusters,
+            totalExactExtras: exactClusters.reduce((acc, c) => acc + Math.max(0, c.photos.length - 1), 0),
+          };
+        });
+        showToast(
+          `Kept all ${photoIds.length} photos`,
+          'success',
+          undefined,
+          undefined,
+          `Removed from Duplicates · won't be flagged again`,
+        );
+      } catch (err) {
+        const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+        showToast(`Could not dismiss group: ${msg}`, 'error');
+      }
+    },
+    [showToast, status],
+  );
+
   const handleMarkDuplicates = useCallback(
-    async (keepIds: number[], extraIds: number[], label: string) => {
+    async (keepIds: number[], extraIds: number[], label: string, kind: 'exact' | 'near' = 'near') => {
       if (!status || status.readOnly) return;
-      const allIds = Array.from(new Set([...keepIds, ...extraIds]));
+      // Hard invariant: never allow any photo marked KEEP to also appear in extraIds
+      const keepSet = new Set(keepIds);
+      const safeExtraIds = extraIds.filter((id) => !keepSet.has(id));
+      const allIds = Array.from(new Set([...keepIds, ...safeExtraIds]));
       if (allIds.length === 0) return;
       const idSet = new Set(allIds);
       const snapshots = photos
         .filter((p) => idSet.has(p.id))
         .map((p) => ({ id: p.id, flag: p.flag, rating: p.rating, colorLabel: p.colorLabel }));
       showToast(
-        `Marking ${extraIds.length} duplicate extra(s) as Rejected…`,
+        `Moving ${safeExtraIds.length} photo${safeExtraIds.length === 1 ? '' : 's'} to Trash (Rejected)…`,
         'working',
         undefined,
         undefined,
-        `Keeping ${keepIds.length} photo(s) unmarked`,
+        `Keeping ${keepIds.length} photo${keepIds.length === 1 ? '' : 's'} untouched`,
       );
       try {
         if (keepIds.length > 0) {
           await cvClient.setPhotoCuration(keepIds, 'unflagged', undefined, undefined);
         }
-        if (extraIds.length > 0) {
-          await cvClient.setPhotoCuration(extraIds, 'reject', undefined, undefined);
+        if (keepIds.length >= 2) {
+          // Permanently record multi-kept photos so they never reappear in Duplicates
+          await cvClient.dismissDuplicateGroup(keepIds, kind);
+        }
+        if (safeExtraIds.length > 0) {
+          await cvClient.setPhotoCuration(safeExtraIds, 'reject', undefined, undefined);
         }
         if (snapshots.length > 0) {
-          const extraSet = new Set(extraIds);
+          const extraSet = new Set(safeExtraIds);
           pushUndo({
             kind: 'curation',
             category: 'reject',
-            label: `Marked ${extraIds.length} duplicate extra${extraIds.length === 1 ? '' : 's'} as Rejected`,
-            detail: `From ${label} · kept ${keepIds.length} unmarked`,
-            items: buildHistoryItems(extraIds, (p) => ({
+            label: `Moved ${safeExtraIds.length} duplicate extra${safeExtraIds.length === 1 ? '' : 's'} to Trash`,
+            detail: `From ${label} · kept ${keepIds.length} untouched`,
+            items: buildHistoryItems(safeExtraIds, (p) => ({
               before: extraSet.has(p.id) ? 'Extra' : 'Active',
               after: 'Rejected',
             })),
-            totalAffected: extraIds.length,
+            totalAffected: safeExtraIds.length,
             snapshots,
           });
         }
         setSelectedIds(new Set());
+        // Update open Duplicates report IN-PLACE so cleared groups vanish without resetting scroll!
+        const extraSet = new Set(safeExtraIds);
+        setDedupeReport((prev) => {
+          if (!prev) return prev;
+          const prune = (
+            list: DuplicateGroupsReport['exactClusters'],
+            sameKind: boolean,
+          ) =>
+            list
+              .map((c) => ({
+                ...c,
+                photos: c.photos.filter((p) => !extraSet.has(p.id)),
+              }))
+              .filter((c) => {
+                if (c.photos.length < 2) return false;
+                if (sameKind && keepIds.length >= 2 && c.photos.every((p) => keepSet.has(p.id))) {
+                  return false;
+                }
+                return true;
+              });
+          const exactClusters = prune(prev.exactClusters, kind === 'exact');
+          const nearClusters = prune(prev.nearClusters, kind === 'near');
+          return {
+            ...prev,
+            exactClusters,
+            nearClusters,
+            totalExactExtras: exactClusters.reduce((acc, c) => acc + Math.max(0, c.photos.length - 1), 0),
+          };
+        });
         await refreshCatalog();
         await refreshStatus();
-        // Refresh the open Duplicates modal so newly rejected items vanish immediately
-        try {
-          const updatedReport = await cvClient.findDuplicates(phashThreshold);
-          setDedupeReport(updatedReport);
-        } catch {
-          setDedupeReport(null);
-        }
         showToast(
-          `Marked ${extraIds.length} extra(s) as Rejected`,
+          `Moved ${safeExtraIds.length} photo${safeExtraIds.length === 1 ? '' : 's'} to Trash`,
           'success',
           undefined,
           undefined,
-          `Kept ${keepIds.length} unmarked · View in Rejected tab`,
+          `Kept ${keepIds.length} untouched · Review anytime in Trash`,
         );
       } catch (err) {
         const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
-        showToast(`Mark duplicates failed`, 'error', undefined, undefined, msg);
+        showToast(`Move to Trash failed`, 'error', undefined, undefined, msg);
       }
     },
     [photos, pushUndo, refreshCatalog, refreshStatus, showToast, status],
@@ -2341,7 +2620,7 @@ export function App() {
 
   const handleComparePhotoList = useCallback((list: PhotoRecord[]) => {
     if (list.length === 0) return;
-    setDedupeReport(null);
+    // Keep dedupeReport mounted underneath so pressing Back returns right to Duplicates
     setExplicitComparePhotos(list);
     lastSelectedRef.current = list[0].id;
     setSelectedIds(new Set(list.map((p) => p.id)));
@@ -2760,27 +3039,29 @@ export function App() {
         }
       }}
     >
-      {/* Cohesive Frameless Dark Title Bar */}
-      <TitleBar
-        vaultName={vaultDisplayName}
-        readOnly={Boolean(status?.readOnly)}
-        hasVault={Boolean(status) && !ejectedVault}
-        ejecting={ejecting}
-        theme={settings.theme}
-        historyCount={actionHistory.filter((e) => !e.undone && e.reversible).length}
-        historyDate={
-          actionHistory[0]?.timestamp?.split(' · ')[0] || formatShortDateNow()
-        }
-        onToggleTheme={() =>
-          updateSettings({
-            ...settings,
-            theme: settings.theme === 'light' ? 'obsidian' : 'light',
-          })
-        }
-        onOpenHistory={() => setHistoryOpen(true)}
-        onSafeEject={() => void handleSafeEject()}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
+      {/* Cohesive Frameless Dark Title Bar (Desktop only — hidden on Android/Mobile) */}
+      {!isMobileLayout && (
+        <TitleBar
+          vaultName={vaultDisplayName}
+          readOnly={Boolean(status?.readOnly)}
+          hasVault={Boolean(status) && !ejectedVault}
+          ejecting={ejecting}
+          theme={settings.theme}
+          historyCount={actionHistory.filter((e) => !e.undone && e.reversible).length}
+          historyDate={
+            actionHistory[0]?.timestamp?.split(' · ')[0] || formatShortDateNow()
+          }
+          onToggleTheme={() =>
+            updateSettings({
+              ...settings,
+              theme: settings.theme === 'light' ? 'obsidian' : 'light',
+            })
+          }
+          onOpenHistory={() => setHistoryOpen(true)}
+          onSafeEject={() => void handleSafeEject()}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
 
       {/* Drag-and-drop overlay */}
       {dragHovering && (
@@ -2809,6 +3090,8 @@ export function App() {
         >
         <Sidebar
           collapsed={isMobileLayout ? false : sidebarCollapsed}
+          isMobile={isMobileLayout}
+          simpleMode={isMobileLayout && mobileUiMode === 'simple'}
           onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
           sidebarWidth={settings.sidebarWidth}
           onSidebarWidthChange={(next) => updateSettings({ ...settings, sidebarWidth: next })}
@@ -2904,8 +3187,11 @@ export function App() {
         </div>
 
         <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+          {!(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) && (
           <TopBar
             isMobile={isMobileLayout}
+            mobileUiMode={mobileUiMode}
+            onToggleMobileUiMode={toggleMobileUiMode}
             inspectorOpen={!inspectorCollapsed}
             onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
             onToggleInspector={() => setInspectorCollapsed((v) => !v)}
@@ -2975,6 +3261,7 @@ export function App() {
             }}
             onUndo={() => void handleUndo()}
           />
+          )}
 
           {!settings.tourDismissed && (
             <TourBanner
@@ -3051,7 +3338,8 @@ export function App() {
             onClose={() => setSearchStudioOpen(false)}
           />
 
-          {settings.showFilterBar && (
+          {settings.showFilterBar &&
+            !(isMobileLayout && (mobileUiMode === 'simple' || viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) && (
             <FilterBar
               flagFilter={flagFilter}
               onFlagFilterChange={setFlagFilter}
@@ -3100,7 +3388,9 @@ export function App() {
           )}
 
           {/* Dismissible Warning Banner */}
-          {!bannerDismissed && (status?.readOnly || status?.warning) && (
+          {!bannerDismissed &&
+            !(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) &&
+            (status?.readOnly || status?.warning) && (
             <div className="px-3 py-1.5 bg-amber-500/10 border-b border-amber-500/30 flex items-center justify-between gap-2 text-xs text-amber-200">
               <div className="flex items-center gap-2 min-w-0">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
@@ -3121,7 +3411,8 @@ export function App() {
           )}
 
           {/* Active Tag/Nav/Type Pills */}
-          {(includeTags.length > 0 || excludeTags.length > 0 || mediaTypeFilters.length > 0 || nav.kind !== 'all') && (
+          {!(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) &&
+            (includeTags.length > 0 || excludeTags.length > 0 || mediaTypeFilters.length > 0 || nav.kind !== 'all') && (
             <div className="px-3 py-1 border-b border-cv-border bg-cv-rail/50 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="text-cv-muted mr-1">View:</span>
               {mediaTypeFilters.map((cat) => (
@@ -3259,8 +3550,42 @@ export function App() {
             />
           )}
 
+          {isMobileLayout && viewMode === 'grid' && selectedIds.size > 0 && (
+            <div className="shrink-0 px-3 py-2 bg-cv-accent/15 border-b border-cv-accent/35 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIds(new Set());
+                    lastSelectedRef.current = null;
+                  }}
+                  aria-label="Clear selection"
+                  className="p-1 rounded-lg bg-cv-panel border border-cv-border text-cv-text"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                <span className="font-semibold text-cv-text truncate">
+                  {selectedIds.size} selected
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(new Set(photos.map((p) => p.id)))}
+                  className="px-2.5 py-1 rounded-lg bg-cv-panel border border-cv-border text-[11px] font-medium text-cv-text"
+                >
+                  Select All
+                </button>
+              </div>
+            </div>
+          )}
+
           {viewMode === 'grid' && (
             <PhotoGrid
+              isMobile={isMobileLayout}
+              simpleMode={isMobileLayout && mobileUiMode === 'simple'}
+              onRefresh={() => void handleScan()}
+              refreshing={scanning}
               vaultRoot={status?.vaultRoot ?? ''}
               linkedFolders={status?.linkedFolders ?? []}
               photos={photos}
@@ -3307,48 +3632,48 @@ export function App() {
               }}
               bannerSlot={
                 nav.kind === 'rejected' && photos.length > 0 && !status?.readOnly ? (
-                  <div className="mb-2.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <div className="flex items-center gap-2 text-cv-text">
-                      <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+                  <div className="mb-3 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/35 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+                    <div className="flex items-start gap-2 text-cv-text">
+                      <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{status?.rejectedCount ?? photos.length}</strong> rejected item(s) (~{formatBytesCompact(photos.reduce((a, p) => a + p.sizeBytes, 0))}) ready to review or permanently delete from your device.
+                        <strong>{status?.rejectedCount ?? photos.length}</strong> photo{(status?.rejectedCount ?? photos.length) === 1 ? '' : 's'} in <strong>Trash</strong> (~{formatBytesCompact(photos.reduce((a, p) => a + p.sizeBytes, 0))}). Tap <strong>Restore</strong> on any photo to keep it, or empty Trash to delete from device.
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       {selectedPhotos.some((p) => p.flag === 'reject') ? (
                         <button
                           type="button"
                           onClick={() => void handleCurate(selectedPhotos.filter((p) => p.flag === 'reject').map((p) => p.id), { flag: 'unflagged' }, false)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cv-panel border border-cv-border hover:border-emerald-400 text-cv-text font-medium"
+                          className="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
                         >
-                          <RotateCcw className="w-3 h-3 text-emerald-400" />
-                          Unreject Selected ({selectedPhotos.filter((p) => p.flag === 'reject').length})
+                          <RotateCcw className="w-4 h-4" />
+                          {t('trash.restoreSelected')} ({selectedPhotos.filter((p) => p.flag === 'reject').length})
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => void handleCurate(photos.filter((p) => p.flag === 'reject').map((p) => p.id), { flag: 'unflagged' }, false)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cv-panel border border-cv-border hover:border-emerald-400 text-cv-text font-medium"
+                          className="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cv-panel border border-cv-border hover:border-emerald-400 text-cv-text font-semibold"
                         >
-                          <RotateCcw className="w-3 h-3 text-emerald-400" />
-                          Unreject Shown ({photos.length})
+                          <RotateCcw className="w-4 h-4 text-emerald-400" />
+                          {t('trash.restoreShown')} ({photos.length})
                         </button>
                       )}
                       {selectedPhotos.some((p) => p.flag === 'reject') && (
                         <button
                           type="button"
                           onClick={() => setDeleteRejectedTarget(selectedPhotos.filter((p) => p.flag === 'reject'))}
-                          className="px-2.5 py-1 rounded-lg bg-cv-panel border border-rose-500/45 text-rose-400 hover:bg-rose-500/15 font-semibold"
+                          className="min-h-[42px] px-3 py-1.5 rounded-xl bg-cv-panel border border-rose-500/45 text-rose-400 hover:bg-rose-500/15 font-semibold"
                         >
-                          Delete Selected ({selectedPhotos.filter((p) => p.flag === 'reject').length})
+                          {t('trash.deleteSelected')} ({selectedPhotos.filter((p) => p.flag === 'reject').length})
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => setDeleteRejectedTarget('all')}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold"
                       >
-                        <Trash2 className="w-3 h-3" /> Empty All Rejected ({status?.rejectedCount ?? photos.length})
+                        <Trash2 className="w-4 h-4" /> {t('trash.emptyTrash')} ({status?.rejectedCount ?? photos.length})
                       </button>
                     </div>
                   </div>
@@ -3527,6 +3852,12 @@ export function App() {
                 onClearScope={() => setLoupeDateScope(null)}
                 onBackToGrid={() => {
                   setLoupeDateScope(null);
+                  if (returnFromLoupeRef.current) {
+                    const dest = returnFromLoupeRef.current;
+                    returnFromLoupeRef.current = null;
+                    setViewMode(dest);
+                    return;
+                  }
                   setExplicitComparePhotos(null);
                   setViewMode('grid');
                 }}
@@ -3563,6 +3894,12 @@ export function App() {
               onBackToGrid={() => {
                 setExplicitComparePhotos(null);
                 setViewMode('grid');
+              }}
+              onOpenLoupe={(id) => {
+                returnFromLoupeRef.current = 'compare';
+                lastSelectedRef.current = id;
+                setSelectedIds(new Set([id]));
+                setViewMode('loupe');
               }}
               onAddTag={(id, tag) => void handleAddTag([id], tag, settings.defaultSyncXmp)}
               onOpenInExplorer={(relPath) => void handleOpenInExplorer(relPath)}
@@ -3601,6 +3938,7 @@ export function App() {
               onTagBatch={(ids, tag) => void handleAddTag(ids, tag, false)}
               onKeepOnly={(winnerId, group) => void handleKeepSharpestMembers(winnerId, group)}
               onOpenLoupe={(id) => {
+                returnFromLoupeRef.current = 'survey';
                 lastSelectedRef.current = id;
                 setSelectedIds(new Set([id]));
                 setLoupeDateScope(null);
@@ -3609,7 +3947,8 @@ export function App() {
             />
           )}
 
-          {(viewMode !== 'grid' && viewMode !== 'dashboard') || (viewMode === 'grid' && settings.showFilmstripInGrid) ? (
+          {!isMobileLayout &&
+          ((viewMode !== 'grid' && viewMode !== 'dashboard') || (viewMode === 'grid' && settings.showFilmstripInGrid)) ? (
             <Filmstrip
               vaultRoot={status?.vaultRoot ?? ''}
               linkedFolders={status?.linkedFolders ?? []}
@@ -3629,7 +3968,64 @@ export function App() {
               }}
             />
           ) : null}
-          {/* Bottom Segmented View Mode Footer (Floating multi-select bar removed in v2.5) */}
+          {/* Native Android Bottom Navigation / Selection Action Bar on Mobile (hidden during full-screen inspect); Segmented Footer on Desktop */}
+          {isMobileLayout ? (
+            viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey' ? null : (
+            <MobileActionDock
+              viewMode={viewMode}
+              activeNavKind={nav.kind}
+              rejectedCount={status?.rejectedCount ?? 0}
+              mobileUiMode={mobileUiMode}
+              onToggleMobileUiMode={toggleMobileUiMode}
+              selectedPhotos={selectedPhotos}
+              allTags={tags}
+              collections={collections}
+              activeCollection={nav.kind === 'collection' ? nav.collection : null}
+              readOnly={Boolean(status?.readOnly)}
+              activeSheet={mobileSheet}
+              onChangeSheet={setMobileSheet}
+              onGoGrid={() => {
+                setViewMode('grid');
+                if (nav.kind !== 'all') setNav({ kind: 'all' });
+              }}
+              onOpenDedupe={() => void handleOpenDedupe()}
+              onOpenTrash={() => {
+                setViewMode('grid');
+                setNav({ kind: 'rejected' });
+              }}
+              onOpenSidebar={() => setSidebarCollapsed((v) => !v)}
+              onOpenLinkFolders={() => {
+                setDroppedPaths([]);
+                setAddModalOpen(true);
+              }}
+              onOpenDashboard={() => setViewMode('dashboard')}
+              onOpenSettings={() => {
+                setSettingsInitialTab('prefs');
+                setSettingsOpen(true);
+              }}
+              onCurate={(ids, patch) => void handleCurate(ids, patch, false)}
+              onAddTag={(ids, tag) => void handleAddTag(ids, tag, false)}
+              onRemoveTag={(ids, tag) => void handleRemoveTag(ids, tag, false)}
+              onAddToCollection={(cid, ids) => void handleAddToCollection(cid, ids)}
+              onRemoveFromCollection={(cid, ids) => void handleRemoveFromCollection(cid, ids)}
+              onCreateCollection={(name) => {
+                void cvClient.createCollection(name).then(async (col) => {
+                  await refreshCatalog();
+                  if (selectedPhotos.length > 0) {
+                    await handleAddToCollection(col.id, selectedPhotos.map((p) => p.id));
+                  }
+                });
+              }}
+              onCompareSelected={() => setViewMode('compare')}
+              onExportSelected={() => {
+                setExportInitialTag(null);
+                setExportOpen(true);
+              }}
+              onOpenInspector={() => setInspectorCollapsed(false)}
+              onDeleteRejectedSelected={(items) => setDeleteRejectedTarget(items)}
+            />
+            )
+          ) : (
           <footer className="h-9 shrink-0 px-3 border-t border-cv-border bg-cv-rail flex items-center justify-between text-[11px] text-cv-muted gap-3">
             <div className="flex items-center gap-1.5">
               <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-cv-bg border border-cv-border">
@@ -3700,6 +4096,7 @@ export function App() {
               )}
             </div>
           </footer>
+          )}
         </main>
 
         {!inspectorCollapsed && (
@@ -3742,6 +4139,8 @@ export function App() {
             onDeleteRejectedSelected={(items) => setDeleteRejectedTarget(items)}
             onClearSelection={() => setSelectedIds(new Set())}
             onOpenInExplorer={(relPath) => void handleOpenInExplorer(relPath)}
+            isMobile={isMobileLayout}
+            onCloseMobile={() => setInspectorCollapsed(true)}
           />
             </div>
           </>
@@ -4059,21 +4458,40 @@ export function App() {
       )}
 
       {dedupeReport && (
-        <DedupeModal
-          report={dedupeReport}
-          threshold={phashThreshold}
-          readOnly={Boolean(status?.readOnly)}
-          vaultRoot={status?.vaultRoot ?? ''}
-          linkedFolders={status?.linkedFolders ?? []}
-          useFastThumbnails={settings.useFastThumbnails}
-          onThresholdChange={(next) => {
-            setPhashThreshold(next);
-            void handleOpenDedupe(next);
-          }}
-          onMarkDuplicates={(keepIds, extraIds, label) => void handleMarkDuplicates(keepIds, extraIds, label)}
-          onCompareCluster={handleComparePhotoList}
-          onClose={() => setDedupeReport(null)}
-        />
+        <div className={viewMode === 'grid' ? '' : 'hidden'}>
+          <DedupeModal
+            report={dedupeReport}
+            threshold={phashThreshold}
+            readOnly={Boolean(status?.readOnly)}
+            vaultRoot={status?.vaultRoot ?? ''}
+            linkedFolders={status?.linkedFolders ?? []}
+            useFastThumbnails={settings.useFastThumbnails}
+            isMobile={isMobileLayout}
+            simpleMode={isMobileLayout && mobileUiMode === 'simple'}
+            onThresholdChange={(next) => {
+              setPhashThreshold(next);
+              void handleOpenDedupe(next);
+            }}
+            onMarkDuplicates={(keepIds, extraIds, label, kind) =>
+              void handleMarkDuplicates(keepIds, extraIds, label, kind)
+            }
+            onDismissGroup={(photoIds, kind) => void handleDismissDuplicateGroup(photoIds, kind)}
+            onCompareCluster={handleComparePhotoList}
+            onInspectPhoto={(photo, clusterPhotos) => {
+              setExplicitComparePhotos(clusterPhotos);
+              lastSelectedRef.current = photo.id;
+              setSelectedIds(new Set([photo.id]));
+              setLoupeDateScope(null);
+              setViewMode('loupe');
+            }}
+            onClose={() => {
+              setDedupeReport(null);
+              if (nav.kind === 'rejected' && photos.length === 0) {
+                setNav({ kind: 'all' });
+              }
+            }}
+          />
+        </div>
       )}
 
       {walkthroughOpen && (

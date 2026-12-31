@@ -52,6 +52,8 @@ interface InspectorProps {
   onDeleteRejectedSelected?: (items: PhotoRecord[]) => void;
   onClearSelection?: () => void;
   onOpenInExplorer: (relPath: string) => void;
+  isMobile?: boolean;
+  onCloseMobile?: () => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -82,6 +84,8 @@ export function Inspector({
   onDeleteRejectedSelected,
   onClearSelection,
   onOpenInExplorer,
+  isMobile = false,
+  onCloseMobile,
 }: InspectorProps) {
   const resizingRef = useRef<{ startX: number; startW: number } | null>(null);
   const [showAllPartialTags, setShowAllPartialTags] = useState(false);
@@ -313,7 +317,19 @@ export function Inspector({
       <div className="border-b border-cv-border pb-2.5">
         <div className="text-[10px] uppercase tracking-wider text-cv-muted font-semibold flex items-center justify-between gap-2">
           <span>{single ? 'Selected Item' : `${selectedPhotos.length} Selected`}</span>
-          <span className="font-mono text-cv-text/80">{formatBytes(summary.bytes)}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-cv-text/80">{formatBytes(summary.bytes)}</span>
+            {isMobile && onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close details panel"
+                className="p-1 rounded-lg bg-cv-panel border border-cv-border text-cv-text hover:border-cv-accent"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           <div className="text-sm font-semibold truncate" title={single?.fileName}>

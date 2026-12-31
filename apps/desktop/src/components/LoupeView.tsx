@@ -13,7 +13,9 @@ import {
   Minimize2,
   Pause,
   Play,
+  RotateCcw,
   Tag,
+  Trash2,
   X,
   ZoomIn,
   ZoomOut,
@@ -28,6 +30,8 @@ import {
 } from '../api/client';
 import { handleImgFallback } from '../assets/assetMap';
 import { flagDisplay, formatFolderDisplayPath } from '../utils/curationMeta';
+import { hapticSuccess, hapticTap, hapticTick, hapticWarning } from '../utils/haptics';
+import { useI18n } from '../utils/i18n';
 import type { ColorLabelNames } from '../utils/settings';
 import { TagInput } from './TagInput';
 import { StudioVideoPlayer } from './ui/StudioVideoPlayer';
@@ -84,10 +88,24 @@ export function LoupeView({
   onRemoveTag,
   onCurate,
 }: LoupeViewProps) {
+  const { t } = useI18n();
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const dragStartRef = useRef<{ mx: number; my: number; px: number; py: number } | null>(null);
+  const touchSwipeRef = useRef<{
+    x: number;
+    y: number;
+    px: number;
+    py: number;
+    time: number;
+    axis: 'none' | 'x' | 'y';
+  } | null>(null);
+  const pinchRef = useRef<{ dist: number; startZoom: number } | null>(null);
+  const lastTapRef = useRef<number>(0);
+  const stageContentRef = useRef<HTMLDivElement>(null);
+  const stageBackdropRef = useRef<HTMLDivElement>(null);
+  const swipeHintRef = useRef<HTMLDivElement>(null);
 
   const [hiResLoaded, setHiResLoaded] = useState(false);
 
@@ -116,6 +134,7 @@ export function LoupeView({
       const img = new Image();
       img.decoding = 'async';
       img.src = resolvePhotoPreviewUrl(vaultRoot, candidate, linkedFolders, 1800);
+      img.decode?.().catch(() => {});
       preloads.push(img);
     }
     return () => {
@@ -215,15 +234,15 @@ export function LoupeView({
     <div className="flex-1 flex flex-col min-h-0 cv-darkroom-stage relative overflow-hidden select-none">
       {/* Top Bar */}
       {!distractionFree && (
-        <div className="h-10 shrink-0 px-3 bg-cv-rail/95 border-b border-cv-border flex items-center justify-between gap-2 text-xs z-20">
+        <div className="min-h-[48px] cv-pt-safe shrink-0 px-3 py-1.5 bg-cv-rail/95 border-b border-cv-border flex items-center justify-between gap-2 text-xs z-20">
           <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={onBackToGrid}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-semibold transition shrink-0"
-              title="Return to Grid view (Esc or Space)"
+              className="cv-press inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-semibold transition shrink-0"
+              title="Return (Esc or Space)"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>{t('act.back')}</span>
               <kbd className="text-[9px] font-mono px-1 rounded bg-cv-bg border border-cv-border text-cv-muted hidden sm:inline">
                 Esc
               </kbd>
@@ -253,7 +272,7 @@ export function LoupeView({
                 {badge.text}
               </span>
             )}
-            <span className="px-2 py-0.5 rounded-md bg-emerald-600/80 text-white text-[10px] font-bold">
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-emerald-600/80 text-white text-[10px] font-bold">
               {isVideo ? 'VIDEO' : zoomLevel > 1 ? 'FULL ORIGINAL' : 'SCREEN-FIT'}
             </span>
             {!isVideo && typeof photo.sharpness === 'number' && (
@@ -370,7 +389,8 @@ export function LoupeView({
 
       {/* Main Media Stage */}
       <div
-        className={`flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden relative ${
+        ref={stageBackdropRef}
+        className={`flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden relative transition-colors ${
           !isVideo && zoomLevel > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
         onWheel={(e) => {
@@ -398,7 +418,154 @@ export function LoupeView({
           setDragging(false);
           dragStartRef.current = null;
         }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2 && !isVideo) {
+            touchSwipeRef.current = null;
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY,
+            );
+            pinchRef.current = { dist: Math.max(10, d), startZoom: zoomLevel };
+            return;
+          }
+          if (e.touches.length !== 1) {
+            touchSwipeRef.current = null;
+            pinchRef.current = null;
+            return;
+          }
+          pinchRef.current = null;
+          const t = e.touches[0];
+          const now = Date.now();
+          if (!isVideo && now - lastTapRef.current < 280) {
+            lastTapRef.current = 0;
+            hapticTick();
+            applyZoom(zoomLevel > 1 ? 1 : 2);
+            return;
+          }
+          lastTapRef.current = now;
+          if (stageContentRef.current) {
+            stageContentRef.current.style.transition = 'none';
+          }
+          touchSwipeRef.current = {
+            x: t.clientX,
+            y: t.clientY,
+            px: pan.x,
+            py: pan.y,
+            time: now,
+            axis: 'none',
+          };
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinchRef.current && !isVideo) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY,
+            );
+            const nextZoom = Math.max(1, Math.min(3.5, pinchRef.current.startZoom * (d / pinchRef.current.dist)));
+            applyZoom(Number(nextZoom.toFixed(2)));
+            return;
+          }
+          const st = touchSwipeRef.current;
+          if (!st || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - st.x;
+          const dy = t.clientY - st.y;
+          if (!isVideo && zoomLevel > 1) {
+            setPan({ x: st.px + dx, y: st.py + dy });
+            return;
+          }
+          if (st.axis === 'none' && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+            st.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+          }
+          const el = stageContentRef.current;
+          const hint = swipeHintRef.current;
+          if (el) {
+            if (st.axis === 'x') {
+              el.style.transform = `translate3d(${dx * 0.55}px, 0, 0)`;
+            } else if (st.axis === 'y') {
+              if (dy > 0) {
+                // Interactive 1:1 swipe-down dismiss physics
+                const scale = Math.max(0.84, 1 - dy / 700);
+                el.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
+                if (stageBackdropRef.current) {
+                  stageBackdropRef.current.style.opacity = String(Math.max(0.25, 1 - dy / 420));
+                }
+                if (hint) {
+                  hint.style.opacity = dy > 50 ? '1' : '0';
+                  hint.textContent = dy > 100 ? 'Release to return to grid' : 'Pull down to close';
+                  hint.dataset.tone = 'neutral';
+                }
+              } else if (dy < 0 && !readOnly) {
+                // Interactive swipe-up to Move to Trash / Restore
+                const pull = Math.abs(dy);
+                el.style.transform = `translate3d(0, ${dy * 0.65}px, 0) scale(${Math.max(0.9, 1 - pull / 900)})`;
+                if (hint) {
+                  hint.style.opacity = pull > 40 ? '1' : '0';
+                  const isRej = photo.flag === 'reject';
+                  hint.textContent =
+                    pull > 100
+                      ? isRej
+                        ? 'Release to Restore to Library'
+                        : 'Release to Move to Trash'
+                      : isRej
+                        ? 'Swipe up to Restore'
+                        : 'Swipe up to Move to Trash';
+                  hint.dataset.tone = isRej ? 'restore' : 'trash';
+                }
+              }
+            }
+          }
+        }}
+        onTouchEnd={(e) => {
+          pinchRef.current = null;
+          const start = touchSwipeRef.current;
+          touchSwipeRef.current = null;
+          const el = stageContentRef.current;
+          const hint = swipeHintRef.current;
+          if (hint) hint.style.opacity = '0';
+          if (stageBackdropRef.current) stageBackdropRef.current.style.opacity = '1';
+          if (el) {
+            el.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+          }
+          if (!start || e.changedTouches.length !== 1) return;
+          if (zoomLevel > 1) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - start.x;
+          const dy = t.clientY - start.y;
+          const dt = Date.now() - start.time;
+          if (dt > 900) return;
+          if (start.axis === 'x' && Math.abs(dx) > 52) {
+            setSlideshowPlaying(false);
+            if (dx < 0 && index < total - 1) {
+              hapticTick();
+              onNext();
+            } else if (dx > 0 && index > 0) {
+              hapticTick();
+              onPrev();
+            }
+          } else if (start.axis === 'y' && dy > 100) {
+            setSlideshowPlaying(false);
+            hapticTick();
+            onBackToGrid();
+          } else if (start.axis === 'y' && dy < -100 && !readOnly) {
+            setSlideshowPlaying(false);
+            if (photo.flag === 'reject') {
+              hapticSuccess();
+              onCurate(photo.id, { flag: 'unflagged' });
+            } else {
+              hapticWarning();
+              onCurate(photo.id, { flag: 'reject' });
+            }
+          }
+        }}
       >
+        {/* Floating Swipe Gesture Hint Pill (0 React re-renders during drag) */}
+        <div
+          ref={swipeHintRef}
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-black/80 border border-white/20 text-white text-xs font-bold shadow-xl transition-opacity duration-100 whitespace-nowrap data-[tone=restore]:bg-emerald-600/95 data-[tone=trash]:bg-rose-600/95"
+        />
         {distractionFree && (
           <button
             onClick={() => setDistractionFree(false)}
@@ -433,7 +600,8 @@ export function LoupeView({
           </div>
         ) : (
           <div
-            className="relative w-full h-full flex items-center justify-center"
+            ref={stageContentRef}
+            className="relative w-full h-full flex items-center justify-center will-change-transform"
             onDoubleClick={() => applyZoom(zoomLevel > 1 ? 1 : 2)}
           >
             {/* Stage 1: Instant 400px thumb placeholder underneath */}
@@ -444,26 +612,35 @@ export function LoupeView({
                 aria-hidden="true"
                 draggable={false}
                 className={`max-w-full max-h-full object-contain rounded-md absolute pointer-events-none ${
-                  photo.flag === 'reject' ? 'opacity-45' : 'opacity-90'
+                  photo.flag === 'reject' ? 'opacity-75' : 'opacity-90'
                 }`}
               />
             )}
-            {/* Stage 2: Screen-fit 1800px preview, automatically upgraded to full original when zoomed > 1x */}
+            {/* Stage 2: Screen-fit 1800px preview, smoothly upgraded to full original when zoomed > 1x */}
             <img
-              key={`${photo.id}-${zoomLevel > 1 ? 'full' : 'fit'}`}
+              key={photo.id}
               src={hiResSrc}
               alt={photo.fileName}
               decoding="async"
               draggable={false}
               onLoad={() => setHiResLoaded(true)}
-              onError={handleImgFallback}
+              onError={(e) => {
+                const img = e.currentTarget;
+                const previewUrl = resolvePhotoPreviewUrl(vaultRoot, photo, linkedFolders, 1800);
+                if (img.dataset.fallbackStage !== 'preview' && img.src !== previewUrl) {
+                  img.dataset.fallbackStage = 'preview';
+                  img.src = previewUrl;
+                  return;
+                }
+                handleImgFallback(e);
+              }}
               style={{
                 transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomLevel})`,
                 transformOrigin: 'center center',
               }}
               className={`max-w-full max-h-full object-contain rounded-md shadow-2xl transition-opacity duration-150 ${
                 hiResLoaded ? 'opacity-100' : 'opacity-0'
-              } ${photo.flag === 'reject' ? 'grayscale-[30%] opacity-45' : ''}`}
+              } ${photo.flag === 'reject' ? 'opacity-85' : ''}`}
             />
           </div>
         )}
@@ -578,7 +755,7 @@ export function LoupeView({
 
       {/* Bottom culling HUD */}
       {!distractionFree && (
-        <div className="h-12 shrink-0 px-4 bg-cv-rail/95 border-t border-cv-border flex items-center justify-between gap-4 text-xs">
+        <div className="min-h-[56px] cv-pb-safe shrink-0 px-3 py-1.5 bg-cv-rail/95 border-t border-cv-border flex items-center justify-between gap-2 text-xs">
           <div className="min-w-0 truncate">
             <span className="text-cv-muted font-mono mr-2">#{index + 1}/{total}</span>
             <span className="font-semibold text-cv-text">{photo.fileName}</span>
@@ -589,54 +766,67 @@ export function LoupeView({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {onAddTag && (
               <button
                 onClick={() => setShowTagBar((v) => !v)}
-                className={`px-2 py-1 rounded-md border inline-flex items-center gap-1 transition ${
+                className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border inline-flex items-center gap-1 transition ${
                   showTagBar
                     ? 'bg-cv-accent/20 border-cv-accent text-cv-accent font-semibold'
                     : 'bg-cv-bg border-cv-border text-cv-muted hover:text-cv-text'
                 }`}
                 title="Quick Tag bar (T)"
               >
-                <Tag className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{photo.tags.length > 0 ? photo.tags.length : 'T'}</span>
+                <Tag className="w-4 h-4" />
+                <span className="hidden sm:inline">{photo.tags.length > 0 ? photo.tags.length : 'Tag'}</span>
               </button>
             )}
 
-            {/* Flag buttons (Unreject / Reject) */}
-            <div className="flex items-center gap-1">
-              <button
-                disabled={readOnly}
-                onClick={() => onCurate(photo.id, { flag: photo.flag === 'reject' ? 'unflagged' : 'reject' })}
-                className={`px-2.5 py-1 rounded-md border transition inline-flex items-center gap-1 ${
-                  photo.flag === 'reject'
-                    ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-semibold'
-                    : 'bg-cv-bg border-cv-border text-cv-muted hover:text-cv-text'
-                }`}
-                title={photo.flag === 'reject' ? 'Restore from Rejected (U)' : 'Mark Rejected for deletion (X)'}
-              >
-                <X className="w-3.5 h-3.5" /> {photo.flag === 'reject' ? 'Restore' : 'X'}
-              </button>
-            </div>
+            {/* Flag buttons (Restore to Library / Move to Trash) */}
+            <button
+              disabled={readOnly}
+              onClick={() => {
+                if (photo.flag === 'reject') hapticSuccess();
+                else hapticWarning();
+                onCurate(photo.id, { flag: photo.flag === 'reject' ? 'unflagged' : 'reject' });
+              }}
+              className={`cv-press min-h-[40px] px-3 py-1.5 rounded-xl border transition inline-flex items-center gap-1.5 font-semibold ${
+                photo.flag === 'reject'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                  : 'bg-cv-bg border-cv-border text-cv-muted hover:text-rose-400 hover:border-rose-500/50'
+              }`}
+              title={photo.flag === 'reject' ? 'Restore to Library (U)' : 'Move to Trash (X)'}
+            >
+              {photo.flag === 'reject' ? (
+                <>
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{t('act.restore')}</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">{t('act.trash')}</span>
+                </>
+              )}
+            </button>
 
             {/* Favorite toggle */}
-            <div className="flex items-center pl-2 border-l border-cv-border">
-              <button
-                disabled={readOnly}
-                onClick={() => onCurate(photo.id, { rating: photo.rating > 0 ? 0 : 5 })}
-                className={`px-2.5 py-1 rounded-md border inline-flex items-center gap-1 transition ${
-                  photo.rating > 0
-                    ? 'bg-rose-500/20 border-rose-500/50 text-rose-300 font-semibold'
-                    : 'bg-cv-bg border-cv-border text-cv-muted hover:text-rose-400'
-                }`}
-                title="Toggle Favorite (F)"
-              >
-                <Heart className={`w-3.5 h-3.5 ${photo.rating > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-                <span>{photo.rating > 0 ? 'Fav' : 'F'}</span>
-              </button>
-            </div>
+            <button
+              disabled={readOnly}
+              onClick={() => {
+                hapticTap();
+                onCurate(photo.id, { rating: photo.rating > 0 ? 0 : 5 });
+              }}
+              className={`cv-press min-h-[40px] px-3 py-1.5 rounded-xl border inline-flex items-center gap-1.5 transition font-semibold ${
+                photo.rating > 0
+                  ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+                  : 'bg-cv-bg border-cv-border text-cv-muted hover:text-rose-400'
+              }`}
+              title="Toggle Favorite (F)"
+            >
+              <Heart className={`w-4 h-4 ${photo.rating > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
+              <span className="hidden sm:inline">{photo.rating > 0 ? 'Fav' : 'Fav'}</span>
+            </button>
           </div>
         </div>
       )}

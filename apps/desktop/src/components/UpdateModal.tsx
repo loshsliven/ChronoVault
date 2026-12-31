@@ -1,5 +1,6 @@
 import { Download, ExternalLink, FolderOpen, Loader2, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { UpdateCheckResult, UpdateProgressPayload } from '../utils/updater';
+import { useI18n } from '../utils/i18n';
 import { formatBytesCompact } from './DashboardView';
 
 interface UpdateModalProps {
@@ -23,6 +24,7 @@ export function UpdateModal({
   onSkipVersion,
   onClose,
 }: UpdateModalProps) {
+  const { t } = useI18n();
   const isAndroid = update.platformKey === 'android';
 
   return (
@@ -43,11 +45,11 @@ export function UpdateModal({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-cv-text truncate">
-                ChronoVault v{update.latestVersion} Available
+                ChronoVault v{update.latestVersion} {t('update.available')}
               </h2>
               <div className="text-[11px] text-cv-muted">
-                You have <span className="font-mono">v{update.currentVersion}</span>
-                {update.released ? ` · Released ${update.released}` : ''}
+                {t('update.youHave')} <span className="font-mono">v{update.currentVersion}</span>
+                {update.released ? ` · ${update.released}` : ''}
               </div>
             </div>
           </div>
@@ -66,7 +68,7 @@ export function UpdateModal({
           {update.notes.length > 0 ? (
             <div className="space-y-1.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-cv-muted">
-                What&apos;s New
+                {t('update.whatsNew')}
               </div>
               <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-[11px] text-cv-text leading-relaxed">
                 {update.notes.map((item, idx) => (
@@ -86,7 +88,7 @@ export function UpdateModal({
           <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-cv-text">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <span>
-              Your indexed library, tags, collections, linked folders, and custom rules stay 100% intact when you update.
+              {t('update.safeNotice')}
             </span>
           </div>
 
@@ -166,13 +168,13 @@ export function UpdateModal({
                 >
                   <Download className="w-4 h-4" />
                   <span>
-                    Download for {update.platformLabel}
+                    {t('update.downloadFor')} {update.platformLabel}
                     {update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}
                   </span>
                 </button>
                 {isAndroid && (
                   <p className="text-[10.5px] text-cv-muted text-center leading-relaxed">
-                    Tap the downloaded <code className="text-cv-text">.apk</code> to update in place — do not uninstall first.
+                    {t('update.androidTip')}
                   </p>
                 )}
               </>
@@ -185,7 +187,7 @@ export function UpdateModal({
                   onClick={() => onSkipVersion(update.latestVersion)}
                   className="text-cv-muted hover:text-cv-text hover:underline"
                 >
-                  Skip v{update.latestVersion}
+                  {t('update.skip')} v{update.latestVersion}
                 </button>
                 <div className="flex items-center gap-3">
                   <button
@@ -193,14 +195,14 @@ export function UpdateModal({
                     onClick={() => onDownload(update.releaseUrl)}
                     className="inline-flex items-center gap-1 text-cv-muted hover:text-cv-accent"
                   >
-                    Release Page <ExternalLink className="w-3 h-3" />
+                    {t('update.releasePage')} <ExternalLink className="w-3 h-3" />
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
                     className="px-3 py-1 rounded-lg bg-cv-elevated border border-cv-border text-cv-text hover:border-cv-accent font-medium"
                   >
-                    Later
+                    {t('update.later')}
                   </button>
                 </div>
               </div>

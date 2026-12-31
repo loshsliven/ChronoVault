@@ -1,6 +1,7 @@
 import type { LinkedFolder, PhotoRecord } from '@chronovault/contracts';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { formatFolderDisplayPath } from '../utils/curationMeta';
+import { useI18n } from '../utils/i18n';
 import { formatBytesCompact } from './DashboardView';
 
 interface DeleteRejectedModalProps {
@@ -24,6 +25,7 @@ export function DeleteRejectedModal({
   onConfirm,
   onClose,
 }: DeleteRejectedModalProps) {
+  const { t } = useI18n();
   if (!open) return null;
 
   const count = isAll ? totalRejectedCount : items.length;
@@ -47,12 +49,15 @@ export function DeleteRejectedModal({
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-bold text-cv-text">
-              Permanently Delete Rejected Files?
+              {t('trash.deleteTitle')}
             </h2>
             <p className="text-[11px] text-cv-muted mt-0.5 leading-relaxed">
-              The following <strong className="text-rose-400">{count} file{count === 1 ? '' : 's'}</strong>
+              {t('trash.deletePrefix')}{' '}
+              <strong className="text-rose-400">
+                {count} {count === 1 ? t('trash.deleteFile') : t('trash.deleteFiles')}
+              </strong>
               {totalBytes > 0 ? <> (<strong>{formatBytesCompact(totalBytes)}</strong>)</> : null}{' '}
-              will be <strong>permanently deleted from your device</strong>. This cannot be undone.
+              {t('trash.deleteSuffix')}
             </p>
           </div>
           <button
@@ -100,18 +105,18 @@ export function DeleteRejectedModal({
             type="button"
             disabled={deleting}
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-lg bg-cv-panel border border-cv-border hover:border-cv-muted text-xs font-medium text-cv-text disabled:opacity-40"
+            className="min-h-[42px] px-4 py-1.5 rounded-xl bg-cv-panel border border-cv-border hover:border-cv-muted text-xs font-medium text-cv-text disabled:opacity-40"
           >
-            Cancel
+            {t('act.cancel')}
           </button>
           <button
             type="button"
             disabled={deleting || count === 0}
             onClick={onConfirm}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-sm disabled:opacity-40 transition"
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-sm disabled:opacity-40 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>{deleting ? 'Deleting…' : `Delete Permanently (${count})`}</span>
+            <span>{deleting ? t('trash.deleting') : `${t('trash.deleteConfirm')} (${count})`}</span>
           </button>
         </div>
       </div>

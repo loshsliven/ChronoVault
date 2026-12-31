@@ -356,7 +356,7 @@ export function TopBar({
                   setSuggestOpen(false);
                 }
               }}
-              placeholder="Search tags, folders, years, or type..."
+              placeholder={t('search.placeholder')}
               className="w-full bg-transparent pl-8 pr-12 py-1.5 text-xs text-cv-text placeholder:text-cv-muted focus:outline-none"
             />
             <div className="absolute right-1.5 flex items-center gap-1">

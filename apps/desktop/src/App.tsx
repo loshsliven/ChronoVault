@@ -3414,7 +3414,7 @@ export function App() {
           {!(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) &&
             (includeTags.length > 0 || excludeTags.length > 0 || mediaTypeFilters.length > 0 || nav.kind !== 'all') && (
             <div className="px-3 py-1 border-b border-cv-border bg-cv-rail/50 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="text-cv-muted mr-1">View:</span>
+              <span className="text-cv-muted mr-1">{t('trash.viewLabel')}</span>
               {mediaTypeFilters.map((cat) => (
                 <span
                   key={`cat-${cat}`}
@@ -3433,10 +3433,16 @@ export function App() {
                       : nav.kind === 'category'
                         ? nav.label
                         : nav.kind === 'blurry_dark'
-                          ? 'Blurry / Too Dark'
+                          ? t('sidebar.blurryDark')
                           : nav.kind === 'smart'
                             ? nav.view.name
-                            : nav.kind}
+                            : nav.kind === 'rejected'
+                              ? t('nav.trash')
+                              : nav.kind === 'favorites'
+                                ? t('sidebar.favorites')
+                                : nav.kind === 'untagged'
+                                  ? t('sidebar.untagged')
+                                  : nav.kind}
                   <button onClick={() => setNav({ kind: 'all' })}><X className="w-3 h-3" /></button>
                 </span>
               )}
@@ -3459,7 +3465,7 @@ export function App() {
                 </span>
               ))}
               <button onClick={resetAllFilters} className="ml-auto text-cv-muted hover:text-cv-text">
-                Clear all
+                {t('trash.clearAll')}
               </button>
             </div>
           )}
@@ -3565,7 +3571,7 @@ export function App() {
                   <X className="w-3.5 h-3.5" />
                 </button>
                 <span className="font-semibold text-cv-text truncate">
-                  {selectedIds.size} selected
+                  {selectedIds.size} {t('trash.selected')}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -3574,7 +3580,7 @@ export function App() {
                   onClick={() => setSelectedIds(new Set(photos.map((p) => p.id)))}
                   className="px-2.5 py-1 rounded-lg bg-cv-panel border border-cv-border text-[11px] font-medium text-cv-text"
                 >
-                  Select All
+                  {t('trash.selectAll')}
                 </button>
               </div>
             </div>
@@ -3636,7 +3642,7 @@ export function App() {
                     <div className="flex items-start gap-2 text-cv-text">
                       <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{status?.rejectedCount ?? photos.length}</strong> photo{(status?.rejectedCount ?? photos.length) === 1 ? '' : 's'} in <strong>Trash</strong> (~{formatBytesCompact(photos.reduce((a, p) => a + p.sizeBytes, 0))}). Tap <strong>Restore</strong> on any photo to keep it, or empty Trash to delete from device.
+                        <strong>{status?.rejectedCount ?? photos.length}</strong> {t('trash.bannerPhotosInTrash')} (~{formatBytesCompact(photos.reduce((a, p) => a + p.sizeBytes, 0))}). {t('trash.bannerHint')}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

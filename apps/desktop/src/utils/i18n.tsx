@@ -68,14 +68,40 @@ const DICT = {
     'sidebar.updates': 'Updates',
 
     // Trash / Rejected Banner & Selection
+    'trash.viewLabel': 'View:',
+    'trash.clearAll': 'Clear all',
     'trash.restoreSelected': 'Restore Selected',
     'trash.restoreShown': 'Restore Shown',
     'trash.deleteSelected': 'Delete Selected',
     'trash.emptyTrash': 'Empty Trash',
     'trash.selectAll': 'Select All',
     'trash.selected': 'selected',
-    'trash.deleteTitle': 'Permanently Delete Rejected Files',
+    'trash.bannerPhotosInTrash': 'in Trash',
+    'trash.bannerHint': 'Tap Restore on any photo to keep it, or empty Trash to delete from device.',
+    'trash.deleteTitle': 'Permanently Delete Rejected Files?',
+    'trash.deletePrefix': 'The following',
+    'trash.deleteFiles': 'files',
+    'trash.deleteFile': 'file',
+    'trash.deleteSuffix': 'will be permanently deleted from your device. This cannot be undone.',
+    'trash.deleting': 'Deleting…',
     'trash.deleteConfirm': 'Delete Permanently',
+
+    // Update Modal
+    'update.available': 'Available',
+    'update.youHave': 'You have',
+    'update.whatsNew': "What's New",
+    'update.safeNotice': 'Your indexed library, tags, collections, linked folders, and custom rules stay 100% intact when you update.',
+    'update.downloadFor': 'Download for',
+    'update.androidTip': 'Tap the downloaded .apk to update in place — do not uninstall first.',
+    'update.releasePage': 'Release Page',
+    'update.later': 'Later',
+    'update.skip': 'Skip',
+
+    // Settings extra
+    'settings.headerTitle': 'Settings & Guide',
+    'settings.headerSubtitle': 'Customize ChronoVault or learn shortcuts in seconds.',
+    'settings.done': 'Done',
+    'settings.updatesSubtitle': 'Check for newer releases online or open the official download page.',
 
     // Compare & Survey
     'compare.reference': 'Reference',
@@ -210,14 +236,40 @@ const DICT = {
     'sidebar.updates': 'Обновления',
 
     // Trash / Rejected Banner & Selection
+    'trash.viewLabel': 'Изглед:',
+    'trash.clearAll': 'Изчисти',
     'trash.restoreSelected': 'Възстанови избраните',
     'trash.restoreShown': 'Възстанови показаните',
     'trash.deleteSelected': 'Изтрий избраните',
     'trash.emptyTrash': 'Изпразни кошчето',
     'trash.selectAll': 'Избери всички',
     'trash.selected': 'избрани',
-    'trash.deleteTitle': 'Окончателно изтриване на отхвърлените',
+    'trash.bannerPhotosInTrash': 'в Кошчето',
+    'trash.bannerHint': 'Натисни „Възстанови“ на снимка, за да я запазиш, или изпразни Кошчето, за да изтриеш от устройството.',
+    'trash.deleteTitle': 'Окончателно изтриване на отхвърлените файлове?',
+    'trash.deletePrefix': 'Следните',
+    'trash.deleteFiles': 'файла',
+    'trash.deleteFile': 'файл',
+    'trash.deleteSuffix': 'ще бъдат изтрити окончателно от устройството ви. Това действие е необратимо.',
+    'trash.deleting': 'Изтриване…',
     'trash.deleteConfirm': 'Изтрий окончателно',
+
+    // Update Modal
+    'update.available': 'е налична',
+    'update.youHave': 'Текуща версия',
+    'update.whatsNew': 'Какво е новото',
+    'update.safeNotice': 'Вашата библиотека, етикети, колекции, свързани папки и правила остават 100% запазени при обновяване.',
+    'update.downloadFor': 'Изтегли за',
+    'update.androidTip': 'Натиснете изтегления .apk файл, за да обновите директно — не деинсталирайте приложението.',
+    'update.releasePage': 'Страница на версията',
+    'update.later': 'По-късно',
+    'update.skip': 'Пропусни',
+
+    // Settings extra
+    'settings.headerTitle': 'Настройки и ръководство',
+    'settings.headerSubtitle': 'Персонализирайте ChronoVault или научете клавишните комбинации.',
+    'settings.done': 'Готово',
+    'settings.updatesSubtitle': 'Проверете за нови версии онлайн или отворете страницата за изтегляне.',
 
     // Compare & Survey
     'compare.reference': 'Оригинал',

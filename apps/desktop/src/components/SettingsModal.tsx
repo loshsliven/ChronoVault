@@ -168,8 +168,8 @@ export function SettingsModal({
       >
         <div className="px-5 py-3.5 border-b border-cv-border bg-cv-rail flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-sm font-semibold">Settings &amp; Guide</h2>
-            <p className="text-[11px] text-cv-muted">Customize ChronoVault or learn shortcuts in seconds.</p>
+            <h2 className="text-sm font-semibold">{t('settings.headerTitle')}</h2>
+            <p className="text-[11px] text-cv-muted">{t('settings.headerSubtitle')}</p>
           </div>
           <button
             onClick={onClose}
@@ -610,7 +610,7 @@ export function SettingsModal({
                       </span>
                     </div>
                     <p className="text-[11px] text-cv-muted mt-0.5">
-                      Check for newer releases online or open the official download page.
+                      {t('settings.updatesSubtitle')}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

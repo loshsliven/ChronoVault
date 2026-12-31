@@ -1,17 +1,23 @@
 package com.chronovault.desktop
 
 import android.Manifest
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
@@ -45,6 +51,73 @@ class AndroidBackgroundBridge(private val appContext: Context) {
       }
       appContext.startActivity(intent)
     } catch (_: Exception) {
+    }
+  }
+
+  @JavascriptInterface
+  fun downloadApk(url: String, fileName: String) {
+    try {
+      val trimmed = url.trim()
+      if (!trimmed.startsWith("https://")) return
+      val safeName = fileName.trim().ifEmpty { "ChronoVault-update.apk" }
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+      val dm = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+      if (dm == null) {
+        openUrl(trimmed)
+        return
+      }
+      val request = DownloadManager.Request(Uri.parse(trimmed)).apply {
+        setTitle("ChronoVault Update")
+        setDescription("Downloading $safeName")
+        setMimeType("application/vnd.android.package-archive")
+        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+        setAllowedOverMetered(true)
+        setAllowedOverRoaming(true)
+      }
+      val downloadId = dm.enqueue(request)
+      Handler(Looper.getMainLooper()).post {
+        Toast.makeText(
+          appContext,
+          "Downloading $safeName… Installer will open when ready.",
+          Toast.LENGTH_LONG
+        ).show()
+      }
+
+      val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+          val finishedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+          if (finishedId != downloadId) return
+          try {
+            appContext.unregisterReceiver(this)
+          } catch (_: Exception) {
+          }
+          try {
+            val apkUri = dm.getUriForDownloadedFile(downloadId) ?: return
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+              setDataAndType(apkUri, "application/vnd.android.package-archive")
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            appContext.startActivity(installIntent)
+          } catch (_: Exception) {
+            Handler(Looper.getMainLooper()).post {
+              Toast.makeText(
+                appContext,
+                "Download complete! Open Downloads/$safeName to install.",
+                Toast.LENGTH_LONG
+              ).show()
+            }
+          }
+        }
+      }
+      ContextCompat.registerReceiver(
+        appContext,
+        receiver,
+        IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+        ContextCompat.RECEIVER_EXPORTED
+      )
+    } catch (_: Exception) {
+      openUrl(url)
     }
   }
 }

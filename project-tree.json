@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.10 Released — Full Android & Desktop Sync, Complete Bulgarian (BG) Localization, Zero-Warning Android Build & 4-OS Release",
+  "phase": "v2.10.11 Released — Native Android DownloadManager In-App APK Auto-Updater + Full EN/BG Localization + 4-OS Sync",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -55,9 +55,9 @@
     },
     {
       "category": "Downloads",
-      "label": "Android APK (v2.10.10 arm64)",
-      "path": "release/ChronoVault-v2.10.10-android-arm64.apk",
-      "note": "Latest v2.10.10 Android APK (synced with Windows, macOS & Linux v2.10.10 release) with full Bulgarian localization and zero-warning build."
+      "label": "Android APK (v2.10.11 arm64)",
+      "path": "release/ChronoVault-v2.10.11-android-arm64.apk",
+      "note": "Latest v2.10.11 Android APK with native DownloadManager in-app auto-updater, full EN/BG localization, and zero-warning build."
     },
     {
       "category": "Google Drive",

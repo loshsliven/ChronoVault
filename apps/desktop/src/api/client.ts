@@ -74,6 +74,7 @@ interface AndroidBgBridge {
   update: (title: string, detail: string, current: number, total: number) => void;
   stop: () => void;
   openUrl?: (url: string) => void;
+  downloadApk?: (url: string, fileName: string) => void;
 }
 
 let androidBgRefCount = 0;
@@ -1270,6 +1271,12 @@ export const cvClient = {
     const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
     if (isAndroid) {
       const bridge = getAndroidBgBridge();
+      if (bridge && /\.apk(\?.*)?$/i.test(url) && typeof bridge.downloadApk === 'function') {
+        const cleanPath = url.split('?')[0];
+        const fileName = cleanPath.substring(cleanPath.lastIndexOf('/') + 1) || 'ChronoVault-update.apk';
+        bridge.downloadApk(url, fileName);
+        return;
+      }
       if (bridge && typeof bridge.openUrl === 'function') {
         bridge.openUrl(url);
         return;

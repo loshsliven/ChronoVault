@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { translateDomSubtreeToBg } from './bgTranslator';
 
 export type AppLanguage = 'en' | 'bg';
 
@@ -379,9 +380,36 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  useEffect(() => {
+    if (lang !== 'bg' || typeof document === 'undefined') return;
+    const root = document.getElementById('root') ?? document.body;
+    let rafId = 0;
+    const runSweep = () => {
+      rafId = 0;
+      translateDomSubtreeToBg(root);
+    };
+    runSweep();
+    const obs = new MutationObserver(() => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(runSweep);
+      }
+    });
+    obs.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => {
+      obs.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [lang]);
+
   const t = (key: I18nKey): string => DICT[lang][key] ?? DICT.en[key];
 
-  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={{ lang, setLang, t }}>
+      <div key={lang} className="contents">
+        {children}
+      </div>
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n() {

@@ -31,6 +31,7 @@ import { CompareView } from './components/CompareView';
 import { ContextMenu, type ContextMenuTarget } from './components/ContextMenu';
 import { DashboardView, formatBytesCompact } from './components/DashboardView';
 import { DeleteRejectedModal } from './components/DeleteRejectedModal';
+import { SpaceFreedModal } from './components/SpaceFreedModal';
 import {
   HistoryModal,
   type ActionHistoryCategory,
@@ -71,6 +72,14 @@ import type { SettingsTab } from './components/SettingsModal';
 import { DEFAULT_HOTKEYS, formatHotkeyLabel, isAndroidPlatform, isMobilePlatform, matchesHotkey } from './utils/hotkeys';
 import { useI18n } from './utils/i18n';
 import { playUiTick } from './utils/uiSounds';
+import {
+  classifyUpdateTier,
+  disableSpaceCelebrationForever,
+  dismissUpdateBanner,
+  isUpdateBannerInCooldown,
+  markSpaceCelebrationShown,
+  recordSpaceFreed,
+} from './utils/gratitude';
 
 const AddPhotosModal = lazy(() =>
   import('./components/AddPhotosModal').then((m) => ({ default: m.AddPhotosModal })),
@@ -289,6 +298,12 @@ export function App() {
   const [undoingHistoryId, setUndoingHistoryId] = useState<string | null>(null);
   const [deleteRejectedTarget, setDeleteRejectedTarget] = useState<'all' | PhotoRecord[] | null>(null);
   const [deletingRejected, setDeletingRejected] = useState(false);
+  const [spaceFreedModal, setSpaceFreedModal] = useState<{
+    freedBytes: number;
+    deletedCount: number;
+    lifetimeBytes: number;
+  } | null>(null);
+  const [notableUpdateBanner, setNotableUpdateBanner] = useState<UpdateCheckResult | null>(null);
   const [surveyBatchOffset, setSurveyBatchOffset] = useState(0);
   const lastAutoScanRef = useRef<number>(0);
   const autoScanningRef = useRef<boolean>(false);
@@ -1268,8 +1283,16 @@ export function App() {
           return;
         }
         if (res.hasUpdate) {
-          if (manual || res.latestVersion !== settings.skippedUpdateVersion) {
+          if (manual) {
             setAvailableUpdate(res);
+          } else if (res.latestVersion !== settings.skippedUpdateVersion) {
+            // Tiered, non-intrusive update notices:
+            // - Small patch (v2.10.x): silent — never interrupts with a popup
+            // - Notable release (v2.11.0+): slim dismissible banner with 10-day cooldown
+            const tier = classifyUpdateTier(res.currentVersion, res.latestVersion);
+            if (tier === 'notable' && !isUpdateBannerInCooldown(res.latestVersion)) {
+              setNotableUpdateBanner(res);
+            }
           }
         } else if (manual) {
           showToast(`You're on the latest version (v${res.currentVersion}).`, 'success');
@@ -2114,6 +2137,17 @@ export function App() {
         undefined,
         `${formatBytesCompact(res.freedBytes)} freed from device`,
       );
+      if (res.freedBytes > 0 || res.deletedCount > 0) {
+        const { shouldCelebrate, lifetime } = recordSpaceFreed(res.freedBytes, res.deletedCount);
+        if (shouldCelebrate) {
+          markSpaceCelebrationShown();
+          setSpaceFreedModal({
+            freedBytes: res.freedBytes,
+            deletedCount: res.deletedCount,
+            lifetimeBytes: lifetime.bytes,
+          });
+        }
+      }
     } catch (err) {
       const msg = typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
       showToast('Delete failed', 'error', undefined, undefined, msg);
@@ -4417,6 +4451,52 @@ export function App() {
           updateSettings({ ...settings, useFastThumbnails: true, thumbPromptDecided: true });
         }}
       />
+
+      {notableUpdateBanner && !availableUpdate && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[55] max-w-md w-[calc(100vw-2rem)] px-3.5 py-2.5 rounded-xl bg-cv-panel/95 border border-cv-accent/45 shadow-xl backdrop-blur flex items-center justify-between gap-3 text-xs">
+          <div className="min-w-0 truncate text-cv-text">
+            <span className="font-semibold text-cv-accent">v{notableUpdateBanner.latestVersion}</span>
+            <span className="text-cv-muted"> · {notableUpdateBanner.notes[0] || 'New features & improvements ready'}</span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setAvailableUpdate(notableUpdateBanner);
+                setNotableUpdateBanner(null);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-cv-accent text-white font-semibold hover:brightness-110 transition"
+            >
+              Update
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                dismissUpdateBanner(notableUpdateBanner.latestVersion);
+                setNotableUpdateBanner(null);
+              }}
+              aria-label="Dismiss update notice"
+              className="px-1.5 py-1 rounded-lg text-cv-muted hover:text-cv-text hover:bg-cv-elevated"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
+      {spaceFreedModal && (
+        <SpaceFreedModal
+          open={true}
+          freedBytes={spaceFreedModal.freedBytes}
+          deletedCount={spaceFreedModal.deletedCount}
+          lifetimeBytes={spaceFreedModal.lifetimeBytes}
+          onOpenExternal={(url) => {
+            void cvClient.openExternalUrl(url).catch(() => {});
+          }}
+          onDontShowAgain={() => disableSpaceCelebrationForever()}
+          onClose={() => setSpaceFreedModal(null)}
+        />
+      )}
 
       {availableUpdate && (
         <UpdateModal

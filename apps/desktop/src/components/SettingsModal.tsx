@@ -1,5 +1,5 @@
 import type { VaultStatus } from '@chronovault/contracts';
-import { ArrowLeftRight, BookOpen, Download, ExternalLink, FolderOpen, HardDrive, Keyboard, Link2, Loader2, Moon, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Download, ExternalLink, FolderOpen, HardDrive, Keyboard, Link2, Loader2, MessageSquarePlus, Moon, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cvClient } from '../api/client';
 import { useI18n } from '../utils/i18n';
@@ -25,6 +25,7 @@ import {
   type AppSettings,
   type SidebarSectionKey,
 } from '../utils/settings';
+import { FeedbackChangelogTab } from './FeedbackChangelogTab';
 import { VisualGuide } from './VisualGuide';
 import { CvSwitch } from './ui/StudioControls';
 
@@ -50,7 +51,7 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-export type SettingsTab = 'prefs' | 'hotkeys' | 'guide' | 'vault' | 'updates';
+export type SettingsTab = 'prefs' | 'hotkeys' | 'guide' | 'vault' | 'updates' | 'feedback';
 type Tab = SettingsTab;
 
 export function SettingsModal({
@@ -192,6 +193,7 @@ export function SettingsModal({
                 { id: 'guide', label: t('settings.tabGuide'), icon: BookOpen },
                 { id: 'vault', label: t('settings.tabVault'), icon: HardDrive },
                 { id: 'updates', label: t('settings.tabUpdates'), icon: RefreshCw },
+                { id: 'feedback', label: lang === 'bg' ? 'Промени и Идеи' : 'Changelog & Feedback', icon: MessageSquarePlus },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -744,6 +746,10 @@ export function SettingsModal({
                 </span>
               </div>
             </div>
+          )}
+
+          {tab === 'feedback' && (
+            <FeedbackChangelogTab appVersion={appVersion ?? '2.10.14'} />
           )}
 
           {tab === 'vault' && (

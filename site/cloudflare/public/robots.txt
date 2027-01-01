@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chronovault.loshkotel.workers.dev/sitemap.xml

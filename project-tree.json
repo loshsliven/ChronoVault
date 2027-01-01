@@ -2,14 +2,26 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.13 Released — Verified 100% Bulgarian (BG) Localization Coverage (0 Missing UI Strings) Across Every Screen & Modal",
+  "phase": "v2.10.14 Wave 1 Live — Cloudflare SEO + /bg + Changelog + Interactive Feedback Hub + Ko-fi Support + In-App Gratitude Card",
   "accentColor": "#e11d48",
   "links": [
     {
       "category": "Live Website",
-      "label": "ChronoVault Public Landing Page (Cloudflare Workers)",
+      "label": "ChronoVault Public Landing Page — EN (Cloudflare Workers)",
       "url": "https://chronovault.loshkotel.workers.dev/",
-      "note": "Primary fast public site with 3-OS download hub, 7-feature interactive sandbox, FAQ, auto-synced GitHub Releases, and server-side analytics proxy."
+      "note": "Primary fast public site with 4-OS download hub, 18s Android reel, 7-feature interactive sandbox, Changelog, interactive Request a Change / Report a Bug hub (with screenshot upload), and Ko-fi support."
+    },
+    {
+      "category": "Live Website",
+      "label": "ChronoVault Bulgarian Landing Page (/bg/)",
+      "url": "https://chronovault.loshkotel.workers.dev/bg/",
+      "note": "Dedicated Bulgarian SEO landing page with 18s reel, 4-OS downloads, Android 2-step install guide, BG Changelog & Feedback Hub."
+    },
+    {
+      "category": "Support",
+      "label": "Ko-fi Tip Jar (Chris · PayPal Connected)",
+      "url": "https://ko-fi.com/chris11111",
+      "note": "Voluntary donation page wired via /go/coffee?src=<source> click attribution across website, app, and GitHub."
     },
     {
       "category": "GitHub",
@@ -60,6 +72,24 @@
       "note": "Latest v2.10.13 Android APK with verified 100% Bulgarian localization (0 missing UI phrases across all components) + native DownloadManager updater."
     },
     {
+      "category": "Marketing",
+      "label": "Growth, Visits & Donations Visual Dashboard (marketing/dashboard.html)",
+      "path": "marketing/dashboard.html",
+      "note": "Zero-build live visual dashboard tracking Visits, Downloads by OS, Peak Gratitude Coffee Clicks, Donations ($ + quick Log Tip form), 14-day trend, and Recent Change Requests / Bug Reports with screenshot links."
+    },
+    {
+      "category": "Marketing",
+      "label": "Full Organic Marketing & Donation Plan (4-Wave $0 Playbook)",
+      "path": "marketing/marketing-plan.md",
+      "note": "Complete multi-channel $0 marketing strategy (SEO + /bg page, free software directories, Reddit/HN/PH/BG communities, TikTok/Shorts/Reels), donation-lift app upgrades, Peak Gratitude click tracking, Request-a-Feature Google Sheet tab, and conversion math."
+    },
+    {
+      "category": "Marketing",
+      "label": "Live Android Promo Reel (18s · 1080×1920 MP4)",
+      "path": "marketing/video/chronovault_android_reel_18s.mp4",
+      "note": "100% faithful Playwright recording of the real ChronoVault app for TikTok, YouTube Shorts, Instagram Reels, and Cloudflare hero embed."
+    },
+    {
       "category": "Google Drive",
       "label": "Google Drive Release & Media Folder",
       "url": "https://drive.google.com/drive/folders/1ilKqVeadNpRnqJZyfbP3mW7NwMuXjj25",
@@ -75,7 +105,7 @@
       "Atomic moves & rollback journal for every batch operation; safe SQLite WAL checkpointing on unplug.",
       "Admin-only analytics privacy: public page shows only total Visits & Downloads; OS, country, referrer, and sandbox metrics stay strictly private in Google Sheets."
     ],
-    "nextSlice": "All core desktop, cross-platform CI/CD, Cloudflare hosting, and private analytics milestones complete. Future releases: bump version -> tag vX.Y.Z -> git push (auto-builds all 3 OSes and auto-updates Cloudflare).",
+    "nextSlice": "Finish GAS Web App deploy for Requests/Marketing tabs + submit sitemap to Google Search Console, then execute Wave 2 (free software directories: AlternativeTo, MajorGeeks, Softpedia, Slant) and Wave 3 (Reddit, HN, BG groups).",
     "verifyCommands": [
       "cargo test --workspace",
       "bash scripts/verify-no-editing.sh",
@@ -84,6 +114,7 @@
     ],
     "anchorFiles": [
       "AGENTS.md",
+      "marketing/marketing-plan.md",
       "wrangler.jsonc",
       ".github/workflows/release.yml",
       "site/cloudflare/worker.js",
@@ -165,6 +196,25 @@
         { "id": "cv-android-dedupe", "title": "Full-screen mobile Dedupe with 1-by-1 Guided mode, Compact month-grouped list, zero overflow & plain-English guide", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-android-nav", "title": "Material-style bottom nav (Photos, Duplicates, Trash, More) + persistent Simple/Full mode switcher", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-android-apk", "title": "Rebuild & ship Android APK (bash scripts/build-android.sh)", "status": "done", "owner": "Antigravity", "priority": "P1" }
+      ]
+    },
+    {
+      "id": "slice-7-marketing",
+      "name": "Slice 7: $0 Organic Marketing & Voluntary Donations",
+      "kind": "roadmap",
+      "status": "in_progress",
+      "summary": "Four-wave organic distribution (Cloudflare SEO + /bg page, free software directories, Reddit/HN/Product Hunt/BG communities, TikTok/Shorts/Reels) paired with non-pushy Peak Gratitude Ko-fi donation touchpoints.",
+      "tasks": [
+        { "id": "cv-mkt-plan", "title": "Write full 4-wave marketing & donation playbook (marketing/marketing-plan.md)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-reel", "title": "Record 100% faithful 18s live-app Android vertical reel (chronovault_android_reel_18s.mp4)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-wave1", "title": "Wave 1: Ko-fi (ko-fi.com/chris11111) + Cloudflare SEO (sitemap, JSON-LD, /bg page, video hero, /go/coffee redirect, Changelog, Feedback Hub & download toast)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-sheet-requests", "title": "Google Sheet Upgrade: Marketing, Requests, Donations tabs, CoffeeClick tracking & live Visual Dashboard (marketing/dashboard.html)", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-gratitude", "title": "App v2.10.14: Post-cleanup Space Freed celebration card, Lifetime Space Saved, In-App Changelog & Feedback Hub (with screenshots), About & Support, tiered update notices", "status": "done", "owner": "Antigravity", "priority": "P1" },
+        { "id": "cv-mkt-gh-sponsors", "title": "Backlog: Enable GitHub 2FA & apply for GitHub Sponsors (0% fee, Stripe Express Individual -> Dutch IBAN)", "status": "pending", "owner": "Manual", "priority": "P2" },
+        { "id": "cv-mkt-wave2", "title": "Wave 2: Submit to AlternativeTo, MajorGeeks, Softpedia, Slant & GitHub Awesome Lists", "status": "pending", "owner": "Manual", "priority": "P1" },
+        { "id": "cv-mkt-wave3", "title": "Wave 3: Publish tailored posts to r/androidapps, r/bulgaria, r/DataHoarder, r/degoogle, Show HN & Product Hunt", "status": "pending", "owner": "Manual", "priority": "P1" },
+        { "id": "cv-mkt-wave4", "title": "Wave 4: Cross-post EN & BG 18s live-app reels to TikTok, YouTube Shorts, Instagram Reels & Facebook Reels", "status": "pending", "owner": "Manual", "priority": "P2" },
+        { "id": "cv-v211-quickclean", "title": "Weeks 3-4 (v2.11.0): Largest Files/Videos bucket, Android 1-Tap Action Home, Quick Month Swipe Clean & light Android polish", "status": "pending", "owner": "Antigravity", "priority": "P1" }
       ]
     }
   ],

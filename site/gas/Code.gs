@@ -6,8 +6,8 @@
  * for the migrated Cloudflare Pages site (via doPost / doGet?action=stats).
  */
 const CONFIG = {
-  VERSION: '2.10.7',
-  RELEASED: '2026-12-30',
+  VERSION: '2.10.14',
+  RELEASED: '2027-01-01',
 
   // Per-OS release definitions. Set directUrl (e.g. GitHub Releases) or driveId (Google Drive).
   RELEASES: {
@@ -67,7 +67,39 @@ const CONFIG = {
   FAVICON_URL: 'https://lh3.googleusercontent.com/d/1Drh9JNCMwrOiGNA3yloLeV9TCS8fVG7e#.png'
 };
 
-const CACHE_KEY = 'page-data-v13';
+const CACHE_KEY = 'page-data-v14';
+const REQUESTS_HEADERS = [
+  'Timestamp (UTC)',
+  'Language',
+  'Platform',
+  'Type',
+  'Title',
+  'Details',
+  'Screenshot Links',
+  'Contact',
+  'Version',
+  'Country',
+  'Status'
+];
+const MARKETING_HEADERS = [
+  'Date',
+  'Wave',
+  'Channel',
+  'Post / Video Title & URL',
+  'Views',
+  'Site Visits',
+  'Downloads',
+  'Coffee Clicks',
+  'Donations ($)',
+  'Notes'
+];
+const DONATIONS_HEADERS = [
+  'Timestamp (UTC)',
+  'Amount ($)',
+  'Source',
+  'Supporter',
+  'Note'
+];
 const SHEET_HEADERS = [
   'Timestamp (UTC)',
   'Event',
@@ -91,6 +123,11 @@ function doGet(e) {
       .createTextOutput(JSON.stringify(getStats_()))
       .setMimeType(ContentService.MimeType.JSON);
   }
+  if (action === 'dashboard') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getDashboardData_()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
   const t = HtmlService.createTemplateFromFile('Index');
   const data = getPageData_();
@@ -107,14 +144,35 @@ function doGet(e) {
 }
 
 /**
- * Headless webhook endpoint for Cloudflare Pages / external frontends.
- * Accepts JSON body: { event: 'Visit' | 'Download', countryCode, countryName, downloadOs, visitorOs, device, language, referrer, placement, sandbox }
+ * Headless webhook endpoint for Cloudflare Workers / external frontends.
+ * Accepts JSON body:
+ * - { event: 'Visit' | 'Download', ... }
+ * - { event: 'CoffeeClick', src, countryCode, countryName, visitorOs, device, language, referrer }
+ * - { event: 'Request', type, title, details, platform, language, contact, version, countryCode, countryName, attachments?: [{ name, mimeType, dataBase64 }] }
  */
 function doPost(e) {
   try {
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var payload = JSON.parse(raw);
     var ev = String(payload.event || 'Visit');
+    if (ev === 'Request') {
+      var reqResult = recordFeedbackRequest(payload);
+      return ContentService
+        .createTextOutput(JSON.stringify(reqResult))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (ev === 'LogDonation') {
+      var donResult = recordDonation(payload);
+      return ContentService
+        .createTextOutput(JSON.stringify(donResult))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (ev === 'CoffeeClick') {
+      var coffeeStats = recordCoffeeClick(payload);
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, stats: coffeeStats }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var stats;
     if (ev === 'Download') {
       stats = recordDownload(payload);
@@ -251,10 +309,11 @@ function ensureInsightsSheet_(ss) {
   ins.clear();
   ins.getRange('A1').setValue('ChronoVault Live Analytics Insights').setFontSize(14).setFontWeight('bold');
   ins.getRange('A3:B3').setValues([['Metric', 'Value']]).setFontWeight('bold').setBackground('#14161c').setFontColor('#ffffff');
-  ins.getRange('A4:B13').setValues([
+  ins.getRange('A4:B14').setValues([
     ['Total Visits', '=COUNTIF(\'Visits & Downloads\'!B2:B,"Visit")'],
     ['Total Downloads', '=COUNTIF(\'Visits & Downloads\'!B2:B,"Download")'],
     ['Conversion Rate', '=IFERROR(B5/B4,0)'],
+    ['Total Coffee Clicks', '=COUNTIF(\'Visits & Downloads\'!B2:B,"CoffeeClick")'],
     ['Windows Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"Windows")'],
     ['macOS Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"macOS")'],
     ['Linux Downloads', '=COUNTIFS(\'Visits & Downloads\'!B2:B,"Download",\'Visits & Downloads\'!F2:F,"Linux")'],
@@ -270,6 +329,70 @@ function ensureInsightsSheet_(ss) {
 
   ins.getRange('G3').setValue('Top Referrers (Visits)').setFontWeight('bold');
   ins.getRange('G4').setFormula('=IFERROR(QUERY(\'Visits & Downloads\'!A2:M,"select J, count(B) where B=\'Visit\' group by J order by count(B) desc limit 15 label J \'Referrer\', count(B) \'Visits\'",0),"No visits yet")');
+
+  ins.getRange('J3').setValue('Coffee Clicks by Moment (src)').setFontWeight('bold');
+  ins.getRange('J4').setFormula('=IFERROR(QUERY(\'Visits & Downloads\'!A2:M,"select K, count(B) where B=\'CoffeeClick\' group by K order by count(B) desc limit 15 label K \'Moment\', count(B) \'Clicks\'",0),"No coffee clicks yet")');
+}
+
+function ensureRequestsSheet_(ss) {
+  var sh = ss.getSheetByName('Requests');
+  if (!sh) {
+    sh = ss.insertSheet('Requests');
+    sh.appendRow(REQUESTS_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, REQUESTS_HEADERS.length)
+      .setFontWeight('bold')
+      .setBackground('#14161c')
+      .setFontColor('#ffffff');
+  }
+  return sh;
+}
+
+function ensureMarketingSheet_(ss) {
+  var sh = ss.getSheetByName('Marketing');
+  if (!sh) {
+    sh = ss.insertSheet('Marketing');
+    sh.appendRow(MARKETING_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, MARKETING_HEADERS.length)
+      .setFontWeight('bold')
+      .setBackground('#14161c')
+      .setFontColor('#ffffff');
+    sh.appendRow([
+      CONFIG.RELEASED,
+      'Wave 1',
+      'Website SEO + /bg + Ko-fi',
+      'https://chronovault.loshkotel.workers.dev (Ko-fi: https://ko-fi.com/chris11111)',
+      0,
+      '=COUNTIF(\'Visits & Downloads\'!B2:B,"Visit")',
+      '=COUNTIF(\'Visits & Downloads\'!B2:B,"Download")',
+      '=COUNTIF(\'Visits & Downloads\'!B2:B,"CoffeeClick")',
+      0,
+      'Launch Day baseline — SEO, /bg page, Changelog, Request a Change & Report a Bug live'
+    ]);
+  }
+  return sh;
+}
+
+function ensureDonationsSheet_(ss) {
+  var sh = ss.getSheetByName('Donations');
+  if (!sh) {
+    sh = ss.insertSheet('Donations');
+    sh.appendRow(DONATIONS_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, DONATIONS_HEADERS.length)
+      .setFontWeight('bold')
+      .setBackground('#14161c')
+      .setFontColor('#ffffff');
+  }
+  return sh;
+}
+
+function getOrCreateFeedbackFolder_() {
+  var parent = DriveApp.getFolderById(CONFIG.ANALYTICS_FOLDER_ID);
+  var it = parent.getFoldersByName('Feedback Screenshots');
+  if (it.hasNext()) return it.next();
+  return parent.createFolder('Feedback Screenshots');
 }
 
 function getOrCreateAnalyticsSheet_() {
@@ -305,6 +428,9 @@ function getOrCreateAnalyticsSheet_() {
       .setFontColor('#ffffff');
   }
   ensureInsightsSheet_(ss);
+  ensureRequestsSheet_(ss);
+  ensureMarketingSheet_(ss);
+  ensureDonationsSheet_(ss);
   return sheet;
 }
 
@@ -329,7 +455,9 @@ function logEventToSheet_(eventName, payload) {
     var device = cleanStr_(payload.device, 16, 'Desktop');
     var lang = cleanStr_(payload.language, 16, '—');
     var referrer = cleanStr_(payload.referrer, 80, 'Direct');
-    var placement = eventName === 'Download' ? cleanStr_(payload.placement, 24, 'os-card') : '—';
+    var placement = (eventName === 'Download' || eventName === 'CoffeeClick')
+      ? cleanStr_(payload.placement || payload.src, 32, eventName === 'CoffeeClick' ? 'site_nav' : 'os-card')
+      : '—';
     var sandbox = cleanStr_(payload.sandbox, 24, 'No');
     var ts = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm:ss');
     var sheet = getOrCreateAnalyticsSheet_();
@@ -381,4 +509,217 @@ function recordDownload(payloadOrCode, countryName, downloadOs) {
         : 'CV_DOWNLOADS_WIN';
   logEventToSheet_('Download', payload);
   return incrementStat_('CV_DOWNLOADS', extraProp);
+}
+
+/** Logs a Peak Gratitude Ko-fi click (/go/coffee?src=...) anonymously. */
+function recordCoffeeClick(payload) {
+  var p = normalizePayload_(payload);
+  logEventToSheet_('CoffeeClick', p);
+  return incrementStat_('CV_COFFEE_CLICKS');
+}
+
+/** Logs a user 'Request a Change' or 'Report a Bug' submission (with optional screenshots saved to Drive). */
+function recordFeedbackRequest(payload) {
+  var p = payload || {};
+  var sh = getOrCreateAnalyticsSheet_();
+  var ss = sh.getParent();
+  var reqSheet = ensureRequestsSheet_(ss);
+  var ts = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm:ss');
+  var type = String(p.type || '').toLowerCase().indexOf('bug') >= 0 ? 'Report a Bug' : 'Request a Change';
+  var lang = cleanStr_(p.language, 12, 'EN').toUpperCase();
+  var platform = cleanStr_(p.platform, 24, 'All');
+  var title = cleanStr_(p.title, 140, '(No title)');
+  var details = String(p.details || '').trim().slice(0, 4000) || '—';
+  var contact = cleanStr_(p.contact, 120, '—');
+  var version = cleanStr_(p.version, 24, 'v' + CONFIG.VERSION);
+  var country = cleanStr_(p.countryName || p.countryCode, 48, 'Unknown');
+
+  var links = [];
+  if (Array.isArray(p.attachments) && p.attachments.length > 0) {
+    try {
+      var folder = getOrCreateFeedbackFolder_();
+      var maxFiles = Math.min(p.attachments.length, 3);
+      for (var i = 0; i < maxFiles; i++) {
+        var att = p.attachments[i];
+        if (!att || !att.dataBase64) continue;
+        var mime = String(att.mimeType || 'image/png');
+        if (mime.indexOf('image/') !== 0) continue;
+        var bytes = Utilities.base64Decode(att.dataBase64);
+        if (bytes.length > 5 * 1024 * 1024) continue;
+        var ext = mime.indexOf('jpeg') >= 0 || mime.indexOf('jpg') >= 0 ? '.jpg'
+          : mime.indexOf('webp') >= 0 ? '.webp'
+          : '.png';
+        var safeName = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd-HHmmss') + '_' + (i + 1) + '_' + cleanStr_(att.name, 40, 'screenshot').replace(/[^a-zA-Z0-9._-]/g, '_') + ext;
+        var blob = Utilities.newBlob(bytes, mime, safeName);
+        var file = folder.createFile(blob);
+        links.push(file.getUrl());
+      }
+    } catch (err) {
+      links.push('Upload error: ' + String(err));
+    }
+  }
+
+  reqSheet.appendRow([
+    ts,
+    lang,
+    platform,
+    type,
+    title,
+    details,
+    links.length > 0 ? links.join('\n') : '—',
+    contact,
+    version,
+    country,
+    'New'
+  ]);
+  return { ok: true, type: type, attachmentCount: links.length };
+}
+
+/** Logs a Ko-fi or GitHub Sponsors donation from the visual Growth Dashboard. */
+function recordDonation(payload) {
+  var p = payload || {};
+  var sh = getOrCreateAnalyticsSheet_();
+  var ss = sh.getParent();
+  var donSheet = ensureDonationsSheet_(ss);
+  var ts = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm:ss');
+  var amount = parseFloat(p.amount);
+  if (!isFinite(amount) || amount <= 0) {
+    return { ok: false, error: 'Invalid donation amount' };
+  }
+  var source = cleanStr_(p.source, 32, 'Ko-fi');
+  var supporter = cleanStr_(p.supporter, 60, 'Anonymous');
+  var note = cleanStr_(p.note, 240, '—');
+  donSheet.appendRow([ts, amount, source, supporter, note]);
+  return { ok: true, amount: amount, source: source };
+}
+
+/** Returns aggregated JSON for the visual Growth & Donations Dashboard (`marketing/dashboard.html`). */
+function getDashboardData_() {
+  var sh = getOrCreateAnalyticsSheet_();
+  var ss = sh.getParent();
+  var reqSheet = ensureRequestsSheet_(ss);
+  var donSheet = ensureDonationsSheet_(ss);
+  var mktSheet = ensureMarketingSheet_(ss);
+
+  var rows = sh.getDataRange().getValues();
+  var visits = 0, downloads = 0, coffeeClicks = 0;
+  var downloadsByOs = { Windows: 0, macOS: 0, Linux: 0, Android: 0 };
+  var coffeeByMoment = {};
+  var countryDownloads = {};
+  var countryVisits = {};
+  var referrers = {};
+  var dailyMap = {};
+
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    var tsStr = String(r[0] || '');
+    var day = tsStr.slice(0, 10);
+    var ev = String(r[1] || '');
+    var country = String(r[3] || 'Unknown');
+    var dlOs = String(r[5] || '');
+    var ref = String(r[9] || 'Direct');
+    var place = String(r[10] || 'direct');
+
+    if (day && day.length === 10) {
+      if (!dailyMap[day]) dailyMap[day] = { date: day, visits: 0, downloads: 0, coffeeClicks: 0 };
+    }
+    if (ev === 'Visit') {
+      visits++;
+      if (dailyMap[day]) dailyMap[day].visits++;
+      countryVisits[country] = (countryVisits[country] || 0) + 1;
+      referrers[ref] = (referrers[ref] || 0) + 1;
+    } else if (ev === 'Download') {
+      downloads++;
+      if (dailyMap[day]) dailyMap[day].downloads++;
+      if (dlOs.indexOf('Win') >= 0) downloadsByOs.Windows++;
+      else if (dlOs.indexOf('mac') >= 0 || dlOs.indexOf('Mac') >= 0) downloadsByOs.macOS++;
+      else if (dlOs.indexOf('Lin') >= 0) downloadsByOs.Linux++;
+      else if (dlOs.indexOf('And') >= 0) downloadsByOs.Android++;
+      countryDownloads[country] = (countryDownloads[country] || 0) + 1;
+    } else if (ev === 'CoffeeClick') {
+      coffeeClicks++;
+      if (dailyMap[day]) dailyMap[day].coffeeClicks++;
+      coffeeByMoment[place] = (coffeeByMoment[place] || 0) + 1;
+    }
+  }
+
+  // Donations
+  var donRows = donSheet.getDataRange().getValues();
+  var donations = [];
+  var totalDonationsUsd = 0;
+  for (var d = donRows.length - 1; d >= 1; d--) {
+    var dr = donRows[d];
+    var amt = parseFloat(dr[1]) || 0;
+    totalDonationsUsd += amt;
+    if (donations.length < 25) {
+      donations.push({
+        timestamp: String(dr[0] || ''),
+        amount: amt,
+        source: String(dr[2] || 'Ko-fi'),
+        supporter: String(dr[3] || 'Anonymous'),
+        note: String(dr[4] || '')
+      });
+    }
+  }
+
+  // Recent Feedback Requests
+  var reqRows = reqSheet.getDataRange().getValues();
+  var recentRequests = [];
+  var requestsNew = 0;
+  for (var q = reqRows.length - 1; q >= 1; q--) {
+    var qr = reqRows[q];
+    var st = String(qr[10] || 'New');
+    if (st.toLowerCase() === 'new') requestsNew++;
+    if (recentRequests.length < 20) {
+      recentRequests.push({
+        timestamp: String(qr[0] || ''),
+        language: String(qr[1] || 'EN'),
+        platform: String(qr[2] || 'All'),
+        type: String(qr[3] || 'Request a Change'),
+        title: String(qr[4] || ''),
+        details: String(qr[5] || ''),
+        screenshots: String(qr[6] || ''),
+        contact: String(qr[7] || ''),
+        version: String(qr[8] || ''),
+        status: st
+      });
+    }
+  }
+
+  // Sort helpers
+  function topList_(obj, limit) {
+    return Object.keys(obj)
+      .map(function (k) { return { label: k, count: obj[k] }; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, limit || 8);
+  }
+
+  var dailyTrend = Object.keys(dailyMap)
+    .sort()
+    .slice(-14)
+    .map(function (k) { return dailyMap[k]; });
+
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    version: CONFIG.VERSION,
+    totals: {
+      visits: visits,
+      downloads: downloads,
+      coffeeClicks: coffeeClicks,
+      totalDonationsUsd: Math.round(totalDonationsUsd * 100) / 100,
+      donationCount: Math.max(0, donRows.length - 1),
+      requestsNew: requestsNew,
+      requestsTotal: Math.max(0, reqRows.length - 1)
+    },
+    downloadsByOs: downloadsByOs,
+    coffeeByMoment: topList_(coffeeByMoment, 10),
+    topCountriesDownloads: topList_(countryDownloads, 8),
+    topCountriesVisits: topList_(countryVisits, 8),
+    topReferrers: topList_(referrers, 8),
+    dailyTrend: dailyTrend,
+    donations: donations,
+    recentRequests: recentRequests,
+    campaignCount: Math.max(0, mktSheet.getLastRow() - 1)
+  };
 }

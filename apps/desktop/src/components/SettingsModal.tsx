@@ -77,6 +77,7 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const [tab, setTab] = useState<Tab>(initialTab ?? 'prefs');
   const { lang, setLang, t } = useI18n();
+  const isBg = lang === 'bg';
   const [ignoredDupCount, setIgnoredDupCount] = useState<number>(0);
   const [resettingIgnored, setResettingIgnored] = useState(false);
 
@@ -184,7 +185,7 @@ export function SettingsModal({
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
           <aside className="sm:w-48 shrink-0 bg-cv-rail border-b sm:border-b-0 sm:border-r border-cv-border p-2.5 flex sm:flex-col gap-1 text-xs overflow-x-auto sm:overflow-visible">
             <div className="hidden sm:block px-2 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-cv-muted">
-              Workspace
+              {isBg ? 'Работно пространство' : 'Workspace'}
             </div>
             {(
               [
@@ -262,10 +263,13 @@ export function SettingsModal({
                     <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-[11px] font-semibold text-emerald-300">
-                          Low-Power / Weak PC Mode {lowPowerOn ? '· ACTIVE' : ''}
+                          {isBg ? 'Икономичен режим / Слаб компютър' : 'Low-Power / Weak PC Mode'}{' '}
+                          {lowPowerOn ? (isBg ? '· АКТИВЕН' : '· ACTIVE') : ''}
                         </div>
                         <div className="text-[10px] text-cv-muted">
-                          Enables Fast 400px Thumbnails &amp; turns off GIFs/animations for maximum speed.
+                          {isBg
+                            ? 'Включва бързи 400px миниатюри и изключва GIF/анимациите за максимална скорост.'
+                            : 'Enables Fast 400px Thumbnails & turns off GIFs/animations for maximum speed.'}
                         </div>
                       </div>
                       <button
@@ -291,7 +295,13 @@ export function SettingsModal({
                             : 'bg-emerald-600 border-emerald-500 text-white hover:brightness-110'
                         }`}
                       >
-                        {lowPowerOn ? 'Restore Standard' : 'Enable Fast Mode'}
+                        {lowPowerOn
+                          ? isBg
+                            ? 'Възстанови стандартния'
+                            : 'Restore Standard'
+                          : isBg
+                            ? 'Включи бърз режим'
+                            : 'Enable Fast Mode'}
                       </button>
                     </div>
                   );
@@ -299,21 +309,35 @@ export function SettingsModal({
 
                 <div className="space-y-2">
                   <div>
-                    <div className="font-semibold text-cv-text">Studio Atmosphere</div>
+                    <div className="font-semibold text-cv-text">
+                      {isBg ? 'Тема на интерфейса' : 'Studio Atmosphere'}
+                    </div>
                     <div className="text-[11px] text-cv-muted">
-                      Choose between warm alabaster light table (default) or calibrated darkroom themes.
+                      {isBg
+                        ? 'Избери между светла тема (по подразбиране) и тъмна тема (Obsidian Darkroom).'
+                        : 'Choose between warm alabaster light table (default) or Obsidian Darkroom.'}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {THEME_PRESETS.map((tp) => {
                       const active = settings.theme === tp.id;
+                      const label = isBg
+                        ? tp.isDark
+                          ? 'Тъмна (Obsidian)'
+                          : 'Светла (Gallery Paper)'
+                        : tp.label;
+                      const desc = isBg
+                        ? tp.isDark
+                          ? 'Неутрална тъмна тема за комфортно разглеждане'
+                          : 'Светла тема по подразбиране'
+                        : tp.desc;
                       return (
                         <button
                           key={tp.id}
                           type="button"
                           onClick={() => update('theme', tp.id)}
-                          title={tp.desc}
-                          className={`p-2 rounded-xl border text-left transition ${
+                          title={desc}
+                          className={`p-2.5 rounded-xl border text-left transition ${
                             active
                               ? 'border-cv-accent ring-2 ring-cv-accent/25 bg-cv-panel shadow-sm'
                               : 'border-cv-border bg-cv-panel/60 hover:border-cv-muted/70'
@@ -332,15 +356,17 @@ export function SettingsModal({
                               </div>
                             </div>
                           </div>
-                          <div className="text-[11px] font-semibold text-cv-text truncate">{tp.label}</div>
-                          <div className="text-[9px] text-cv-muted truncate">{tp.isDark ? 'Dark' : 'Light'}</div>
+                          <div className="text-[11px] font-semibold text-cv-text truncate">{label}</div>
+                          <div className="text-[9.5px] text-cv-muted truncate">
+                            {tp.isDark ? (isBg ? 'Тъмна' : 'Dark') : isBg ? 'Светла' : 'Light'}
+                          </div>
                         </button>
                       );
                     })}
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-cv-muted">Accent Color</span>
+                  <span className="text-[11px] text-cv-muted">{isBg ? 'Акцентен цвят' : 'Accent Color'}</span>
                   <div className="flex items-center gap-2">
                     {ACCENT_PRESETS.map((p) => (
                       <button
@@ -364,18 +390,29 @@ export function SettingsModal({
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="font-semibold text-cv-text flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-400" /> Automatic Smart Thumbnails
+                      <Zap className="w-3.5 h-3.5 text-amber-400" />{' '}
+                      {isBg ? 'Автоматични умни миниатюри' : 'Automatic Smart Thumbnails'}
                     </div>
                     <div className="text-[11px] text-cv-muted mt-0.5 leading-relaxed">
-                      Always optimized to protect RAM, GPU &amp; USB speed: <strong>400px</strong> cached thumbs for tiles ≤ 200px, <strong>800px</strong> crisp previews for larger tiles, <strong>1800px</strong> screen-fit in Loupe, and the full original only when you zoom in.
+                      {isBg ? (
+                        <>
+                          Винаги оптимизирани за нисък разход на RAM, GPU и USB скорост: <strong>400px</strong> кеш за малки плочки, <strong>800px</strong> за по-големи, <strong>1800px</strong> при преглед на цял екран и пълният оригинал само при увеличение.
+                        </>
+                      ) : (
+                        <>
+                          Always optimized to protect RAM, GPU &amp; USB speed: <strong>400px</strong> cached thumbs for tiles ≤ 200px, <strong>800px</strong> crisp previews for larger tiles, <strong>1800px</strong> screen-fit in Loupe, and the full original only when you zoom in.
+                        </>
+                      )}
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold shrink-0">
-                    Auto
+                    {isBg ? 'Авто' : 'Auto'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-[11px]">
-                  <span className="text-cv-muted">Suggest pre-build above</span>
+                  <span className="text-cv-muted">
+                    {isBg ? 'Предложи предварително кеширане над' : 'Suggest pre-build above'}
+                  </span>
                   <div className="flex items-center gap-2">
                     <input
                       type="range"
@@ -386,7 +423,9 @@ export function SettingsModal({
                       onChange={(e) => update('thumbPromptThreshold', Number(e.target.value))}
                       className="w-28 accent-amber-500"
                     />
-                    <span className="font-mono text-amber-300 w-16 text-right">{settings.thumbPromptThreshold} photos</span>
+                    <span className="font-mono text-amber-300 w-20 text-right">
+                      {settings.thumbPromptThreshold} {isBg ? 'снимки' : 'photos'}
+                    </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-0.5">
@@ -397,7 +436,13 @@ export function SettingsModal({
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-amber-400 text-[11px] disabled:opacity-40"
                     >
                       <Zap className="w-3 h-3 text-amber-400" />
-                      {buildingThumbs ? 'Building...' : 'Build / Refresh Cache'}
+                      {buildingThumbs
+                        ? isBg
+                          ? 'Създаване…'
+                          : 'Building...'
+                        : isBg
+                          ? 'Създай / Обнови кеша'
+                          : 'Build / Refresh Cache'}
                     </button>
                   )}
                   {onClearThumbs && (
@@ -406,7 +451,7 @@ export function SettingsModal({
                       onClick={onClearThumbs}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-rose-400 text-[11px] text-rose-300 disabled:opacity-40"
                     >
-                      <Trash2 className="w-3 h-3" /> Clear Cache
+                      <Trash2 className="w-3 h-3" /> {isBg ? 'Изчисти кеша' : 'Clear Cache'}
                     </button>
                   )}
                 </div>
@@ -414,10 +459,21 @@ export function SettingsModal({
 
               {/* Sidebar Menu Visibility */}
               <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
-                <div className="font-semibold text-cv-text">Visible Sidebar Menus</div>
+                <div className="font-semibold text-cv-text">
+                  {isBg ? 'Видими секции в страничното меню' : 'Visible Sidebar Menus'}
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {SIDEBAR_SECTION_META.map((sec) => {
                     const visible = !settings.hiddenSidebarSections.includes(sec.key);
+                    const secLabelBg: Record<string, string> = {
+                      library: 'Библиотека',
+                      buckets: 'Авто-категории',
+                      linked: 'Свързани папки',
+                      collections: 'Колекции',
+                      tags: 'Етикети',
+                      smart_views: 'Умни изгледи',
+                    };
+                    const secLabel = isBg ? (secLabelBg[sec.key] ?? sec.label) : sec.label;
                     const toggle = (nextVis: boolean) => {
                       const nextHidden: SidebarSectionKey[] = nextVis
                         ? settings.hiddenSidebarSections.filter((k) => k !== sec.key)
@@ -429,12 +485,12 @@ export function SettingsModal({
                         key={sec.key}
                         className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cv-panel border border-cv-border text-[11px]"
                       >
-                        <span className="truncate">{sec.label}</span>
+                        <span className="truncate">{secLabel}</span>
                         <CvSwitch
                           size="sm"
                           checked={visible}
                           onChange={toggle}
-                          ariaLabel={`Show ${sec.label}`}
+                          ariaLabel={isBg ? `Покажи ${secLabel}` : `Show ${secLabel}`}
                         />
                       </div>
                     );
@@ -446,43 +502,59 @@ export function SettingsModal({
                 [
                   {
                     key: 'autoBackgroundScan',
-                    title: 'Silent Background Auto-Scan',
-                    desc: 'Automatically checks linked folders for newly added photos when the window regains focus or while idle, populating Untagged silently.',
+                    title: isBg ? 'Тихо фоново авто-сканиране' : 'Silent Background Auto-Scan',
+                    desc: isBg
+                      ? 'Автоматично проверява свързаните папки за нови снимки при връщане към прозореца.'
+                      : 'Automatically checks linked folders for newly added photos when the window regains focus or while idle, populating Untagged silently.',
                   },
                   {
                     key: 'enableGifAnimations',
-                    title: 'Animated GIF Icons & Badges',
-                    desc: 'Play looping GIF animations (bottom-left Vault badge, modals & toasts). Turn OFF for calm static icons.',
+                    title: isBg ? 'Анимирани GIF икони и баджове' : 'Animated GIF Icons & Badges',
+                    desc: isBg
+                      ? 'Пуска циклични GIF анимации в прозорци и известия. Изключи за спокойни статични икони.'
+                      : 'Play looping GIF animations (bottom-left Vault badge, modals & toasts). Turn OFF for calm static icons.',
                   },
                   {
                     key: 'enableAnimations',
-                    title: 'Card Action Feedback Animations',
-                    desc: 'Show a brief badge/pulse on photos when you tag, rate, or reject them.',
+                    title: isBg ? 'Анимации при действия върху снимки' : 'Card Action Feedback Animations',
+                    desc: isBg
+                      ? 'Показва кратък бадж/пулс при етикиране, любими или отхвърляне на снимка.'
+                      : 'Show a brief badge/pulse on photos when you tag, rate, or reject them.',
                   },
                   {
                     key: 'enableUiSounds',
-                    title: 'Subtle Tactile UI Sounds',
-                    desc: 'Play a soft studio tick when favoriting, rejecting, or adding photos to a collection.',
+                    title: isBg ? 'Фини звуци при действие' : 'Subtle Tactile UI Sounds',
+                    desc: isBg
+                      ? 'Възпроизвежда тих звук при добавяне в Любими, Кошче или Колекция.'
+                      : 'Play a soft studio tick when favoriting, rejecting, or adding photos to a collection.',
                   },
                   {
                     key: 'showFilterBar',
-                    title: 'Show Visual Filter Bar',
-                    desc: 'Turn off for Compact Mini Mode with a larger photo canvas (toggle anytime from the Filters button).',
+                    title: isBg ? 'Покажи лентата за филтри' : 'Show Visual Filter Bar',
+                    desc: isBg
+                      ? 'Изключи за по-голяма площ за снимките (може да се превключва по всяко време).'
+                      : 'Turn off for Compact Mini Mode with a larger photo canvas (toggle anytime from the Filters button).',
                   },
                   {
                     key: 'autoAdvance',
-                    title: 'Auto-Advance After Flagging or Rating',
-                    desc: 'Automatically jump to the next photo after pressing X or F.',
+                    title: isBg ? 'Авто-преминаване след оценка/флаг' : 'Auto-Advance After Flagging or Rating',
+                    desc: isBg
+                      ? 'Автоматично преминава към следващата снимка след натискане на X или F.'
+                      : 'Automatically jump to the next photo after pressing X or F.',
                   },
                   {
                     key: 'groupByEvent',
-                    title: 'Group Photos by Date / Event',
-                    desc: 'Display photos in daily groups with 1-click Select Group and Tag Group buttons.',
+                    title: isBg ? 'Групирай снимките по дата / събитие' : 'Group Photos by Date / Event',
+                    desc: isBg
+                      ? 'Показва снимките в дневни групи с бутони за бърз избор и етикиране.'
+                      : 'Display photos in daily groups with 1-click Select Group and Tag Group buttons.',
                   },
                   {
                     key: 'showFilmstripInGrid',
-                    title: 'Show Filmstrip in Grid View',
-                    desc: 'Keep the bottom thumbnail strip visible even when browsing Grid view.',
+                    title: isBg ? 'Покажи филмовата лента в решетката' : 'Show Filmstrip in Grid View',
+                    desc: isBg
+                      ? 'Запазва долната лента с миниатюри видима и при разглеждане в решетка.'
+                      : 'Keep the bottom thumbnail strip visible even when browsing Grid view.',
                   },
                 ] as const
               ).map((item) => (
@@ -506,7 +578,9 @@ export function SettingsModal({
 
               <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
                 <div className="flex justify-between">
-                  <span className="font-semibold">Default Grid Thumbnail Scale</span>
+                  <span className="font-semibold">
+                    {isBg ? 'Размер на миниатюрите по подразбиране' : 'Default Grid Thumbnail Scale'}
+                  </span>
                   <span className="font-mono text-cv-accent">{settings.thumbSize}px</span>
                 </div>
                 <input
@@ -521,7 +595,9 @@ export function SettingsModal({
 
               <div className="p-3 rounded-xl bg-cv-bg border border-cv-border space-y-2">
                 <div className="flex justify-between">
-                  <span className="font-semibold">Similar-Photo Duplicate Sensitivity (pHash)</span>
+                  <span className="font-semibold">
+                    {isBg ? 'Чувствителност за подобни снимки (pHash)' : 'Similar-Photo Duplicate Sensitivity (pHash)'}
+                  </span>
                   <span className="font-mono text-cv-accent">≤ {settings.defaultPhashThreshold}</span>
                 </div>
                 <input
@@ -532,11 +608,18 @@ export function SettingsModal({
                   onChange={(e) => update('defaultPhashThreshold', Number(e.target.value))}
                   className="w-full"
                 />
-                <div className="text-[10px] text-cv-muted">Lower = stricter near-duplicates; higher = finds more similar shots.</div>
+                <div className="text-[10px] text-cv-muted">
+                  {isBg
+                    ? 'По-ниско = по-строги почти еднакви снимки; по-високо = намира повече подобни кадри.'
+                    : 'Lower = stricter near-duplicates; higher = finds more similar shots.'}
+                </div>
                 {ignoredDupCount > 0 && (
                   <div className="pt-2 border-t border-cv-border/60 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] text-cv-muted">
-                      <strong className="text-cv-text">{ignoredDupCount}</strong> dismissed duplicate pair{ignoredDupCount === 1 ? '' : 's'} hidden from future scans.
+                      <strong className="text-cv-text">{ignoredDupCount}</strong>{' '}
+                      {isBg
+                        ? 'игнорирани двойки дубликати, скрити от бъдещи сканирания.'
+                        : `dismissed duplicate pair${ignoredDupCount === 1 ? '' : 's'} hidden from future scans.`}
                     </span>
                     <button
                       type="button"
@@ -551,14 +634,28 @@ export function SettingsModal({
                       className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-semibold text-cv-text disabled:opacity-50"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      {resettingIgnored ? 'Resetting…' : 'Reset Ignored'}
+                      {resettingIgnored
+                        ? isBg
+                          ? 'Нулиране…'
+                          : 'Resetting…'
+                        : isBg
+                          ? 'Нулирай игнорираните'
+                          : 'Reset Ignored'}
                     </button>
                   </div>
                 )}
               </div>
 
               <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] text-emerald-200 leading-relaxed">
-                <strong>Efficiency Active:</strong> Bounded 6-worker media server, max 2 concurrent image decodes, streaming thumbnail cache, pure-SQL analytics, zero backdrop-blur GPU passes, and 500-item paging keep RAM, GPU &amp; CPU usage minimal on laptops and USB drives.
+                {isBg ? (
+                  <>
+                    <strong>Оптимизацията е активна:</strong> Ограничен локален сървър, стрийминг кеш за миниатюри, чист SQL анализ и страниране по 500 снимки поддържат минимално натоварване на RAM, GPU и CPU.
+                  </>
+                ) : (
+                  <>
+                    <strong>Efficiency Active:</strong> Bounded 6-worker media server, max 2 concurrent image decodes, streaming thumbnail cache, pure-SQL analytics, zero backdrop-blur GPU passes, and 500-item paging keep RAM, GPU &amp; CPU usage minimal on laptops and USB drives.
+                  </>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -567,20 +664,21 @@ export function SettingsModal({
                     onClick={onReplayWalkthrough}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent/15 border border-cv-accent/45 text-cv-accent hover:bg-cv-accent/25 text-[11px] font-semibold"
                   >
-                    <BookOpen className="w-3.5 h-3.5" /> Replay Welcome Walkthrough
+                    <BookOpen className="w-3.5 h-3.5" />{' '}
+                    {isBg ? 'Повтори началния гид' : 'Replay Welcome Walkthrough'}
                   </button>
                 )}
                 <button
                   onClick={() => update('tourDismissed', false)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px]"
                 >
-                  Show Quick Start Banner Again
+                  {isBg ? 'Покажи лентата за бърз старт' : 'Show Quick Start Banner Again'}
                 </button>
                 <button
                   onClick={() => onChange(DEFAULT_SETTINGS)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reset to Defaults
+                  <RotateCcw className="w-3.5 h-3.5" /> {isBg ? 'Възстанови по подразбиране' : 'Reset to Defaults'}
                 </button>
               </div>
             </div>
@@ -688,10 +786,20 @@ export function SettingsModal({
                 <div className="p-4 rounded-xl bg-cv-bg border border-cv-border space-y-2.5">
                   <div>
                     <div className="font-semibold text-cv-text">
-                      Manual / Portable-Drive Update (From Local File)
+                      {isBg
+                        ? 'Ръчно / Преносимо обновяване (от локален файл)'
+                        : 'Manual / Portable-Drive Update (From Local File)'}
                     </div>
                     <p className="text-[11px] text-cv-muted mt-0.5 leading-relaxed">
-                      Already downloaded the latest release <code className="text-cv-text">.zip</code>, <code className="text-cv-text">.exe</code>, <code className="text-cv-text">.AppImage</code>, or <code className="text-cv-text">.dmg</code>? Point ChronoVault at it to update this copy in place and relaunch automatically.
+                      {isBg ? (
+                        <>
+                          Вече си изтеглил новия <code className="text-cv-text">.zip</code>, <code className="text-cv-text">.exe</code>, <code className="text-cv-text">.AppImage</code> или <code className="text-cv-text">.dmg</code>? Посочи файла и ChronoVault ще се обнови автоматично без загуба на данни.
+                        </>
+                      ) : (
+                        <>
+                          Already downloaded the latest release <code className="text-cv-text">.zip</code>, <code className="text-cv-text">.exe</code>, <code className="text-cv-text">.AppImage</code>, or <code className="text-cv-text">.dmg</code>? Point ChronoVault at it to update this copy in place and relaunch automatically.
+                        </>
+                      )}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -703,7 +811,7 @@ export function SettingsModal({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-accent/15 border border-cv-accent/45 hover:bg-cv-accent/25 text-[11px] font-semibold text-cv-accent disabled:opacity-50 transition"
                       >
                         <FolderOpen className="w-3.5 h-3.5" />
-                        Install Update from File (.zip / .exe)…
+                        {isBg ? 'Инсталирай от файл (.zip / .exe)…' : 'Install Update from File (.zip / .exe)…'}
                       </button>
                     )}
                     {onInstallUpdateFromFolder && !mac && (
@@ -714,7 +822,7 @@ export function SettingsModal({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-elevated border border-cv-border hover:border-cv-accent text-[11px] font-medium text-cv-text disabled:opacity-50 transition"
                       >
                         <FolderOpen className="w-3.5 h-3.5 text-cv-muted" />
-                        Install from Extracted Folder…
+                        {isBg ? 'Инсталирай от разархивирана папка…' : 'Install from Extracted Folder…'}
                       </button>
                     )}
                   </div>
@@ -724,16 +832,20 @@ export function SettingsModal({
               {/* Automatic 24h Check Toggle */}
               <div className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-cv-bg border border-cv-border">
                 <div>
-                  <div className="font-semibold text-cv-text">Check for New Versions Automatically</div>
+                  <div className="font-semibold text-cv-text">
+                    {isBg ? 'Автоматична проверка за нови версии' : 'Check for New Versions Automatically'}
+                  </div>
                   <div className="text-[11px] text-cv-muted mt-0.5">
-                    Checks once every 24h for new ChronoVault releases with zero telemetry or user data sent. Fails silently offline.
+                    {isBg
+                      ? 'Проверява веднъж на 24ч за нови версии без никаква телеметрия или лични данни. Работи тихо офлайн.'
+                      : 'Checks once every 24h for new ChronoVault releases with zero telemetry or user data sent. Fails silently offline.'}
                   </div>
                 </div>
                 <div className="pt-0.5">
                   <CvSwitch
                     checked={settings.checkForUpdates}
                     onChange={(checked) => update('checkForUpdates', checked)}
-                    ariaLabel="Check for New Versions Automatically"
+                    ariaLabel={isBg ? 'Автоматична проверка за нови версии' : 'Check for New Versions Automatically'}
                   />
                 </div>
               </div>
@@ -742,40 +854,66 @@ export function SettingsModal({
               <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2 text-[11px] text-emerald-200 leading-relaxed">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Zero data loss:</strong> Updating replaces only the app binary and never touches your <code className="text-emerald-100">vault/</code> folder (saved tags, favorites, collections, linked folders, thumbnails, and custom rules stay 100% intact).
+                  {isBg ? (
+                    <>
+                      <strong>Нулева загуба на данни:</strong> Обновяването сменя само приложението и никога не докосва папката <code className="text-emerald-100">vault/</code> (всички етикети, любими, колекции и свързани папки остават 100% запазени).
+                    </>
+                  ) : (
+                    <>
+                      <strong>Zero data loss:</strong> Updating replaces only the app binary and never touches your <code className="text-emerald-100">vault/</code> folder (saved tags, favorites, collections, linked folders, thumbnails, and custom rules stay 100% intact).
+                    </>
+                  )}
                 </span>
               </div>
             </div>
           )}
 
           {tab === 'feedback' && (
-            <FeedbackChangelogTab appVersion={appVersion ?? '2.10.14'} />
+            <FeedbackChangelogTab appVersion={appVersion ?? '2.10.15'} />
           )}
 
           {tab === 'vault' && (
             <div className="space-y-3">
               <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border space-y-1.5 font-mono text-[11px]">
                 {appVersion && (
-                  <div><span className="text-cv-muted">App Version: </span><span className="text-cv-accent font-semibold">v{appVersion}</span></div>
+                  <div><span className="text-cv-muted">{isBg ? 'Версия: ' : 'App Version: '}</span><span className="text-cv-accent font-semibold">v{appVersion}</span></div>
                 )}
-                <div><span className="text-cv-muted">Vault Root: </span>{status?.vaultRoot ?? '—'}</div>
-                <div><span className="text-cv-muted">Catalog DB: </span>{status?.catalogPath ?? '—'}</div>
-                <div><span className="text-cv-muted">Portable Mode: </span>{status?.portable ? 'Yes (drive-letter independent)' : 'Local'}</div>
-                <div><span className="text-cv-muted">Access: </span>{status?.readOnly ? 'Read-Only' : 'Read / Write'}</div>
-                <div><span className="text-cv-muted">Total Media: </span>{status?.totalPhotos ?? 0}</div>
-                <div><span className="text-cv-muted">Linked Folders: </span>{status?.linkedFolders?.length ?? 0}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Основна папка: ' : 'Vault Root: '}</span>{status?.vaultRoot ?? '—'}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Каталог (DB): ' : 'Catalog DB: '}</span>{status?.catalogPath ?? '—'}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Преносим режим: ' : 'Portable Mode: '}</span>{status?.portable ? (isBg ? 'Да (независим от буквата на диска)' : 'Yes (drive-letter independent)') : isBg ? 'Локален' : 'Local'}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Достъп: ' : 'Access: '}</span>{status?.readOnly ? (isBg ? 'Само за четене' : 'Read-Only') : isBg ? 'Четене / Запис' : 'Read / Write'}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Общо файлове: ' : 'Total Media: '}</span>{status?.totalPhotos ?? 0}</div>
+                <div><span className="text-cv-muted">{isBg ? 'Свързани папки: ' : 'Linked Folders: '}</span>{status?.linkedFolders?.length ?? 0}</div>
               </div>
 
               {/* Link-Only Non-Destructive Mode explanation */}
               <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 flex items-start gap-2.5 text-[11px]">
                 <Link2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-emerald-300">Link-Only Non-Destructive Mode</div>
+                  <div className="font-semibold text-emerald-300">
+                    {isBg ? 'Неразрушителен режим (Само връзки)' : 'Link-Only Non-Destructive Mode'}
+                  </div>
                   <p className="text-cv-muted mt-0.5 leading-relaxed">
-                    ChronoVault only <strong>links, indexes, tags, marks, browses, and exports</strong> your media. Zero files are ever copied into the app, moved on disk, or deleted when you unlink a folder.
+                    {isBg ? (
+                      <>
+                        ChronoVault само <strong>свързва, индексира, етикира и подрежда</strong> твоите снимки. Нула файла се копират, местят или трият при премахване на връзка към папка.
+                      </>
+                    ) : (
+                      <>
+                        ChronoVault only <strong>links, indexes, tags, marks, browses, and exports</strong> your media. Zero files are ever copied into the app, moved on disk, or deleted when you unlink a folder.
+                      </>
+                    )}
                   </p>
                   <p className="text-cv-muted mt-1 leading-relaxed">
-                    <strong className="text-cv-text">Portable Drive Tip:</strong> Keep all your photo folders inside one main folder (e.g. <code className="text-cv-text">AllPhotos/</code>) on the same drive as ChronoVault. Linking that single main folder indexes every nested subfolder automatically and stays connected even when Windows changes the drive letter (<code className="text-cv-text">E:\</code> → <code className="text-cv-text">G:\</code>).
+                    {isBg ? (
+                      <>
+                        <strong className="text-cv-text">Съвет за USB диск:</strong> Дръж папките със снимки в една обща папка на същия диск с ChronoVault — всичко остава свързано дори при смяна на буквата на диска (<code className="text-cv-text">E:\</code> → <code className="text-cv-text">G:\</code>).
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-cv-text">Portable Drive Tip:</strong> Keep all your photo folders inside one main folder (e.g. <code className="text-cv-text">AllPhotos/</code>) on the same drive as ChronoVault. Linking that single main folder indexes every nested subfolder automatically and stays connected even when Windows changes the drive letter (<code className="text-cv-text">E:\</code> → <code className="text-cv-text">G:\</code>).
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -784,9 +922,19 @@ export function SettingsModal({
               {onOpenSync && (
                 <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/35 flex flex-wrap items-center justify-between gap-3 text-[11px]">
                   <div className="max-w-md">
-                    <div className="font-semibold text-sky-400">Sync Metadata Between Vaults (PC ↔ SSD / HDD)</div>
+                    <div className="font-semibold text-sky-400">
+                      {isBg ? 'Синхронизиране между каталози (PC ↔ SSD / HDD)' : 'Sync Metadata Between Vaults (PC ↔ SSD / HDD)'}
+                    </div>
                     <p className="text-cv-muted mt-0.5 leading-relaxed">
-                      Copies your <strong>tags, favorites, and collections</strong> between two separate ChronoVault catalogs (for example, merging changes made on a laptop with your portable SSD backup). Uses file content hashes (SHA-256) so it never copies or moves photos.
+                      {isBg ? (
+                        <>
+                          Копира твоите <strong>етикети, любими и колекции</strong> между два каталога на ChronoVault чрез SHA-256 хешове, без да копира самите снимки.
+                        </>
+                      ) : (
+                        <>
+                          Copies your <strong>tags, favorites, and collections</strong> between two separate ChronoVault catalogs (for example, merging changes made on a laptop with your portable SSD backup). Uses file content hashes (SHA-256) so it never copies or moves photos.
+                        </>
+                      )}
                     </p>
                   </div>
                   <button
@@ -796,13 +944,21 @@ export function SettingsModal({
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 font-semibold shrink-0"
                   >
-                    <ArrowLeftRight className="w-3.5 h-3.5" /> Open Sync Vault
+                    <ArrowLeftRight className="w-3.5 h-3.5" /> {isBg ? 'Отвори Синхронизиране' : 'Open Sync Vault'}
                   </button>
                 </div>
               )}
 
               <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-100">
-                <strong>USB / SSD Drive Tip (SanDisk, LaCie, Samsung):</strong> Always close ChronoVault before safely ejecting the drive so SQLite flushes its journal cleanly. No photo-editing code is included — your originals are never modified.
+                {isBg ? (
+                  <>
+                    <strong>Съвет за USB / SSD дискове:</strong> Винаги затваряй ChronoVault преди безопасно изваждане на диска. Приложението не съдържа фото-редактор — оригиналните снимки никога не се променят.
+                  </>
+                ) : (
+                  <>
+                    <strong>USB / SSD Drive Tip (SanDisk, LaCie, Samsung):</strong> Always close ChronoVault before safely ejecting the drive so SQLite flushes its journal cleanly. No photo-editing code is included — your originals are never modified.
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -818,10 +974,18 @@ export function SettingsModal({
                   <div>
                     <div className="font-semibold text-cv-text flex items-center gap-1.5">
                       <Keyboard className="w-3.5 h-3.5 text-cv-accent" />
-                      Custom Keyboard Shortcuts
+                      {isBg ? 'Персонализирани клавишни комбинации' : 'Custom Keyboard Shortcuts'}
                     </div>
                     <p className="text-[11px] text-cv-muted mt-0.5">
-                      Click any shortcut to record a new key or combo (e.g. <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">F</kbd>, <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">{mac ? '⌘K' : 'Ctrl+K'}</kbd>). Press <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">Esc</kbd> to cancel.
+                      {isBg ? (
+                        <>
+                          Натисни клавиш, за да запишеш нова комбинация (напр. <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">F</kbd>, <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">{mac ? '⌘K' : 'Ctrl+K'}</kbd>). Натисни <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">Esc</kbd> за отказ.
+                        </>
+                      ) : (
+                        <>
+                          Click any shortcut to record a new key or combo (e.g. <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">F</kbd>, <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">{mac ? '⌘K' : 'Ctrl+K'}</kbd>). Press <kbd className="px-1 py-0.5 rounded bg-cv-elevated border border-cv-border font-mono text-[10px]">Esc</kbd> to cancel.
+                        </>
+                      )}
                     </p>
                   </div>
                   <button
@@ -830,12 +994,12 @@ export function SettingsModal({
                     onClick={() => {
                       setRecordingId(null);
                       update('hotkeys', { ...DEFAULT_HOTKEYS });
-                      setHotkeyNotice('All shortcuts reset to defaults.');
+                      setHotkeyNotice(isBg ? 'Всички клавишни комбинации са нулирани.' : 'All shortcuts reset to defaults.');
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cv-elevated border border-cv-border text-[11px] font-semibold text-cv-text hover:bg-cv-border/60 disabled:opacity-45 disabled:pointer-events-none transition"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    Reset All to Defaults
+                    {isBg ? 'Нулирай всички' : 'Reset All to Defaults'}
                   </button>
                 </div>
 
@@ -895,7 +1059,7 @@ export function SettingsModal({
                                   }`}
                                 >
                                   {isRecording ? (
-                                    <span>Press key…</span>
+                                    <span>{isBg ? 'Натисни клавиш…' : 'Press key…'}</span>
                                   ) : (
                                     parts.map((p, idx) => (
                                       <span key={`${p}-${idx}`} className="px-1 rounded bg-cv-panel border border-cv-border/80">
@@ -923,7 +1087,7 @@ export function SettingsModal({
             onClick={onClose}
             className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-cv-accent text-white hover:brightness-110"
           >
-            Done
+            {isBg ? 'Готово' : 'Done'}
           </button>
         </div>
       </div>

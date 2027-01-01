@@ -126,10 +126,22 @@ export interface ChangelogRelease {
 
 export const APP_CHANGELOG: ChangelogRelease[] = [
   {
-    version: '2.10.14',
+    version: '2.10.15',
     date: '2027-01-01',
     badgeEn: 'Latest',
     badgeBg: 'Текуща',
+    itemsEn: [
+      'Completed 100% Bulgarian (BG) translation across every section in Settings (Preferences, Updates, Vault Info, and Keyboard Shortcuts).',
+      'Simplified themes to 1 crisp Light theme (Gallery Paper) and 1 calibrated Dark theme (Obsidian Darkroom), automatically migrating legacy dark presets.',
+    ],
+    itemsBg: [
+      'Пълен 100% превод на български език във всички секции на Настройки (Предпочитания, Обновления, Информация за каталога и Клавишни комбинации).',
+      'Опростени теми до 1 светла тема (Gallery Paper) и 1 тъмна тема (Obsidian Darkroom) с автоматична миграция.',
+    ],
+  },
+  {
+    version: '2.10.14',
+    date: '2027-01-01',
     itemsEn: [
       'Added In-App Changelog & Interactive Feedback Hub: Request a Change or Report a Bug (with screenshots) straight from Settings.',
       'Added Post-Cleanup "Space Freed" Celebration Card & Lifetime Space Saved counter after emptying Trash.',

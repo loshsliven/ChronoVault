@@ -1,7 +1,7 @@
 import type { GridGroupMode } from '@chronovault/contracts';
 import { DEFAULT_HOTKEYS, normalizeHotkeys, type HotkeyMap } from './hotkeys';
 
-export type ThemeMode = 'light' | 'obsidian' | 'slate' | 'warm';
+export type ThemeMode = 'light' | 'obsidian';
 export type AccentKey = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan';
 
 export interface ThemePresetMeta {
@@ -26,20 +26,6 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     desc: 'True neutral charcoal for color accuracy',
     isDark: true,
     swatches: { bg: '#0c0d10', rail: '#131519', panel: '#181b21', text: '#eceef2' },
-  },
-  {
-    id: 'slate',
-    label: 'Midnight Slate',
-    desc: 'Classic deep blue-slate studio',
-    isDark: true,
-    swatches: { bg: '#0b0e14', rail: '#11151d', panel: '#161b25', text: '#ebeff6' },
-  },
-  {
-    id: 'warm',
-    label: 'Warm Film',
-    desc: 'Subtle espresso darkroom undertones',
-    isDark: true,
-    swatches: { bg: '#12100e', rail: '#1a1714', panel: '#221e1a', text: '#f2ece4' },
   },
 ];
 
@@ -226,7 +212,7 @@ export function loadSettings(): AppSettings {
       hotkeys: normalizeHotkeys(parsed.hotkeys),
     };
     const rawTheme = parsed.theme as string | undefined;
-    if (rawTheme === 'dark') {
+    if (rawTheme === 'dark' || rawTheme === 'slate' || rawTheme === 'warm') {
       migrated.theme = 'obsidian';
     }
     // One-time v1.7 upgrade: enable fast 400px packed thumbnails for existing installs to drop RAM 1.5GB -> ~200MB

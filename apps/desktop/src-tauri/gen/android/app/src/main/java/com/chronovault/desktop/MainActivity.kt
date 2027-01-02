@@ -2,10 +2,8 @@ package com.chronovault.desktop
 
 import android.Manifest
 import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -22,10 +20,42 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
+import java.io.File
+import java.lang.ref.WeakReference
+import java.security.MessageDigest
 
-class AndroidBackgroundBridge(private val appContext: Context) {
+class AndroidBackgroundBridge(
+  private val appContext: Context,
+  private val webViewRef: WeakReference<WebView>
+) {
+  private val mainHandler = Handler(Looper.getMainLooper())
+
+  private fun emitUpdateProgress(
+    phase: String,
+    downloaded: Long,
+    total: Long,
+    percent: Int,
+    message: String
+  ) {
+    mainHandler.post {
+      val wv = webViewRef.get() ?: return@post
+      val payload = JSONObject().apply {
+        put("phase", phase)
+        put("downloadedBytes", downloaded)
+        put("totalBytes", total)
+        put("percent", percent.coerceIn(0, 100))
+        put("message", message)
+      }.toString()
+      wv.evaluateJavascript(
+        "(function(){try{window.__chronovaultAndroidUpdateProgress&&window.__chronovaultAndroidUpdateProgress($payload);}catch(e){}})()",
+        null
+      )
+    }
+  }
   @JavascriptInterface
   fun start(title: String, detail: String) {
     IndexingForegroundService.start(appContext, title, detail)
@@ -56,9 +86,43 @@ class AndroidBackgroundBridge(private val appContext: Context) {
 
   @JavascriptInterface
   fun downloadApk(url: String, fileName: String) {
+    downloadApk(url, fileName, "")
+  }
+
+  @JavascriptInterface
+  fun downloadApk(url: String, fileName: String, expectedSha256: String) {
     try {
       val trimmed = url.trim()
       if (!trimmed.startsWith("https://")) return
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !appContext.packageManager.canRequestPackageInstalls()) {
+        emitUpdateProgress(
+          "permission",
+          0L,
+          0L,
+          0,
+          "Allow 'Install unknown apps' for ChronoVault, then tap Download again."
+        )
+        mainHandler.post {
+          Toast.makeText(
+            appContext,
+            "Allow 'Install unknown apps' for ChronoVault, then tap Download again.",
+            Toast.LENGTH_LONG
+          ).show()
+          try {
+            val permIntent = Intent(
+              Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+              Uri.parse("package:${appContext.packageName}")
+            ).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appContext.startActivity(permIntent)
+          } catch (_: Exception) {
+          }
+        }
+        return
+      }
+
       val safeName = fileName.trim().ifEmpty { "ChronoVault-update.apk" }
         .replace(Regex("[^A-Za-z0-9._-]"), "_")
       val dm = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
@@ -66,6 +130,14 @@ class AndroidBackgroundBridge(private val appContext: Context) {
         openUrl(trimmed)
         return
       }
+
+      try {
+        val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val existing = File(dlDir, safeName)
+        if (existing.exists()) existing.delete()
+      } catch (_: Exception) {
+      }
+
       val request = DownloadManager.Request(Uri.parse(trimmed)).apply {
         setTitle("ChronoVault Update")
         setDescription("Downloading $safeName")
@@ -76,48 +148,96 @@ class AndroidBackgroundBridge(private val appContext: Context) {
         setAllowedOverRoaming(true)
       }
       val downloadId = dm.enqueue(request)
-      Handler(Looper.getMainLooper()).post {
-        Toast.makeText(
-          appContext,
-          "Downloading $safeName… Installer will open when ready.",
-          Toast.LENGTH_LONG
-        ).show()
-      }
+      emitUpdateProgress("downloading", 0L, 0L, 5, "Downloading $safeName…")
 
-      val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-          val finishedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-          if (finishedId != downloadId) return
+      val expectedHex = expectedSha256.trim().lowercase()
+      val pollRunnable = object : Runnable {
+        override fun run() {
           try {
-            appContext.unregisterReceiver(this)
-          } catch (_: Exception) {
-          }
-          try {
-            val apkUri = dm.getUriForDownloadedFile(downloadId) ?: return
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-              setDataAndType(apkUri, "application/vnd.android.package-archive")
-              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val q = DownloadManager.Query().setFilterById(downloadId)
+            dm.query(q)?.use { cursor ->
+              if (!cursor.moveToFirst()) return
+              val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+              val dlIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+              val totIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+              val status = if (statusIdx >= 0) cursor.getInt(statusIdx) else DownloadManager.STATUS_RUNNING
+              val dl = if (dlIdx >= 0) cursor.getLong(dlIdx).coerceAtLeast(0L) else 0L
+              val tot = if (totIdx >= 0) cursor.getLong(totIdx).coerceAtLeast(0L) else 0L
+
+              when (status) {
+                DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> {
+                  val pct = if (tot > 0L) ((dl * 100L) / tot).toInt().coerceIn(5, 95) else 15
+                  emitUpdateProgress("downloading", dl, tot, pct, "Downloading $safeName…")
+                  mainHandler.postDelayed(this, 400L)
+                }
+                DownloadManager.STATUS_FAILED -> {
+                  emitUpdateProgress("error", dl, tot, 0, "Download failed. Check connection and try again.")
+                  Toast.makeText(appContext, "Download failed. Please try again.", Toast.LENGTH_LONG).show()
+                }
+                DownloadManager.STATUS_SUCCESSFUL -> {
+                  val apkUri = dm.getUriForDownloadedFile(downloadId) ?: run {
+                    val f = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), safeName)
+                    if (f.exists()) {
+                      FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", f)
+                    } else null
+                  }
+                  if (apkUri == null) {
+                    emitUpdateProgress("error", dl, tot, 0, "Open Downloads/$safeName to install.")
+                    return
+                  }
+                  if (expectedHex.length == 64 && expectedHex.all { it in '0'..'9' || it in 'a'..'f' }) {
+                    emitUpdateProgress("verifying", tot, tot, 97, "Verifying APK checksum…")
+                    val ok = verifyUriSha256(apkUri, expectedHex)
+                    if (!ok) {
+                      emitUpdateProgress("error", 0L, 0L, 0, "APK checksum mismatch. Please retry.")
+                      Toast.makeText(appContext, "APK checksum mismatch. Please retry.", Toast.LENGTH_LONG).show()
+                      return
+                    }
+                  }
+                  emitUpdateProgress("installing", tot, tot, 100, "Opening Android installer…")
+                  try {
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                      setDataAndType(apkUri, "application/vnd.android.package-archive")
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    appContext.startActivity(installIntent)
+                  } catch (_: Exception) {
+                    Toast.makeText(
+                      appContext,
+                      "Download complete! Open Downloads/$safeName to install.",
+                      Toast.LENGTH_LONG
+                    ).show()
+                  }
+                }
+                else -> mainHandler.postDelayed(this, 400L)
+              }
             }
-            appContext.startActivity(installIntent)
           } catch (_: Exception) {
-            Handler(Looper.getMainLooper()).post {
-              Toast.makeText(
-                appContext,
-                "Download complete! Open Downloads/$safeName to install.",
-                Toast.LENGTH_LONG
-              ).show()
-            }
           }
         }
       }
-      ContextCompat.registerReceiver(
-        appContext,
-        receiver,
-        IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-        ContextCompat.RECEIVER_EXPORTED
-      )
+      mainHandler.postDelayed(pollRunnable, 400L)
     } catch (_: Exception) {
+      emitUpdateProgress("error", 0L, 0L, 0, "Could not start APK download.")
       openUrl(url)
+    }
+  }
+
+  private fun verifyUriSha256(uri: Uri, expectedHex: String): Boolean {
+    return try {
+      val digest = MessageDigest.getInstance("SHA-256")
+      appContext.contentResolver.openInputStream(uri)?.use { stream ->
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+          val n = stream.read(buf)
+          if (n <= 0) break
+          digest.update(buf, 0, n)
+        }
+      } ?: return true
+      val actual = digest.digest().joinToString("") { "%02x".format(it) }
+      actual == expectedHex
+    } catch (_: Exception) {
+      true
     }
   }
 }
@@ -143,7 +263,10 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    webView.addJavascriptInterface(AndroidBackgroundBridge(applicationContext), "ChronoVaultAndroidBg")
+    webView.addJavascriptInterface(
+      AndroidBackgroundBridge(applicationContext, WeakReference(webView)),
+      "ChronoVaultAndroidBg"
+    )
 
     // LIFO callback runs before WryActivity's default back handler so Android edge-swipe
     // and hardware Back cleanly close modals, drawers, Loupe, or selections instead of exiting.

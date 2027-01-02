@@ -1308,7 +1308,10 @@ export function App() {
       if (checkingUpdate) return;
       if (manual) setCheckingUpdate(true);
       try {
-        const res = await checkForAppUpdate({ force: manual });
+        const res = await checkForAppUpdate({
+          force: manual,
+          staleAfterMs: manual ? undefined : 6 * 60 * 60 * 1000,
+        });
         if (!res) {
           if (manual) {
             showToast('Could not reach update server (offline or unavailable).', 'info');
@@ -1358,9 +1361,26 @@ export function App() {
     };
   }, [showToast]);
 
-  // Listen to backend self-updater download/apply progress
+  // Listen to backend self-updater download/apply progress (Desktop Tauri + Android DownloadManager)
   useEffect(() => {
-    if (!isTauriRuntime()) return;
+    const win = window as unknown as {
+      __chronovaultAndroidUpdateProgress?: (payload: UpdateProgressPayload) => void;
+    };
+    win.__chronovaultAndroidUpdateProgress = (payload: UpdateProgressPayload) => {
+      setUpdateProgress(payload);
+      if (payload.phase === 'error' || payload.phase === 'permission') {
+        setUpdatingApp(false);
+        showToast(payload.message, payload.phase === 'error' ? 'error' : 'info');
+      } else if (payload.phase === 'installing') {
+        setUpdatingApp(false);
+        setAvailableUpdate(null);
+      }
+    };
+    if (!isTauriRuntime()) {
+      return () => {
+        delete win.__chronovaultAndroidUpdateProgress;
+      };
+    }
     let unlisten: (() => void) | null = null;
     void listen<UpdateProgressPayload>('update-progress', (ev) => {
       setUpdateProgress(ev.payload);
@@ -1368,14 +1388,48 @@ export function App() {
       unlisten = fn;
     });
     return () => {
+      delete win.__chronovaultAndroidUpdateProgress;
       if (unlisten) unlisten();
     };
-  }, []);
+  }, [showToast]);
+
+  // Re-check for updates on foreground resume when >6h stale
+  useEffect(() => {
+    if (!settings.checkForUpdates) return;
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        void handleCheckForUpdates(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [handleCheckForUpdates, settings.checkForUpdates]);
 
   const handleAutoInstallUpdate = useCallback(
     async (upd: UpdateCheckResult) => {
       if (updatingApp) return;
-      if (!isTauriRuntime() || upd.platformKey === 'android') {
+      if (upd.platformKey === 'android') {
+        await cvClient.flushVault().catch(() => {});
+        setUpdatingApp(true);
+        setUpdateProgress({
+          phase: 'downloading',
+          downloadedBytes: 0,
+          totalBytes: upd.sizeBytes || 0,
+          percent: 5,
+          message: 'Starting APK download…',
+        });
+        const started = cvClient.downloadAndroidApk(upd.downloadUrl, upd.fileName, upd.sha256);
+        if (!started) {
+          setUpdatingApp(false);
+          setUpdateProgress(null);
+          void cvClient.openExternalUrl(upd.downloadUrl).catch(() => {
+            showToast('Could not open browser for download.', 'error');
+          });
+          setAvailableUpdate(null);
+        }
+        return;
+      }
+      if (!isTauriRuntime()) {
         void cvClient.openExternalUrl(upd.downloadUrl).catch(() => {
           showToast('Could not open browser for download.', 'error');
         });
@@ -1391,7 +1445,11 @@ export function App() {
         message: 'Downloading update…',
       });
       try {
-        const res = await cvClient.downloadAndInstallUpdate(upd.downloadUrl, upd.fileName);
+        const res = await cvClient.downloadAndInstallUpdate(
+          upd.downloadUrl,
+          upd.fileName,
+          upd.sha256 || undefined,
+        );
         showToast(res.message, 'success');
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -4187,6 +4245,7 @@ export function App() {
                 setSettingsInitialTab('prefs');
                 setSettingsOpen(true);
               }}
+              onCheckUpdates={() => void handleCheckForUpdates(true)}
               onCurate={(ids, patch) => void handleCurate(ids, patch, false)}
               onAddTag={(ids, tag) => void handleAddTag(ids, tag, false)}
               onRemoveTag={(ids, tag) => void handleRemoveTag(ids, tag, false)}

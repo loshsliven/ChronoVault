@@ -97,7 +97,7 @@ export function UpdateModal({
               <div className="flex items-center justify-between text-[11px]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-cv-text">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-cv-accent" />
-                  {progress?.message || 'Preparing update…'}
+                  {progress?.message || t('update.preparing')}
                 </span>
                 {progress && progress.totalBytes > 0 && (
                   <span className="font-mono text-cv-muted">
@@ -130,8 +130,8 @@ export function UpdateModal({
                   )}
                   <span>
                     {updating
-                      ? 'Updating ChronoVault…'
-                      : `Download & Install Now${update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}`}
+                      ? t('update.updating')
+                      : `${t('update.installNow')}${update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}`}
                   </span>
                 </button>
                 <div className="grid grid-cols-2 gap-2">
@@ -143,7 +143,7 @@ export function UpdateModal({
                     className="py-2 px-3 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-medium inline-flex items-center justify-center gap-1.5 text-[11px] transition disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download File Only</span>
+                    <span>{t('update.downloadFileOnly')}</span>
                   </button>
                   {onInstallFromFile && (
                     <button
@@ -154,7 +154,7 @@ export function UpdateModal({
                       className="py-2 px-3 rounded-xl bg-cv-elevated border border-cv-border hover:border-cv-accent text-cv-text font-medium inline-flex items-center justify-center gap-1.5 text-[11px] transition disabled:opacity-50"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
-                      <span>Install from File…</span>
+                      <span>{t('update.installFromFile')}</span>
                     </button>
                   )}
                 </div>
@@ -163,13 +163,19 @@ export function UpdateModal({
               <>
                 <button
                   type="button"
-                  onClick={() => onDownload(update.downloadUrl)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-sm transition"
+                  disabled={updating}
+                  onClick={() => (onAutoInstall ? onAutoInstall(update) : onDownload(update.downloadUrl))}
+                  className="w-full py-2.5 px-4 rounded-xl bg-cv-accent text-white font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-60"
                 >
-                  <Download className="w-4 h-4" />
+                  {updating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
                   <span>
-                    {t('update.downloadFor')} {update.platformLabel}
-                    {update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}
+                    {updating
+                      ? t('update.updating')
+                      : `${t('update.downloadFor')} ${update.platformLabel}${update.sizeBytes > 0 ? ` · ${formatBytesCompact(update.sizeBytes)}` : ''}`}
                   </span>
                 </button>
                 {isAndroid && (

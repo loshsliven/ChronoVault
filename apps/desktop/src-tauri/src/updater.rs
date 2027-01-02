@@ -272,6 +272,41 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), IpcError> {
     Ok(())
 }
 
+#[cfg(not(target_os = "android"))]
+fn verify_sha256(path: &Path, expected_hex: &str) -> Result<(), IpcError> {
+    use sha2::{Digest, Sha256};
+    let expected = expected_hex.trim().to_ascii_lowercase();
+    if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(());
+    }
+    let mut file = fs::File::open(path).map_err(|e| {
+        IpcError::io_conflict(format!("Cannot open downloaded update for verification: {e}"), None)
+    })?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).map_err(|e| {
+            IpcError::io_conflict(format!("Failed reading downloaded update: {e}"), None)
+        })?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    let actual: String = hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    if actual != expected {
+        let _ = fs::remove_file(path);
+        return Err(IpcError::invalid_rule(
+            "Downloaded update failed SHA-256 integrity check. Please try again or use Download File Only.",
+        ));
+    }
+    Ok(())
+}
+
 /// Downloads an update package from an allowlisted HTTPS URL into a temporary directory
 /// using the OS's native `curl` (pre-installed on Windows 10/11, macOS, and Linux) so it respects
 /// system proxies/certificates with zero extra native TLS binary bloat.
@@ -280,6 +315,7 @@ pub fn download_update_to_temp(
     app: &AppHandle,
     url: &str,
     file_name: Option<&str>,
+    expected_sha256: Option<&str>,
 ) -> Result<PathBuf, IpcError> {
     if !is_allowed_download_url(url) {
         return Err(IpcError::invalid_rule(
@@ -370,10 +406,13 @@ pub fn download_update_to_temp(
     emit_progress(
         app,
         "verifying",
-        75,
+        45,
         100,
-        "Verifying update package…",
+        "Verifying update checksum…",
     );
+    if let Some(sha) = expected_sha256 {
+        verify_sha256(&dest, sha)?;
+    }
 
     Ok(dest)
 }
@@ -625,6 +664,7 @@ where
                 .status()
                 .map_err(|e| IpcError::io_conflict(format!("Failed mounting DMG: {e}"), None))?;
             if !status.success() {
+                let _ = fs::remove_dir_all(&stage_dir);
                 return Err(IpcError::invalid_rule("Could not mount the selected .dmg image."));
             }
             let dmg_app = mount_point.join("ChronoVault.app");
@@ -636,10 +676,17 @@ where
             let _ = std::process::Command::new("hdiutil")
                 .args(["detach", "-quiet", &mount_point.to_string_lossy()])
                 .status();
-            copy_res?;
+            if let Err(err) = copy_res {
+                let _ = fs::remove_dir_all(&stage_dir);
+                return Err(err);
+            }
         } else if ext == "app" && source_path.is_dir() {
-            copy_dir_recursive(source_path, &staged_app)?;
+            if let Err(err) = copy_dir_recursive(source_path, &staged_app) {
+                let _ = fs::remove_dir_all(&stage_dir);
+                return Err(err);
+            }
         } else {
+            let _ = fs::remove_dir_all(&stage_dir);
             return Err(IpcError::invalid_rule(
                 "Please select a ChronoVault .dmg image or ChronoVault.app bundle.",
             ));

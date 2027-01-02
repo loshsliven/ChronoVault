@@ -272,11 +272,36 @@ async function handleGetRelease() {
     const version = String(rel.tag_name || '').replace(/^v/, '');
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
     const pick = (re) => assets.find((a) => re.test(a.name || ''));
+    const shaAsset = pick(/^SHA256SUMS\.txt$/i);
+    const shaMap = {};
+    if (shaAsset && shaAsset.browser_download_url) {
+      try {
+        const sRes = await fetch(shaAsset.browser_download_url, {
+          headers: { 'User-Agent': 'ChronoVault-Worker' },
+          cf: { cacheTtl: 120, cacheEverything: true },
+        });
+        if (sRes.ok) {
+          const text = await sRes.text();
+          for (const line of text.split(/\r?\n/)) {
+            const m = line.trim().match(/^([a-fA-F0-9]{64})\s+\*?(.+)$/);
+            if (m) shaMap[m[2].trim()] = m[1].toLowerCase();
+          }
+        }
+      } catch (_) {}
+    }
     const win = pick(/win.*\.zip$/i);
     const mac = pick(/macos.*\.dmg$/i);
     const lin = pick(/linux.*\.AppImage$/i);
     const and = pick(/android.*\.apk$/i);
-    const fmt = (a) => (a ? { url: a.browser_download_url, sizeBytes: a.size, fileName: a.name } : null);
+    const fmt = (a) =>
+      a
+        ? {
+            url: a.browser_download_url,
+            sizeBytes: a.size,
+            fileName: a.name,
+            sha256: shaMap[a.name] || '',
+          }
+        : null;
     return json(
       {
         available: true,

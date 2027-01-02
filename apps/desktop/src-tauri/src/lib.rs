@@ -1176,10 +1176,11 @@ async fn download_and_install_update(
     state: State<'_, AppState>,
     url: String,
     file_name: Option<String>,
+    expected_sha256: Option<String>,
 ) -> Result<updater::UpdateApplyResult, IpcError> {
     #[cfg(target_os = "android")]
     {
-        let _ = (app, state, url, file_name);
+        let _ = (app, state, url, file_name, expected_sha256);
         return Err(IpcError::invalid_rule(
             "On Android, download the .apk in your browser and tap it to update in place (do not uninstall first).",
         ));
@@ -1190,7 +1191,12 @@ async fn download_and_install_update(
         let vault_root_lock = Arc::clone(&state.vault_root);
         let current_exe = effective_exe_path();
         tauri::async_runtime::spawn_blocking(move || {
-            let downloaded = updater::download_update_to_temp(&app, &url, file_name.as_deref())?;
+            let downloaded = updater::download_update_to_temp(
+                &app,
+                &url,
+                file_name.as_deref(),
+                expected_sha256.as_deref(),
+            )?;
             updater::apply_update_from_local_path(
                 &app,
                 &engine_arc,

@@ -20,6 +20,7 @@ chronovault-engine = { path = "../../../crates/engine" }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
 
 [profile.release]
 strip = true

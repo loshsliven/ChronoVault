@@ -14,6 +14,7 @@ import {
   Link2,
   Menu,
   Plus,
+  RefreshCw,
   RotateCcw,
   Settings,
   SlidersHorizontal,
@@ -50,6 +51,7 @@ interface MobileActionDockProps {
   onOpenLinkFolders: () => void;
   onOpenDashboard: () => void;
   onOpenSettings: () => void;
+  onCheckUpdates?: () => void;
   onCurate: (ids: number[], patch: { flag?: PhotoFlag; rating?: number }) => void;
   onAddTag: (ids: number[], tag: string) => void;
   onRemoveTag: (ids: number[], tag: string) => void;
@@ -83,6 +85,7 @@ export function MobileActionDock({
   onOpenLinkFolders,
   onOpenDashboard,
   onOpenSettings,
+  onCheckUpdates,
   onCurate,
   onAddTag,
   onRemoveTag,
@@ -285,6 +288,20 @@ export function MobileActionDock({
                 <BarChart3 className="w-5 h-5 text-cv-muted shrink-0" />
                 <span>{t('more.stats')}</span>
               </button>
+
+              {onCheckUpdates && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeSheet(null);
+                    onCheckUpdates();
+                  }}
+                  className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-cv-bg border border-cv-border text-cv-text font-medium flex items-center gap-3"
+                >
+                  <RefreshCw className="w-5 h-5 text-sky-400 shrink-0" />
+                  <span>{t('more.checkUpdates')}</span>
+                </button>
+              )}
 
               <button
                 type="button"

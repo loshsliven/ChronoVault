@@ -122,10 +122,6 @@ pub fn open_vault_db(vault_root: &Path) -> EngineResult<DbHandle> {
             .unwrap_or_else(|_| "unknown".to_string());
         if check.eq_ignore_ascii_case("ok") {
             wal_recovered = true;
-            warning = Some(
-                "Previous WAL journal was present and verified cleanly (unclean unplug recovery)."
-                    .to_string(),
-            );
         } else {
             warning = Some(format!(
                 "SQLite quick_check reported '{check}'; review vault backups before batch moves."

@@ -75,7 +75,7 @@ interface AndroidBgBridge {
   update: (title: string, detail: string, current: number, total: number) => void;
   stop: () => void;
   openUrl?: (url: string) => void;
-  downloadApk?: (url: string, fileName: string) => void;
+  downloadApk?: (url: string, fileName: string, expectedSha256?: string) => void;
 }
 
 let androidBgRefCount = 0;
@@ -2226,9 +2226,23 @@ export const cvClient = {
     throw new Error('Self-update is only available in the desktop app.');
   },
 
+  downloadAndroidApk(url: string, fileName: string, expectedSha256?: string): boolean {
+    const bridge = getAndroidBgBridge();
+    if (bridge?.downloadApk) {
+      try {
+        bridge.downloadApk(url, fileName, expectedSha256 ?? '');
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  },
+
   async downloadAndInstallUpdate(
     url: string,
     fileName?: string,
+    expectedSha256?: string,
   ): Promise<{
     restarting: boolean;
     targetPath: string;
@@ -2237,7 +2251,7 @@ export const cvClient = {
     if (isTauriRuntime()) {
       return invoke<{ restarting: boolean; targetPath: string; message: string }>(
         'download_and_install_update',
-        { url, fileName: fileName ?? null },
+        { url, fileName: fileName ?? null, expectedSha256: expectedSha256 ?? null },
       );
     }
     throw new Error('Automatic update is only available in the desktop app.');

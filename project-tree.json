@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.11.0 Released — Quick Clean & Space Saver (Largest Files, Android 1-Tap Action Home, Month Swipe Clean & Android Polish)",
+  "phase": "v2.11.1 Released — Silent WAL Recovery & Cross-Platform Auto-Updater Upgrade (SHA-256 + Android Progress)",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -67,8 +67,8 @@
     },
     {
       "category": "Downloads",
-      "label": "Android APK (v2.11.0 arm64)",
-      "path": "release/ChronoVault-v2.11.0-android-arm64.apk",
+      "label": "Android APK (v2.11.1 arm64)",
+      "path": "release/ChronoVault-v2.11.1-android-arm64.apk",
       "note": "Latest v2.11.0 Android APK with 1-Tap Action Home, Quick Month Swipe Clean, Largest Files bucket, smooth thumbnail fade-ins & 100% EN + BG localization."
     },
     {
@@ -129,7 +129,7 @@
       "bash scripts/verify-no-editing.sh",
       "npm run build",
       "node scripts/verify-site-parity.mjs",
-      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.11.0"
+      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.11.1"
     ],
     "anchorFiles": [
       "AGENTS.md",

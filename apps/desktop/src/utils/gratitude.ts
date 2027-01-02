@@ -126,10 +126,22 @@ export interface ChangelogRelease {
 
 export const APP_CHANGELOG: ChangelogRelease[] = [
   {
-    version: '2.11.0',
+    version: '2.11.1',
     date: '2027-01-02',
     badgeEn: 'Latest',
     badgeBg: 'Текуща',
+    itemsEn: [
+      'Silent Clean WAL Recovery: Removed the false-positive "Previous WAL journal was present and verified cleanly" banner after normal app updates.',
+      'Cross-Platform Auto-Updater Upgrade: Added SHA-256 integrity verification on Windows, macOS, Linux, and Android, live Android in-app APK download progress, unknown-apps permission prompt, old APK cleanup, and 6h foreground resume checks.',
+    ],
+    itemsBg: [
+      'Тихо възстановяване на WAL: Премахнато е излишното предупреждение за WAL журнал след нормално обновяване на приложението.',
+      'Подобрено автоматично обновяване за всички устройства: SHA-256 проверка за Windows, macOS, Linux и Android, лента за напредъка в Android, подкана за разрешение, изчистване на стари APK файлове и проверка при връщане в приложението.',
+    ],
+  },
+  {
+    version: '2.11.0',
+    date: '2027-01-02',
     itemsEn: [
       'Largest Files & Videos Bucket (Desktop + Android): Sort active media largest-first with 1-tap All, Videos, ≥ 10 MB, ≥ 50 MB, and Photos filters + safe Move to Trash.',
       'Android 1-Tap Action Home: Launch straight into Duplicates, Largest Files, Quick Clean, and Browse with live reclaimable space.',

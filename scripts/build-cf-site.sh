@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${1:-loshsliven/ChronoVault}"
-VERSION="${2:-2.11.0}"
+VERSION="${2:-2.11.1}"
 OUT="$ROOT/site/cloudflare/public"
 mkdir -p "$OUT/bg" "$OUT/media"
 
@@ -166,10 +166,9 @@ const changelogAndFeedbackHtml = `
               <span class="cl-entry-date mono">${today}</span>
             </div>
             <ul>
-              <li><strong>Largest Files &amp; Videos Bucket (Desktop + Android):</strong> Sort active media largest-first with 1-tap <em>All · Videos · ≥ 10 MB · ≥ 50 MB · Photos</em> filters and safe Trash.</li>
-              <li><strong>Android 1-Tap Action Home:</strong> Launch straight into <em>Duplicates · Largest Files · Quick Clean · Browse</em> with live reclaimable space.</li>
-              <li><strong>Quick Month Swipe Clean:</strong> Swipe through any month 1-by-1 (left = Trash, right = Keep, up = Favorite) with instant Undo and zero accidental deletions.</li>
-              <li><strong>Light Android UX Polish:</strong> Smooth thumbnail fade-ins, file-size card badges, and 100% EN + BG localization.</li>
+              <li><strong>Silent Clean WAL Recovery:</strong> Removed the false-positive WAL journal banner after normal app updates.</li>
+              <li><strong>Cross-Platform Auto-Updater Upgrade:</strong> Added SHA-256 checksum verification across Windows, macOS, Linux &amp; Android, live Android in-app APK progress, unknown-apps permission check, old APK cleanup, and 6h foreground re-checks.</li>
+              <li><strong>v2.11.0 Quick Clean &amp; Space Saver:</strong> Largest Files bucket, Android 1-Tap Action Home, and Quick Month Swipe Clean.</li>
             </ul>
           </article>
           <article class="cl-entry">
@@ -563,10 +562,9 @@ const bgHtml = `<!DOCTYPE html>
               <span class="cl-entry-date mono">${today}</span>
             </div>
             <ul>
-              <li><strong>Най-големи файлове и видеа (Десктоп + Android):</strong> Сортиране по размер с филтри <em>Всички · Видеа · ≥ 10 MB · ≥ 50 MB · Снимки</em> и сигурно Кошче.</li>
-              <li><strong>Начален екран с 1 докосване за Android:</strong> Бърз старт към <em>Дубликати · Най-големи файлове · Бързо чистене · Разглеждане</em>.</li>
-              <li><strong>Бързо чистене по месец:</strong> Плъзни наляво за Кошче, надясно за Запази, нагоре за Любими — с мигновена отмяна.</li>
-              <li><strong>Лек UX финес за Android:</strong> Плавно зареждане на миниатюри, етикети с размер и 100% превод.</li>
+              <li><strong>Тихо възстановяване на WAL:</strong> Премахнато е излишното предупреждение след нормално обновяване.</li>
+              <li><strong>Подобрено автоматично обновяване:</strong> SHA-256 проверка за Windows, macOS, Linux и Android, напредък на живо в Android, изчистване на стари APK файлове и проверка при връщане.</li>
+              <li><strong>v2.11.0 Бързо чистене:</strong> Най-големи файлове и видеа, начален екран с 1 докосване и плъзгане по месец.</li>
             </ul>
           </article>
           <article class="cl-entry">

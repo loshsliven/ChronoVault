@@ -2,7 +2,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { isTauriRuntime } from '../api/client';
 import { isAndroidPlatform, isMacPlatform } from './hotkeys';
 
-export const APP_FALLBACK_VERSION = '2.11.0';
+export const APP_FALLBACK_VERSION = '2.11.1';
 const UPDATE_ENDPOINT = 'https://chronovault.loshkotel.workers.dev/api/release';
 const LAST_CHECK_KEY = 'chronovault_last_update_check_v1';
 const LAST_SEEN_VERSION_KEY = 'chronovault_last_seen_version_v1';
@@ -39,6 +39,7 @@ interface ReleaseAssetInfo {
   url: string;
   sizeBytes?: number;
   fileName?: string;
+  sha256?: string;
 }
 
 interface ReleaseApiPayload {
@@ -64,6 +65,7 @@ export interface UpdateCheckResult {
   downloadUrl: string;
   fileName: string;
   sizeBytes: number;
+  sha256: string;
   releaseUrl: string;
 }
 
@@ -127,12 +129,16 @@ export async function getCurrentAppVersion(): Promise<string> {
   return APP_FALLBACK_VERSION;
 }
 
-export async function checkForAppUpdate(options?: { force?: boolean }): Promise<UpdateCheckResult | null> {
+export async function checkForAppUpdate(options?: {
+  force?: boolean;
+  staleAfterMs?: number;
+}): Promise<UpdateCheckResult | null> {
   const force = Boolean(options?.force);
+  const maxAgeMs = options?.staleAfterMs ?? CHECK_INTERVAL_MS;
   if (!force) {
     try {
       const last = Number(localStorage.getItem(LAST_CHECK_KEY) || '0');
-      if (Number.isFinite(last) && Date.now() - last < CHECK_INTERVAL_MS) {
+      if (Number.isFinite(last) && Date.now() - last < maxAgeMs) {
         return null;
       }
     } catch {
@@ -176,6 +182,7 @@ export async function checkForAppUpdate(options?: { force?: boolean }): Promise<
       downloadUrl: asset?.url || fallbackUrl,
       fileName: asset?.fileName || `ChronoVault v${latestVersion}`,
       sizeBytes: asset?.sizeBytes || 0,
+      sha256: asset?.sha256 || '',
       releaseUrl: fallbackUrl,
     };
   } catch {

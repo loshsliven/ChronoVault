@@ -44,6 +44,7 @@ const DICT = {
     'more.foldersTagsCols': 'Folders, Tags & Collections',
     'more.stats': 'Library Stats & Storage',
     'more.settings': 'Settings & Visual Guide',
+    'more.checkUpdates': 'Check for Updates',
     'more.language': 'Language / Език',
     'sidebar.allPhotos': 'All Photos',
     'sidebar.allMedia': 'All Media',
@@ -99,6 +100,11 @@ const DICT = {
     'update.releasePage': 'Release Page',
     'update.later': 'Later',
     'update.skip': 'Skip',
+    'update.preparing': 'Preparing update…',
+    'update.updating': 'Updating ChronoVault…',
+    'update.installNow': 'Download & Install Now',
+    'update.downloadFileOnly': 'Download File Only',
+    'update.installFromFile': 'Install from File…',
 
     // Settings extra
     'settings.headerTitle': 'Settings & Guide',
@@ -273,6 +279,7 @@ const DICT = {
     'more.foldersTagsCols': 'Папки, етикети и колекции',
     'more.stats': 'Статистика и памет',
     'more.settings': 'Настройки и ръководство',
+    'more.checkUpdates': 'Провери за обновления',
     'more.language': 'Език / Language',
     'sidebar.allPhotos': 'Всички снимки',
     'sidebar.allMedia': 'Всички файлове',
@@ -328,6 +335,11 @@ const DICT = {
     'update.releasePage': 'Страница на версията',
     'update.later': 'По-късно',
     'update.skip': 'Пропусни',
+    'update.preparing': 'Подготовка на обновлението…',
+    'update.updating': 'Обновяване на ChronoVault…',
+    'update.installNow': 'Изтегли и инсталирай сега',
+    'update.downloadFileOnly': 'Изтегли само файла',
+    'update.installFromFile': 'Инсталирай от файл…',
 
     // Settings extra
     'settings.headerTitle': 'Настройки и ръководство',

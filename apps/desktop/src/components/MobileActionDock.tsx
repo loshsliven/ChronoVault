@@ -7,6 +7,7 @@ import {
   Download,
   FolderMinus,
   Heart,
+  Home,
   Images,
   Info,
   Layers,
@@ -29,7 +30,7 @@ import { TagInput } from './TagInput';
 export type MobileSheetKind = 'tags' | 'collections' | 'more' | null;
 
 interface MobileActionDockProps {
-  viewMode: 'dashboard' | 'grid' | 'loupe' | 'compare' | 'survey';
+  viewMode: 'home' | 'dashboard' | 'grid' | 'loupe' | 'compare' | 'survey';
   activeNavKind?: string;
   rejectedCount?: number;
   mobileUiMode?: 'simple' | 'full';
@@ -41,6 +42,7 @@ interface MobileActionDockProps {
   readOnly: boolean;
   activeSheet: MobileSheetKind;
   onChangeSheet: (sheet: MobileSheetKind) => void;
+  onGoHome?: () => void;
   onGoGrid: () => void;
   onOpenDedupe?: () => void;
   onOpenTrash?: () => void;
@@ -73,6 +75,7 @@ export function MobileActionDock({
   readOnly,
   activeSheet,
   onChangeSheet,
+  onGoHome,
   onGoGrid,
   onOpenDedupe,
   onOpenTrash,
@@ -620,6 +623,27 @@ export function MobileActionDock({
           </>
         ) : (
           <>
+            {onGoHome && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTick();
+                  onGoHome();
+                }}
+                className={`cv-press flex-1 min-h-[50px] flex flex-col items-center justify-center gap-0.5 py-1 transition ${
+                  viewMode === 'home' ? 'text-cv-accent font-bold' : 'text-cv-muted'
+                }`}
+              >
+                <span
+                  className={`px-3.5 py-1 rounded-full transition-colors ${
+                    viewMode === 'home' ? 'bg-cv-accent/15' : ''
+                  }`}
+                >
+                  <Home className="w-5 h-5" />
+                </span>
+                <span>{t('nav.home')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -633,7 +657,7 @@ export function MobileActionDock({
               }`}
             >
               <span
-                className={`px-4 py-1 rounded-full transition-colors ${
+                className={`px-3.5 py-1 rounded-full transition-colors ${
                   viewMode === 'grid' && activeNavKind !== 'rejected' ? 'bg-cv-accent/15' : ''
                 }`}
               >
@@ -650,7 +674,7 @@ export function MobileActionDock({
                 }}
                 className="cv-press flex-1 min-h-[50px] flex flex-col items-center justify-center gap-0.5 py-1 text-sky-400 font-semibold transition"
               >
-                <span className="px-4 py-1 rounded-full bg-sky-500/10">
+                <span className="px-3.5 py-1 rounded-full bg-sky-500/10">
                   <Copy className="w-5 h-5" />
                 </span>
                 <span>{t('nav.duplicates')}</span>
@@ -670,7 +694,7 @@ export function MobileActionDock({
                 }`}
               >
                 <span
-                  className={`relative px-4 py-1 rounded-full transition-colors ${
+                  className={`relative px-3.5 py-1 rounded-full transition-colors ${
                     viewMode === 'grid' && activeNavKind === 'rejected' ? 'bg-rose-500/15' : ''
                   }`}
                 >
@@ -682,21 +706,6 @@ export function MobileActionDock({
                   )}
                 </span>
                 <span>{t('nav.trash')}</span>
-              </button>
-            )}
-            {mobileUiMode === 'full' && (
-              <button
-                type="button"
-                onClick={() => {
-                  hapticTick();
-                  onOpenSidebar();
-                }}
-                className="cv-press flex-1 min-h-[50px] flex flex-col items-center justify-center gap-0.5 py-1 text-cv-muted transition"
-              >
-                <span className="px-4 py-1 rounded-full">
-                  <Layers className="w-5 h-5" />
-                </span>
-                <span>{t('nav.folders')}</span>
               </button>
             )}
             <button

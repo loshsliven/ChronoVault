@@ -1,6 +1,7 @@
 import type { AutoCategory, VaultAnalytics, VaultStatus } from '@chronovault/contracts';
 import {
   AlertTriangle,
+  ArrowDownWideNarrow,
   ArrowLeftRight,
   CalendarDays,
   Camera,
@@ -25,6 +26,7 @@ interface DashboardViewProps {
   status: VaultStatus | null;
   onBrowseGrid: () => void;
   onJumpCategory: (category: AutoCategory, label: string) => void;
+  onJumpLargest?: () => void;
   onJumpBlurryDark: () => void;
   onJumpPicked?: () => void;
   onJumpFavorites?: () => void;
@@ -60,6 +62,7 @@ export function DashboardView({
   status,
   onBrowseGrid,
   onJumpCategory,
+  onJumpLargest,
   onJumpBlurryDark,
   onJumpPicked,
   onJumpFavorites,
@@ -119,6 +122,14 @@ export function DashboardView({
           >
             <CopyCheck className="w-3.5 h-3.5" /> Duplicates
           </button>
+          {onJumpLargest && (
+            <button
+              onClick={onJumpLargest}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cv-panel border border-cv-border hover:border-cyan-400 text-cyan-300"
+            >
+              <ArrowDownWideNarrow className="w-3.5 h-3.5" /> Largest Files
+            </button>
+          )}
           <button
             onClick={onOpenLinkFolders}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cv-accent text-white font-semibold hover:brightness-110"

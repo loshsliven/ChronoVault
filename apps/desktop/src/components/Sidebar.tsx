@@ -9,6 +9,7 @@ import type {
 } from '@chronovault/contracts';
 import {
   AlertTriangle,
+  ArrowDownWideNarrow,
   BarChart3,
   Camera,
   ChevronDown,
@@ -53,6 +54,7 @@ export type NavFilter =
   | { kind: 'inbox' }
   | { kind: 'quarantine' }
   | { kind: 'category'; category: AutoCategory; label: string }
+  | { kind: 'largest' }
   | { kind: 'blurry_dark' }
   | { kind: 'folder'; path: string }
   | { kind: 'collection'; collection: CollectionInfo }
@@ -633,6 +635,19 @@ export function Sidebar({
                 >
                   <span className="flex items-center gap-2"><Film className="w-3.5 h-3.5 text-cyan-400" /> {t('sidebar.videos')}</span>
                   <span className="text-[11px] opacity-75">{status?.buckets?.videos ?? 0}</span>
+                </button>
+                <button
+                  onClick={() => onSelectNav({ kind: 'largest' })}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition border ${
+                    nav.kind === 'largest'
+                      ? 'bg-cv-accent/20 text-cv-accent font-semibold border-cv-accent/40'
+                      : 'hover:bg-cv-elevated text-cv-text border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <ArrowDownWideNarrow className="w-3.5 h-3.5 text-amber-400" /> {t('sidebar.largestFiles')}
+                  </span>
+                  <span className="text-[10px] font-mono opacity-75">{t('largest.filterAll')}</span>
                 </button>
                 <button
                   onClick={() => onSelectNav({ kind: 'category', category: 'screenshot', label: t('sidebar.screenshots') })}

@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{EngineResult, IpcError};
-use crate::models::{CollectionInfo, ColorLabel, CurationUpdateResult, PhotoFlag};
+use crate::models::{CollectionInfo, ColorLabel, CurationUpdateResult, MonthBucket, PhotoFlag};
 
 pub fn set_photo_curation(
     conn: &Connection,
@@ -180,6 +180,43 @@ pub fn list_years(conn: &Connection) -> EngineResult<Vec<i32>> {
         if let Ok(yr) = r {
             if (1970..=2100).contains(&yr) {
                 out.push(yr);
+            }
+        }
+    }
+    Ok(out)
+}
+
+pub fn list_months(conn: &Connection) -> EngineResult<Vec<MonthBucket>> {
+    let mut stmt = conn.prepare(
+        "SELECT substr(taken_at, 1, 7) AS ym,
+                COUNT(*) AS cnt,
+                COALESCE(SUM(size_bytes), 0) AS total_bytes,
+                COALESCE(SUM(CASE WHEN flag = 'reject' THEN 1 ELSE 0 END), 0) AS rej_cnt,
+                COALESCE(SUM(CASE WHEN rating > 0 THEN 1 ELSE 0 END), 0) AS fav_cnt
+         FROM photos
+         WHERE status = 'active' AND taken_at IS NOT NULL AND length(taken_at) >= 7
+         GROUP BY ym
+         ORDER BY ym DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(MonthBucket {
+            month: r.get(0)?,
+            count: r.get::<_, i64>(1)?.max(0) as u64,
+            total_bytes: r.get::<_, i64>(2)?.max(0) as u64,
+            rejected_count: r.get::<_, i64>(3)?.max(0) as u64,
+            favorite_count: r.get::<_, i64>(4)?.max(0) as u64,
+        })
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        if let Ok(bucket) = r {
+            let b = bucket.month.as_bytes();
+            if b.len() == 7
+                && b[4] == b'-'
+                && b[0..4].iter().all(|c| c.is_ascii_digit())
+                && b[5..7].iter().all(|c| c.is_ascii_digit())
+            {
+                out.push(bucket);
             }
         }
     }

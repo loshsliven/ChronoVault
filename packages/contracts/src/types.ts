@@ -250,9 +250,18 @@ export interface SearchQuery {
   autoCategories?: AutoCategory[];
   blurryOrDarkOnly?: boolean;
   orientation?: string;
+  minSizeBytes?: number;
   sortBy?: SortOrder;
   offset?: number;
   limit?: number;
+}
+
+export interface MonthBucket {
+  month: string;
+  count: number;
+  totalBytes: number;
+  rejectedCount: number;
+  favoriteCount: number;
 }
 
 export interface TagFacetCount {

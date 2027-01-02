@@ -2129,3 +2129,49 @@ fn v25_purge_rejected_from_device_all_and_selected() {
     assert!(photos_dir.join("keep.jpg").exists());
     assert_eq!(engine.status().unwrap().total_photos, 1);
 }
+
+#[test]
+fn min_size_bytes_and_list_months_work_accurately() {
+    let temp = TempDir::new().unwrap();
+    let app_dir = temp.path().join("app");
+    let photos_dir = temp.path().join("photos");
+    fs::create_dir_all(&app_dir).unwrap();
+    fs::create_dir_all(&photos_dir).unwrap();
+
+    write_test_jpeg(&photos_dir.join("small.jpg"), 10, 10, 15);
+    write_test_jpeg(&photos_dir.join("large.jpg"), 210, 180, 95);
+
+    let engine = VaultEngine::mount_with_link_only(&app_dir, true, true).unwrap();
+    engine.link_folders(&[photos_dir.to_string_lossy().to_string()]).unwrap();
+    engine.scan(false).unwrap();
+
+    let all = engine
+        .search_photos(&SearchQuery {
+            sort_by: Some(chronovault_engine::models::SortOrder::SizeDesc),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(all.total, 2);
+    assert!(all.items[0].size_bytes >= all.items[1].size_bytes);
+
+    let threshold = all.items[1].size_bytes + 1;
+    let filtered = engine
+        .search_photos(&SearchQuery {
+            min_size_bytes: Some(threshold),
+            sort_by: Some(chronovault_engine::models::SortOrder::SizeDesc),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(filtered.total, 1);
+    assert_eq!(filtered.items[0].id, all.items[0].id);
+
+    engine
+        .set_photo_curation(&[all.items[0].id], Some(PhotoFlag::Reject), None, None)
+        .unwrap();
+    let months = engine.list_months().unwrap();
+    assert!(!months.is_empty());
+    let total_count: u64 = months.iter().map(|m| m.count).sum();
+    let total_rejected: u64 = months.iter().map(|m| m.rejected_count).sum();
+    assert_eq!(total_count, 2);
+    assert_eq!(total_rejected, 1);
+}

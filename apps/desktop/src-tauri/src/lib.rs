@@ -11,7 +11,7 @@ use chronovault_engine::error::IpcError;
 use chronovault_engine::models::{
     AuditRunResult, AutoCategory, CollectionInfo, ColorLabel, CurationUpdateResult,
     DateFolderLayout, DryRunReport, DuplicateGroupsReport, EmptyQuarantineResult, ExportRequest,
-    ExportResult, FolderNode, ImportMode, ImportResult, LinkedFolder, OrganizeRequest, Page,
+    ExportResult, FolderNode, ImportMode, ImportResult, LinkedFolder, MonthBucket, OrganizeRequest, Page,
     PhotoFlag, PhotoRecord, ProgressPayload, QuarantineGroupsReport, RuleConfigFile, ScanSummary,
     SearchFacets, SearchQuery, SortMode, TagInfo, TagUpdateResult, ThumbGenResult, VaultAnalytics,
     VaultStatus, VaultSyncReport, VaultTrashItem,
@@ -676,6 +676,11 @@ fn list_years(state: State<'_, AppState>) -> Result<Vec<i32>, IpcError> {
 }
 
 #[tauri::command]
+fn list_months(state: State<'_, AppState>) -> Result<Vec<MonthBucket>, IpcError> {
+    with_engine(&state, |e| e.list_months())
+}
+
+#[tauri::command]
 fn load_action_history(state: State<'_, AppState>) -> Result<String, IpcError> {
     with_engine(&state, |e| e.load_action_history())
 }
@@ -1314,6 +1319,7 @@ pub fn run() {
             delete_collection,
             set_collection_photos,
             list_years,
+            list_months,
             load_action_history,
             save_action_history,
             list_tags,

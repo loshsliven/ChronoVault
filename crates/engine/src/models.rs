@@ -335,11 +335,23 @@ pub struct SearchQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub orientation: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_size_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sort_by: Option<SortOrder>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonthBucket {
+    pub month: String,
+    pub count: u64,
+    pub total_bytes: u64,
+    pub rejected_count: u64,
+    pub favorite_count: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

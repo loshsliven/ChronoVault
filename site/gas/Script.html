@@ -1223,14 +1223,12 @@
   $('#sbAddCol').onclick = openNewCollectionModal;
   $('#sbNewColBtn').onclick = openNewCollectionModal;
 
-  /* 1) Working Settings Modal (4 Themes, 6 Accents, UI Sounds, Custom Hotkeys) */
+  /* 1) Working Settings Modal (2 Themes, 6 Accents, UI Sounds, Custom Hotkeys) */
   function openSettingsModal(focusHotkeys) {
     var curTheme = cvApp.getAttribute('data-theme') || 'dark';
     var THEMES = [
       ['dark', 'Obsidian Dark'],
-      ['light', 'Gallery Paper'],
-      ['slate', 'Midnight Slate'],
-      ['warm', 'Warm Film']
+      ['light', 'Gallery Paper']
     ];
     var ACCENTS = [
       ['#e11d48', 'Rose'],

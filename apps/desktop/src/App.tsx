@@ -6,6 +6,7 @@ import type {
   DuplicateGroupsReport,
   ExportRequest,
   FolderNode,
+  MonthBucket,
   PhotoFlag,
   PhotoRecord,
   ProgressPayload,
@@ -46,6 +47,8 @@ import { Inspector } from './components/Inspector';
 import { LiveProgressDock } from './components/LiveProgressBar';
 import { LoupeView } from './components/LoupeView';
 import { MobileActionDock, type MobileSheetKind } from './components/MobileActionDock';
+import { MobileActionHome } from './components/MobileActionHome';
+import { MonthSwipeClean } from './components/MonthSwipeClean';
 import { PhotoGrid, type AnimFeedbackItem } from './components/PhotoGrid';
 import { SearchStudio } from './components/SearchStudio';
 import { Sidebar, type NavFilter } from './components/Sidebar';
@@ -114,7 +117,7 @@ import {
   type SidebarSectionKey,
 } from './utils/settings';
 
-type ViewMode = 'dashboard' | 'grid' | 'loupe' | 'compare' | 'survey';
+type ViewMode = 'home' | 'dashboard' | 'grid' | 'loupe' | 'compare' | 'survey';
 
 const SMART_VIEWS: SmartView[] = [
   { id: 'sv-fav-videos', name: 'Favorite Videos', query: 'is:fav type:video', description: 'Favorited video clips' },
@@ -222,7 +225,11 @@ export function App() {
 
   useEffect(() => {
     const onResize = () => {
-      setIsMobileLayout(isMobilePlatform() || window.innerWidth < 900);
+      const mobile = isMobilePlatform() || window.innerWidth < 900;
+      setIsMobileLayout(mobile);
+      if (!mobile) {
+        setViewMode((v) => (v === 'home' ? 'grid' : v));
+      }
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -236,10 +243,16 @@ export function App() {
     if (typeof window === 'undefined') return false;
     return isMobilePlatform() || window.innerWidth < 900;
   });
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    if (typeof window !== 'undefined' && (isMobilePlatform() || window.innerWidth < 900)) {
+      return 'home';
+    }
+    return 'grid';
+  });
   const returnFromLoupeRef = useRef<'compare' | 'survey' | null>(null);
 
   const [nav, setNav] = useState<NavFilter>({ kind: 'all' });
+  const [largestPreset, setLargestPreset] = useState<'all' | 'videos' | 'gt10mb' | 'gt50mb' | 'photos'>('all');
   const [queryText, setQueryText] = useState('');
   const [debouncedQueryText, setDebouncedQueryText] = useState('');
   const [tagMatchMode, setTagMatchMode] = useState<TagMatchMode>('and');
@@ -281,6 +294,11 @@ export function App() {
   const [folders, setFolders] = useState<FolderNode[]>([]);
   const [collections, setCollections] = useState<CollectionInfo[]>([]);
   const [availableYears, setAvailableYears] = useState<number[]>([]);
+  const [months, setMonths] = useState<MonthBucket[]>([]);
+  const [monthCleanState, setMonthCleanState] = useState<{ open: boolean; month: string | null }>({
+    open: false,
+    month: null,
+  });
   const [rules, setRules] = useState<RuleConfigFile | null>(null);
   const [recentFolders, setRecentFolders] = useState<string[]>(() => loadRecents());
 
@@ -644,7 +662,7 @@ export function App() {
     const statusFilter =
       nav.kind === 'quarantine'
         ? ('quarantined' as const)
-        : nav.kind === 'picked' || nav.kind === 'rejected' || nav.kind === 'favorites'
+        : nav.kind === 'picked' || nav.kind === 'rejected' || nav.kind === 'favorites' || nav.kind === 'largest'
           ? ('active' as const)
           : undefined;
     const untaggedOnly = nav.kind === 'untagged';
@@ -672,10 +690,23 @@ export function App() {
       dateFrom: dateFrom ?? undefined,
       dateTo: dateTo ?? undefined,
       collectionId: nav.kind === 'collection' ? nav.collection.id : undefined,
-      autoCategory: nav.kind === 'category' ? nav.category : undefined,
+      autoCategory:
+        nav.kind === 'category'
+          ? nav.category
+          : nav.kind === 'largest' && largestPreset === 'videos'
+            ? 'video'
+            : nav.kind === 'largest' && largestPreset === 'photos'
+              ? 'photo'
+              : undefined,
       autoCategories: mediaTypeFilters.length > 0 ? mediaTypeFilters : undefined,
       blurryOrDarkOnly: nav.kind === 'blurry_dark',
-      sortBy,
+      minSizeBytes:
+        nav.kind === 'largest' && largestPreset === 'gt10mb'
+          ? 10 * 1024 * 1024
+          : nav.kind === 'largest' && largestPreset === 'gt50mb'
+            ? 50 * 1024 * 1024
+            : undefined,
+      sortBy: nav.kind === 'largest' ? 'size_desc' : sortBy,
       limit: pageLimit,
     };
 
@@ -694,11 +725,12 @@ export function App() {
 
     // Only re-fetch structural metadata (tags, folders, collections, years, rules) when vault changes or mutated
     if (includeMeta) {
-      const [nextTags, nextFolders, nextCols, nextYears, nextRules] = await Promise.all([
+      const [nextTags, nextFolders, nextCols, nextYears, nextMonths, nextRules] = await Promise.all([
         cvClient.listTags(),
         cvClient.listFolders(),
         cvClient.listCollections(),
         cvClient.listYears(),
+        cvClient.listMonths(),
         cvClient.getRules(),
       ]);
       if (reqId !== catalogReqIdRef.current) return;
@@ -706,9 +738,10 @@ export function App() {
       setFolders(nextFolders);
       setCollections(nextCols);
       setAvailableYears(nextYears);
+      setMonths(nextMonths);
       setRules(nextRules);
     }
-  }, [nav, debouncedQueryText, includeTags, tagMatchMode, excludeTags, flagFilter, favoriteOnly, colorFilters, mediaTypeFilters, yearFilter, dateFrom, dateTo, sortBy, viewMode, pageLimit, searchStudioOpen]);
+  }, [nav, largestPreset, debouncedQueryText, includeTags, tagMatchMode, excludeTags, flagFilter, favoriteOnly, colorFilters, mediaTypeFilters, yearFilter, dateFrom, dateTo, sortBy, viewMode, pageLimit, searchStudioOpen]);
 
   // Debounce search text (120ms) so fast typing never hammers SQLite on every keystroke
   useEffect(() => {
@@ -1451,6 +1484,10 @@ export function App() {
       }
       if (availableUpdate && !updatingApp) {
         setAvailableUpdate(null);
+        return true;
+      }
+      if (monthCleanState.open) {
+        setMonthCleanState({ open: false, month: null });
         return true;
       }
       if (tagModal) {
@@ -3002,6 +3039,7 @@ export function App() {
 
   const resetAllFilters = () => {
     setNav({ kind: 'all' });
+    setLargestPreset('all');
     setQueryText('');
     setIncludeTags([]);
     setExcludeTags([]);
@@ -3136,7 +3174,7 @@ export function App() {
             lastSelectedRef.current = null;
             setLoupeDateScope(null);
             setExplicitComparePhotos(null);
-            if (viewMode === 'dashboard') setViewMode('grid');
+            if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             if (isMobileLayout) setSidebarCollapsed(true);
           }}
           isDashboardActive={viewMode === 'dashboard'}
@@ -3248,22 +3286,22 @@ export function App() {
             onPickTag={(tagName) => {
               setExcludeTags((prev) => prev.filter((t) => t !== tagName));
               setIncludeTags((prev) => (prev.includes(tagName) ? prev : [...prev, tagName]));
-              if (viewMode === 'dashboard') setViewMode('grid');
+              if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             }}
             onPickFolder={(folderPath) => {
               setNav({ kind: 'folder', path: folderPath });
               setLoupeDateScope(null);
-              if (viewMode === 'dashboard') setViewMode('grid');
+              if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             }}
             onPickCollection={(col) => {
               setNav({ kind: 'collection', collection: col });
               setLoupeDateScope(null);
-              if (viewMode === 'dashboard') setViewMode('grid');
+              if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             }}
             onPickYear={(year) => {
               setNav({ kind: 'all' });
               setYearFilter(year);
-              if (viewMode === 'dashboard') setViewMode('grid');
+              if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             }}
             onQuickFilter={(kind: QuickFilterKind) => {
               if (kind === 'favorites') {
@@ -3278,7 +3316,7 @@ export function App() {
               } else if (kind === 'blurry_dark') {
                 setNav({ kind: 'blurry_dark' });
               }
-              if (viewMode === 'dashboard') setViewMode('grid');
+              if (viewMode === 'dashboard' || viewMode === 'home') setViewMode('grid');
             }}
             onToggleFilterBar={() => updateSettings({ ...settings, showFilterBar: !settings.showFilterBar })}
             onToggleSearchStudio={() => setSearchStudioOpen((v) => !v)}
@@ -3373,6 +3411,7 @@ export function App() {
           />
 
           {settings.showFilterBar &&
+            viewMode !== 'home' &&
             !(isMobileLayout && (mobileUiMode === 'simple' || viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) && (
             <FilterBar
               flagFilter={flagFilter}
@@ -3445,7 +3484,8 @@ export function App() {
           )}
 
           {/* Active Tag/Nav/Type Pills */}
-          {!(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) &&
+          {viewMode !== 'home' &&
+            !(isMobileLayout && (viewMode === 'loupe' || viewMode === 'compare' || viewMode === 'survey')) &&
             (includeTags.length > 0 || excludeTags.length > 0 || mediaTypeFilters.length > 0 || nav.kind !== 'all') && (
             <div className="px-3 py-1 border-b border-cv-border bg-cv-rail/50 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="text-cv-muted mr-1">{t('trash.viewLabel')}</span>
@@ -3466,7 +3506,9 @@ export function App() {
                       ? nav.collection.name
                       : nav.kind === 'category'
                         ? nav.label
-                        : nav.kind === 'blurry_dark'
+                        : nav.kind === 'largest'
+                          ? t('sidebar.largestFiles')
+                          : nav.kind === 'blurry_dark'
                           ? t('sidebar.blurryDark')
                           : nav.kind === 'smart'
                             ? nav.view.name
@@ -3533,6 +3575,46 @@ export function App() {
             })()}
 
           {/* Active View Stage */}
+          {isMobileLayout && viewMode === 'home' && (
+            <MobileActionHome
+              status={status}
+              months={months}
+              scanning={scanning}
+              onScan={() => void handleScan()}
+              onOpenLinkFolders={() => {
+                setDroppedPaths([]);
+                setAddModalOpen(true);
+              }}
+              onOpenDedupe={() => void handleOpenDedupe()}
+              onOpenLargest={() => {
+                setNav({ kind: 'largest' });
+                setViewMode('grid');
+              }}
+              onStartQuickClean={(month) => setMonthCleanState({ open: true, month })}
+              onOpenMonthPicker={() => setMonthCleanState({ open: true, month: null })}
+              onBrowseGrid={() => {
+                setNav({ kind: 'all' });
+                setViewMode('grid');
+              }}
+              onOpenTrash={() => {
+                setNav({ kind: 'rejected' });
+                setViewMode('grid');
+              }}
+              onOpenFavorites={() => {
+                setNav({ kind: 'favorites' });
+                setViewMode('grid');
+              }}
+              onOpenScreenshots={() => {
+                setNav({ kind: 'category', category: 'screenshot', label: t('sidebar.screenshots') });
+                setViewMode('grid');
+              }}
+              onOpenMessaging={() => {
+                setNav({ kind: 'category', category: 'messaging', label: t('sidebar.whatsappChat') });
+                setViewMode('grid');
+              }}
+            />
+          )}
+
           {viewMode === 'dashboard' && (
             <DashboardView
               analytics={analytics}
@@ -3540,6 +3622,10 @@ export function App() {
               onBrowseGrid={() => setViewMode('grid')}
               onJumpCategory={(category, label) => {
                 setNav({ kind: 'category', category, label });
+                setViewMode('grid');
+              }}
+              onJumpLargest={() => {
+                setNav({ kind: 'largest' });
                 setViewMode('grid');
               }}
               onJumpBlurryDark={() => {
@@ -3633,6 +3719,7 @@ export function App() {
               totalVaultPhotos={status?.totalPhotos ?? 0}
               totalMatches={totalMatches}
               onLoadMore={() => setPageLimit((l) => l + 500)}
+              onStartMonthClean={(monthKey) => setMonthCleanState({ open: true, month: monthKey })}
               thumbSize={settings.thumbSize}
               onThumbSizeChange={(next) => updateSettings({ ...settings, thumbSize: next })}
               selectedIds={selectedIds}
@@ -3650,8 +3737,10 @@ export function App() {
               enableAnimations={settings.enableAnimations}
               animFeedback={animFeedback}
               activePhotoId={activePhoto?.id ?? null}
+              showSizeBadge={nav.kind === 'largest' || sortBy === 'size_desc'}
               scrollResetKey={JSON.stringify([
                 nav,
+                largestPreset,
                 favoriteOnly,
                 flagFilter,
                 mediaTypeFilters,
@@ -3715,6 +3804,60 @@ export function App() {
                       >
                         <Trash2 className="w-4 h-4" /> {t('trash.emptyTrash')} ({status?.rejectedCount ?? photos.length})
                       </button>
+                    </div>
+                  </div>
+                ) : nav.kind === 'largest' ? (
+                  <div className="mb-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-cv-text text-sm">{t('largest.title')}</div>
+                        <div className="text-[11px] text-cv-muted">{t('largest.subtitle')}</div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-full bg-cv-panel border border-cv-border text-[11px] font-mono text-cv-text">
+                          {photos.length} {t('largest.shownTotal')} · {formatBytesCompact(photos.reduce((a, p) => a + p.sizeBytes, 0))}
+                        </span>
+                        {selectedIds.size > 0 && !status?.readOnly && (
+                          <button
+                            type="button"
+                            onClick={() => void handleCurate(Array.from(selectedIds), { flag: 'reject' }, false)}
+                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {t('largest.moveSelectedToTrash')} ({selectedIds.size})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: t('largest.filterAll') },
+                          { id: 'videos', label: t('largest.filterVideos') },
+                          { id: 'gt10mb', label: t('largest.filter10mb') },
+                          { id: 'gt50mb', label: t('largest.filter50mb') },
+                          { id: 'photos', label: t('largest.filterPhotos') },
+                        ] as const
+                      ).map((chip) => {
+                        const active = largestPreset === chip.id;
+                        return (
+                          <button
+                            key={chip.id}
+                            type="button"
+                            onClick={() => setLargestPreset(chip.id)}
+                            className={`min-h-[36px] px-3 py-1 rounded-xl border text-xs font-semibold transition ${
+                              active
+                                ? 'bg-cv-accent border-cv-accent text-white shadow-sm'
+                                : 'bg-cv-panel border-cv-border text-cv-text hover:border-cv-accent/60'
+                            }`}
+                          >
+                            {chip.label}
+                          </button>
+                        );
+                      })}
+                      <span className="text-[10px] text-cv-muted ml-auto hidden sm:inline">
+                        {t('largest.safeHint')}
+                      </span>
                     </div>
                   </div>
                 ) : nav.kind === 'collection' && !status?.readOnly ? (
@@ -4024,6 +4167,7 @@ export function App() {
               readOnly={Boolean(status?.readOnly)}
               activeSheet={mobileSheet}
               onChangeSheet={setMobileSheet}
+              onGoHome={() => setViewMode('home')}
               onGoGrid={() => {
                 setViewMode('grid');
                 if (nav.kind !== 'all') setNav({ kind: 'all' });
@@ -4544,7 +4688,7 @@ export function App() {
       )}
 
       {dedupeReport && (
-        <div className={viewMode === 'grid' ? '' : 'hidden'}>
+        <div className={viewMode === 'grid' || viewMode === 'home' ? '' : 'hidden'}>
           <DedupeModal
             report={dedupeReport}
             threshold={phashThreshold}
@@ -4596,6 +4740,23 @@ export function App() {
         />
       )}
       </Suspense>
+
+      <MonthSwipeClean
+        open={monthCleanState.open}
+        initialMonth={monthCleanState.month}
+        months={months}
+        vaultRoot={status?.vaultRoot ?? ''}
+        linkedFolders={status?.linkedFolders ?? []}
+        readOnly={Boolean(status?.readOnly)}
+        onCurate={async (ids, patch) => {
+          await handleCurate(ids, patch, false);
+        }}
+        onOpenTrash={() => {
+          setNav({ kind: 'rejected' });
+          setViewMode('grid');
+        }}
+        onClose={() => setMonthCleanState({ open: false, month: null })}
+      />
 
       <CommandPalette
         open={paletteOpen}

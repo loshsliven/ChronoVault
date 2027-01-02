@@ -126,10 +126,26 @@ export interface ChangelogRelease {
 
 export const APP_CHANGELOG: ChangelogRelease[] = [
   {
-    version: '2.10.15',
-    date: '2027-01-01',
+    version: '2.11.0',
+    date: '2027-01-02',
     badgeEn: 'Latest',
     badgeBg: 'Текуща',
+    itemsEn: [
+      'Largest Files & Videos Bucket (Desktop + Android): Sort active media largest-first with 1-tap All, Videos, ≥ 10 MB, ≥ 50 MB, and Photos filters + safe Move to Trash.',
+      'Android 1-Tap Action Home: Launch straight into Duplicates, Largest Files, Quick Clean, and Browse with live reclaimable space.',
+      'Quick Month Swipe Clean: Review any month 1-by-1 with swipe gestures (left = Trash, right = Keep, up = Favorite), Undo, and completion summary.',
+      'Light Android UX Polish: Smooth thumbnail fade-ins, file-size badges, and 100% EN + BG localization.',
+    ],
+    itemsBg: [
+      'Най-големи файлове и видеа (Десктоп + Android): Подреждане по размер с бързи филтри Всички, Видеа, ≥ 10 MB, ≥ 50 MB и Снимки + безопасно преместване в Кошчето.',
+      'Начален екран с 1 докосване за Android: Директен достъп до Дубликати, Най-големи файлове, Бързо чистене и Разглеждане.',
+      'Бързо чистене по месец: Преглеждайте снимките 1-по-1 с плъзгане (наляво = Кошче, надясно = Запази, нагоре = Любими) и Отмяна.',
+      'Лек UX финес за Android: Плавно появяване на миниатюри, етикети с размер и 100% EN + BG превод.',
+    ],
+  },
+  {
+    version: '2.10.15',
+    date: '2027-01-01',
     itemsEn: [
       'Completed 100% Bulgarian (BG) translation across every section in Settings (Preferences, Updates, Vault Info, and Keyboard Shortcuts).',
       'Simplified themes to 1 crisp Light theme (Gallery Paper) and 1 calibrated Dark theme (Obsidian Darkroom), automatically migrating legacy dark presets.',

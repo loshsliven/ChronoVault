@@ -28,7 +28,7 @@ use models::{
     AuditRunResult, AutoBucketsSummary, AutoCategory, CategoryStat, CollectionInfo, ColorLabel,
     CurationUpdateResult, DateFolderLayout, DryRunReport, DuplicateGroupsReport,
     EmptyQuarantineResult, ExportRequest, ExportResult, ExtStat, FolderNode, FolderStat,
-    ImportMode, ImportResult, LinkedFolder, OrganizeRequest, Page, PhotoFlag, PhotoRecord,
+    ImportMode, ImportResult, LinkedFolder, MonthBucket, OrganizeRequest, Page, PhotoFlag, PhotoRecord,
     QuarantineGroupsReport, RuleConfigFile, ScanSummary, SearchFacets, SearchQuery,
     SortMode, TagInfo, TagStat, TagUpdateResult, ThumbGenResult, VaultAnalytics, VaultMarker,
     VaultStatus, VaultSyncReport, VaultTrashItem, YearStat,
@@ -1051,6 +1051,10 @@ impl VaultEngine {
 
     pub fn list_years(&self) -> EngineResult<Vec<i32>> {
         curation::list_years(&self.db.conn)
+    }
+
+    pub fn list_months(&self) -> EngineResult<Vec<MonthBucket>> {
+        curation::list_months(&self.db.conn)
     }
 
     /// Reads the portable persistent action history JSON from `vault/history.json`.

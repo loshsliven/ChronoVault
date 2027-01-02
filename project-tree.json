@@ -2,7 +2,7 @@
   "displayName": "ChronoVault (Photo Sorting App)",
   "tagline": "Portable Windows, macOS, Linux & Android photo organizer — Eagle UX + Lightroom culling + digiKam safety (NO editing)",
   "status": "Completed",
-  "phase": "v2.10.15 Released — Complete BG Settings Translation, Single Dark Theme (Obsidian) + Wave 1 Marketing, Ko-fi & Growth Dashboard Live",
+  "phase": "v2.11.0 Released — Quick Clean & Space Saver (Largest Files, Android 1-Tap Action Home, Month Swipe Clean & Android Polish)",
   "accentColor": "#e11d48",
   "links": [
     {
@@ -67,9 +67,27 @@
     },
     {
       "category": "Downloads",
-      "label": "Android APK (v2.10.13 arm64)",
-      "path": "release/ChronoVault-v2.10.13-android-arm64.apk",
-      "note": "Latest v2.10.13 Android APK with verified 100% Bulgarian localization (0 missing UI phrases across all components) + native DownloadManager updater."
+      "label": "Android APK (v2.11.0 arm64)",
+      "path": "release/ChronoVault-v2.11.0-android-arm64.apk",
+      "note": "Latest v2.11.0 Android APK with 1-Tap Action Home, Quick Month Swipe Clean, Largest Files bucket, smooth thumbnail fade-ins & 100% EN + BG localization."
+    },
+    {
+      "category": "Marketing",
+      "label": "Marketing Channels Hub — Agent vs. Manual Split (marketing/channels.html)",
+      "path": "marketing/channels.html",
+      "note": "Visual hub with native brand icons separated into Agent-Executable (7) vs. Manual User-Input (11) channels + editable live URLs and On-Demand Growth Drop prompt."
+    },
+    {
+      "category": "Automation",
+      "label": "On-Demand Growth Drop Skill (chronovault-growth-drop)",
+      "path": "../../Skills/chronovault-growth-drop/SKILL.md",
+      "note": "Invoked ONLY upon user request ('Run a ChronoVault growth drop') — pulls live Dashboard stats, generates fresh EN/BG reels & posts into marketing/drops/YYYY-MM-DD/ for 2-min manual upload."
+    },
+    {
+      "category": "Marketing",
+      "label": "Wave 2 & Wave 3 Ready-to-Paste Copy Pack (marketing/wave2-wave3-copy.md)",
+      "path": "marketing/wave2-wave3-copy.md",
+      "note": "Tailored listings & posts for AlternativeTo, MajorGeeks, Softpedia, Slant, r/androidapps, r/bulgaria, r/DataHoarder, r/privacy, and Show HN."
     },
     {
       "category": "Marketing",
@@ -110,7 +128,8 @@
       "cargo test --workspace",
       "bash scripts/verify-no-editing.sh",
       "npm run build",
-      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.10.7"
+      "node scripts/verify-site-parity.mjs",
+      "bash scripts/build-cf-site.sh loshsliven/ChronoVault 2.11.0"
     ],
     "anchorFiles": [
       "AGENTS.md",
@@ -210,11 +229,15 @@
         { "id": "cv-mkt-wave1", "title": "Wave 1: Ko-fi (ko-fi.com/chris11111) + Cloudflare SEO (sitemap, JSON-LD, /bg page, video hero, /go/coffee redirect, Changelog, Feedback Hub & download toast)", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-mkt-sheet-requests", "title": "Google Sheet Upgrade: Marketing, Requests, Donations tabs, CoffeeClick tracking & live Visual Dashboard (marketing/dashboard.html)", "status": "done", "owner": "Antigravity", "priority": "P0" },
         { "id": "cv-mkt-gratitude", "title": "App v2.10.14: Post-cleanup Space Freed celebration card, Lifetime Space Saved, In-App Changelog & Feedback Hub (with screenshots), About & Support, tiered update notices", "status": "done", "owner": "Antigravity", "priority": "P1" },
+        { "id": "cv-mkt-drop-skill", "title": "On-Demand Growth Drop Skill (chronovault-growth-drop) + Agent vs. Manual Channels Hub", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-parity-inspector", "title": "Truth & Parity Inspector (scripts/verify-site-parity.mjs): verifies versions, themes, 4-OS distros, no-editing & visual/sandbox freshness", "status": "done", "owner": "Antigravity", "priority": "P0" },
+        { "id": "cv-mkt-channel-attr", "title": "Backlog: Channel Attribution (?src=/utm_source session tracking + Visits & Downloads by Channel table in dashboard.html + tagged links in channels.html)", "status": "pending", "owner": "Antigravity", "priority": "P1" },
+        { "id": "cv-mkt-manual-auto", "title": "Backlog: Automate more 'Manual' channels via official APIs (YouTube Data API / Reddit API / Buffer / Postiz) or semi-automated browser drafts", "status": "pending", "owner": "Antigravity", "priority": "P2" },
         { "id": "cv-mkt-gh-sponsors", "title": "Backlog: Enable GitHub 2FA & apply for GitHub Sponsors (0% fee, Stripe Express Individual -> Dutch IBAN)", "status": "pending", "owner": "Manual", "priority": "P2" },
         { "id": "cv-mkt-wave2", "title": "Wave 2: Submit to AlternativeTo, MajorGeeks, Softpedia, Slant & GitHub Awesome Lists", "status": "pending", "owner": "Manual", "priority": "P1" },
         { "id": "cv-mkt-wave3", "title": "Wave 3: Publish tailored posts to r/androidapps, r/bulgaria, r/DataHoarder, r/degoogle, Show HN & Product Hunt", "status": "pending", "owner": "Manual", "priority": "P1" },
         { "id": "cv-mkt-wave4", "title": "Wave 4: Cross-post EN & BG 18s live-app reels to TikTok, YouTube Shorts, Instagram Reels & Facebook Reels", "status": "pending", "owner": "Manual", "priority": "P2" },
-        { "id": "cv-v211-quickclean", "title": "Weeks 3-4 (v2.11.0): Largest Files/Videos bucket, Android 1-Tap Action Home, Quick Month Swipe Clean & light Android polish", "status": "pending", "owner": "Antigravity", "priority": "P1" }
+        { "id": "cv-v211-quickclean", "title": "Weeks 3-4 (v2.11.0): Largest Files/Videos bucket, Android 1-Tap Action Home, Quick Month Swipe Clean & light Android polish", "status": "done", "owner": "Antigravity", "priority": "P1" }
       ]
     }
   ],

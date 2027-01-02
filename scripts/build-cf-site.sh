@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${1:-loshsliven/ChronoVault}"
-VERSION="${2:-2.10.14}"
+VERSION="${2:-2.11.0}"
 OUT="$ROOT/site/cloudflare/public"
 mkdir -p "$OUT/bg" "$OUT/media"
 
@@ -166,10 +166,21 @@ const changelogAndFeedbackHtml = `
               <span class="cl-entry-date mono">${today}</span>
             </div>
             <ul>
+              <li><strong>Largest Files &amp; Videos Bucket (Desktop + Android):</strong> Sort active media largest-first with 1-tap <em>All · Videos · ≥ 10 MB · ≥ 50 MB · Photos</em> filters and safe Trash.</li>
+              <li><strong>Android 1-Tap Action Home:</strong> Launch straight into <em>Duplicates · Largest Files · Quick Clean · Browse</em> with live reclaimable space.</li>
+              <li><strong>Quick Month Swipe Clean:</strong> Swipe through any month 1-by-1 (left = Trash, right = Keep, up = Favorite) with instant Undo and zero accidental deletions.</li>
+              <li><strong>Light Android UX Polish:</strong> Smooth thumbnail fade-ins, file-size card badges, and 100% EN + BG localization.</li>
+            </ul>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-entry-head">
+              <div class="cl-entry-ver"><span>v2.10.14 – v2.10.15</span></div>
+              <span class="cl-entry-date mono">2027-01-01</span>
+            </div>
+            <ul>
               <li><strong>In-App Changelog &amp; Interactive Feedback Hub:</strong> Browse release notes, <em>Request a Change</em>, or <em>Report a Bug</em> (with optional screenshots) directly from Settings or this website.</li>
               <li><strong>Post-Cleanup &ldquo;Space Freed&rdquo; Celebration &amp; Lifetime Counter:</strong> See how many gigabytes ChronoVault has saved you offline after emptying Trash.</li>
-              <li><strong>Tiered, Non-Intrusive Update Notices:</strong> Silent dot for small patches; slim dismissible banner for notable releases with 10-day cooldown.</li>
-              <li><strong>Dedicated Bulgarian Website (<code>/bg</code>) &amp; Voluntary Ko-fi Support:</strong> 100% free forever with an optional coffee tip jar for Chris.</li>
+              <li><strong>100% BG Settings &amp; Single Calibrated Dark Theme (Obsidian):</strong> Complete Bulgarian Settings coverage and streamlined Light + Obsidian Darkroom themes.</li>
             </ul>
           </article>
           <article class="cl-entry">
@@ -552,9 +563,21 @@ const bgHtml = `<!DOCTYPE html>
               <span class="cl-entry-date mono">${today}</span>
             </div>
             <ul>
+              <li><strong>Най-големи файлове и видеа (Десктоп + Android):</strong> Сортиране по размер с филтри <em>Всички · Видеа · ≥ 10 MB · ≥ 50 MB · Снимки</em> и сигурно Кошче.</li>
+              <li><strong>Начален екран с 1 докосване за Android:</strong> Бърз старт към <em>Дубликати · Най-големи файлове · Бързо чистене · Разглеждане</em>.</li>
+              <li><strong>Бързо чистене по месец:</strong> Плъзни наляво за Кошче, надясно за Запази, нагоре за Любими — с мигновена отмяна.</li>
+              <li><strong>Лек UX финес за Android:</strong> Плавно зареждане на миниатюри, етикети с размер и 100% превод.</li>
+            </ul>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-entry-head">
+              <div class="cl-entry-ver"><span>v2.10.14 – v2.10.15</span></div>
+              <span class="cl-entry-date mono">2027-01-01</span>
+            </div>
+            <ul>
               <li><strong>История на промените и Обратна връзка в приложението и сайта:</strong> Предлагай нови идеи или докладвай проблеми (със скрийншоти) за секунди.</li>
               <li><strong>Карта „Освободено място“:</strong> Виж колко гигабайта си спестил офлайн веднага след изпразване на Кошчето.</li>
-              <li><strong>Тихи известия за обновления:</strong> Без досадни прозорци при малки поправки.</li>
+              <li><strong>100% български превод в Настройки:</strong> Пълно покритие и единична калибрирана тъмна тема Obsidian.</li>
             </ul>
           </article>
           <article class="cl-entry">

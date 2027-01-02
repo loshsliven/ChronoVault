@@ -15,6 +15,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   Tag,
   Upload,
   X,
@@ -33,6 +34,7 @@ import {
   getColorBorderClass,
   getColorHex,
 } from '../utils/curationMeta';
+import { formatBytesCompact } from './DashboardView';
 import { hapticSuccess, hapticTap, hapticTick } from '../utils/haptics';
 import { useI18n } from '../utils/i18n';
 
@@ -85,6 +87,8 @@ interface PhotoGridProps {
   onCanvasContextMenu: (e: React.MouseEvent) => void;
   onClearFilters: () => void;
   onOpenAddPhotos: () => void;
+  showSizeBadge?: boolean;
+  onStartMonthClean?: (monthKey: string) => void;
 }
 
 interface EventGroup {
@@ -223,6 +227,8 @@ export function PhotoGrid({
   onCanvasContextMenu,
   onClearFilters,
   onOpenAddPhotos,
+  showSizeBadge = false,
+  onStartMonthClean,
 }: PhotoGridProps) {
   const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1076,7 +1082,16 @@ export function PhotoGrid({
             <img
               src={resolvePhotoThumbUrl(vaultRoot, photo, linkedFolders, true, isMicro ? cardWidth : Math.max(cardWidth, liveScale))}
               alt={photo.fileName}
+              ref={(el) => {
+                if (el && enableAnimations) {
+                  el.style.opacity = el.complete ? '1' : '0';
+                }
+              }}
+              onLoad={(e) => {
+                e.currentTarget.style.opacity = '1';
+              }}
               onError={(e) => {
+                e.currentTarget.style.opacity = '1';
                 const img = e.currentTarget;
                 if (img.dataset.fallbackStage === undefined && img.src.includes('/preview/')) {
                   img.dataset.fallbackStage = 'thumb';
@@ -1093,7 +1108,7 @@ export function PhotoGrid({
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="w-full h-full object-cover pointer-events-none transition-transform duration-200 ease-out group-hover:scale-[1.018]"
+              className="w-full h-full object-cover pointer-events-none transition-[transform,opacity] duration-200 ease-out group-hover:scale-[1.018]"
             />
           )}
           {isMicro ? (
@@ -1200,6 +1215,11 @@ export function PhotoGrid({
                   FALLBACK
                 </span>
               )}
+              {showSizeBadge && !isCorrupt && !(isMobile && !readOnly && photo.flag === 'reject') && (
+                <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-mono font-bold rounded bg-black/80 text-amber-200 border border-white/15 pointer-events-none">
+                  {formatBytesCompact(photo.sizeBytes)}
+                </span>
+              )}
             </>
           )}
 
@@ -1264,7 +1284,7 @@ export function PhotoGrid({
         {refreshing ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin text-cv-accent" />
-            <span>Scanning folders…</span>
+            <span>{t('grid.scanningFolders')}</span>
           </>
         ) : (
           <>
@@ -1273,7 +1293,7 @@ export function PhotoGrid({
                 pullDist >= 72 ? 'rotate-180' : ''
               }`}
             />
-            <span>{pullDist >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span>
+            <span>{pullDist >= 72 ? t('grid.releaseToRefresh') : t('grid.pullToRefresh')}</span>
           </>
         )}
       </div>
@@ -1610,6 +1630,15 @@ export function PhotoGrid({
                   />
                   {!isAndroidSimple && (
                   <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+                    {onStartMonthClean && groupMode === 'month' && /^\d{4}-\d{2}$/.test(entry.groupKey) && (
+                      <button
+                        type="button"
+                        onClick={() => onStartMonthClean(entry.groupKey)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 font-semibold transition"
+                      >
+                        <Sparkles className="w-3 h-3" /> {t('home.cardQuickClean')}
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         onFocusDateGroup?.(entry.groupKey);
@@ -1766,7 +1795,7 @@ export function PhotoGrid({
             >
               {entry.items.map((photo, offsetIdx) => {
                 const fb = enableAnimations ? animFeedback[photo.id] : undefined;
-                const sig = `${photo.id}|${selectedIds.has(photo.id) ? 1 : 0}|${photo.flag}|${photo.rating}|${photo.colorLabel}|${photo.tags.length}|${cardWidth}|${liveScale > 200 ? 1 : 0}|${isMicro ? 1 : 0}|${isCompact ? 1 : 0}|${isWall ? 1 : 0}|${fb?.ts ?? ''}|${readOnly ? 1 : 0}`;
+                const sig = `${photo.id}|${selectedIds.has(photo.id) ? 1 : 0}|${photo.flag}|${photo.rating}|${photo.colorLabel}|${photo.tags.length}|${cardWidth}|${liveScale > 200 ? 1 : 0}|${isMicro ? 1 : 0}|${isCompact ? 1 : 0}|${isWall ? 1 : 0}|${fb?.ts ?? ''}|${readOnly ? 1 : 0}|${showSizeBadge ? 1 : 0}`;
                 return (
                   <MemoCardSlot key={photo.id} sig={sig}>
                     {renderCard(
@@ -1942,21 +1971,35 @@ export function PhotoGrid({
 
           <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
             {headerSections.map((sec) => (
-              <button
-                key={sec.groupKey}
-                type="button"
-                onClick={() => {
-                  setJumpSheetOpen(false);
-                  rowVirtualizer.scrollToOffset(sec.top);
-                  if (scrollRef.current) scrollRef.current.scrollTop = sec.top;
-                }}
-                className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-cv-bg border border-cv-border active:border-cv-accent flex items-center justify-between text-left"
-              >
-                <span className="text-sm font-semibold text-cv-text truncate">{sec.label}</span>
-                <span className="text-xs font-mono text-cv-muted px-2 py-0.5 rounded-full bg-cv-elevated shrink-0">
-                  {sec.count}
-                </span>
-              </button>
+              <div key={sec.groupKey} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJumpSheetOpen(false);
+                    rowVirtualizer.scrollToOffset(sec.top);
+                    if (scrollRef.current) scrollRef.current.scrollTop = sec.top;
+                  }}
+                  className="flex-1 min-w-0 min-h-[48px] px-4 py-2.5 rounded-2xl bg-cv-bg border border-cv-border active:border-cv-accent flex items-center justify-between text-left"
+                >
+                  <span className="text-sm font-semibold text-cv-text truncate">{sec.label}</span>
+                  <span className="text-xs font-mono text-cv-muted px-2 py-0.5 rounded-full bg-cv-elevated shrink-0">
+                    {sec.count}
+                  </span>
+                </button>
+                {onStartMonthClean && groupMode === 'month' && /^\d{4}-\d{2}$/.test(sec.groupKey) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJumpSheetOpen(false);
+                      onStartMonthClean(sec.groupKey);
+                    }}
+                    className="cv-press min-h-[48px] px-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t('home.cleanPrefix')}</span>
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </div>

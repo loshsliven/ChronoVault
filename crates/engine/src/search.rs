@@ -364,6 +364,12 @@ pub(crate) fn build_search_where(
     if query.blurry_or_dark_only {
         clauses.push("(p.is_blurry != 0 OR p.is_dark != 0)".to_string());
     }
+    if let Some(min_bytes) = query.min_size_bytes {
+        if min_bytes > 0 {
+            clauses.push("p.size_bytes >= ?".to_string());
+            sql_params.push(Value::Integer(min_bytes as i64));
+        }
+    }
     if let Some(ref orient) = query.orientation {
         match orient.as_str() {
             "landscape" => clauses.push(

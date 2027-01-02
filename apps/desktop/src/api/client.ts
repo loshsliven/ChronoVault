@@ -16,6 +16,7 @@ import type {
   ImportResult,
   IpcError,
   LinkedFolder,
+  MonthBucket,
   OrganizeRequest,
   Page,
   PhotoFlag,
@@ -541,6 +542,46 @@ function seedPhotos(): PhotoRecord[] {
       brightness: 130,
       tags: ['Architecture', '2026'],
     },
+    {
+      id: 11,
+      sha256: 'ee223344556677889900aabbccddeeff11223344556677889900aabbccddeeff',
+      phash: '0000000000000000',
+      relPath: '@link/demo-photos/2026/07/Vacation/summer_drone_4k.mp4',
+      fileName: 'summer_drone_4k.mp4',
+      ext: 'mp4',
+      sizeBytes: 148500000,
+      takenAt: '2026-07-14T18:10:00Z',
+      width: 3840,
+      height: 2160,
+      status: 'active',
+      flag: 'pick',
+      rating: 5,
+      colorLabel: 'blue',
+      autoCategory: 'video',
+      isBlurry: false,
+      isDark: false,
+      tags: ['Vacation', '2026'],
+    },
+    {
+      id: 12,
+      sha256: 'ff223344556677889900aabbccddeeff11223344556677889900aabbccddeeff',
+      phash: '0000000000000000',
+      relPath: '@link/demo-photos/2026/12/Family/birthday_clip_hd.mov',
+      fileName: 'birthday_clip_hd.mov',
+      ext: 'mov',
+      sizeBytes: 64200000,
+      takenAt: '2026-12-18T20:05:00Z',
+      width: 1920,
+      height: 1080,
+      status: 'active',
+      flag: 'unflagged',
+      rating: 0,
+      colorLabel: 'none',
+      autoCategory: 'video',
+      isBlurry: false,
+      isDark: false,
+      tags: ['Family', '2026'],
+    },
   ];
 }
 
@@ -689,6 +730,7 @@ class MockVaultStore {
       if (query.autoCategory && p.autoCategory !== query.autoCategory) return false;
       if (incTypes.length > 0 && !incTypes.includes(p.autoCategory)) return false;
       if (query.blurryOrDarkOnly && !(p.isBlurry || p.isDark)) return false;
+      if (query.minSizeBytes && p.sizeBytes < query.minSizeBytes) return false;
 
       const relLower = p.relPath.toLowerCase();
       if (prefix && !relLower.startsWith(prefix)) return false;
@@ -1409,6 +1451,30 @@ export const cvClient = {
       if (y >= 1970 && y <= 2100) yrs.add(y);
     }
     return Array.from(yrs).sort((a, b) => b - a);
+  },
+
+  async listMonths(): Promise<MonthBucket[]> {
+    if (isTauriRuntime()) {
+      return invoke<MonthBucket[]>('list_months');
+    }
+    const map = new Map<string, MonthBucket>();
+    for (const p of mockStore.photos) {
+      if (p.status !== 'active' || !p.takenAt || p.takenAt.length < 7) continue;
+      const ym = p.takenAt.slice(0, 7);
+      const cur = map.get(ym) ?? {
+        month: ym,
+        count: 0,
+        totalBytes: 0,
+        rejectedCount: 0,
+        favoriteCount: 0,
+      };
+      cur.count += 1;
+      cur.totalBytes += p.sizeBytes;
+      if (p.flag === 'reject') cur.rejectedCount += 1;
+      if (p.rating > 0) cur.favoriteCount += 1;
+      map.set(ym, cur);
+    }
+    return Array.from(map.values()).sort((a, b) => b.month.localeCompare(a.month));
   },
 
   async runDryRun(mode: SortMode, ruleIds?: string[]): Promise<DryRunReport> {
